@@ -3,402 +3,461 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PARTH VISION — See Beyond. Think Bigger. Lead Forward.</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>PARTH VISION — Trade With Purpose. Build With Vision.</title>
   <style>
     :root {
-      --bg-navy: #050811;
-      --bg-card: #0c1324;
-      --gold: #d4af37;
-      --gold-light: #f3d179;
-      --cyan: #00c8ff;
+      --bg: #080a0f;
+      --panel: #111520;
+      --panel-2: #171d2c;
+      --gold: #d8a938;
+      --gold-soft: rgba(216, 169, 56, 0.16);
+      --text: #eef2f7;
+      --muted: #9aa6b8;
+      --border: rgba(255, 255, 255, 0.1);
+      --danger: #e55353;
+      --ok: #2ea043;
     }
+    * { box-sizing: border-box; }
     body {
-      background: radial-gradient(circle at top, #0f1b35 0%, var(--bg-navy) 60%);
-      color: #f8fafc;
+      margin: 0;
       font-family: Inter, system-ui, -apple-system, sans-serif;
-      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
     }
-    .gold-border { border-color: rgba(212, 175, 55, 0.35); }
-    .gold-text {
-      background: linear-gradient(135deg, #f3d179, #d4af37);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 14, 22, 0.92);
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
-    .panel {
-      background: rgba(12, 19, 36, 0.92);
-      border: 1px solid rgba(212, 175, 55, 0.25);
-      border-radius: 16px;
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      display: grid; place-items: center;
+      background: var(--gold-soft); border: 1px solid var(--gold);
+      color: var(--gold); font-weight: 700;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
     }
     .btn-gold {
-      background: linear-gradient(135deg, #f3d179, #d4af37);
-      color: #050811;
-      font-weight: 700;
+      background: var(--gold);
+      color: #0b0d12;
+      border-color: var(--gold);
     }
+    main { max-width: 1120px; margin: 28px auto; padding: 0 20px; }
+    .hero {
+      display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 28px;
+    }
+    .pillars {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px; margin-top: 20px;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: none; place-items: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: 100%; max-width: 440px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px;
+    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab { flex: 1; padding: 9px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
+    .tab.active { background: var(--gold-soft); color: var(--gold); border-color: var(--gold); font-weight: 600; }
+    input, select {
+      width: 100%; padding: 11px 12px; margin-bottom: 12px;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text);
+    }
+    .msg { font-size: 13px; margin-bottom: 10px; color: var(--danger); min-height: 18px; }
+    .msg.ok { color: var(--ok); }
+    .dashboard { display: none; margin-top: 24px; }
+    .dashboard.active { display: block; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    footer {
+      max-width: 1120px; margin: 36px auto 24px; padding: 16px 20px 0;
+      border-top: 1px solid var(--border); color: var(--muted); font-size: 13px;
+    }
+    .hidden { display: none !important; }
+    @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-  <!-- Top Navigation -->
-  <header class="sticky top-0 z-40 backdrop-blur bg-[#050811]/90 border-b gold-border">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full border border-[#d4af37] flex items-center justify-center font-bold gold-text">PV</div>
-        <div>
-          <div class="font-bold tracking-wider gold-text">PARTH VISION</div>
-          <div class="text-[11px] text-slate-400">See Beyond. Think Bigger. Lead Forward.</div>
-        </div>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">PV</div>
+      <div>
+        <div style="font-weight:700;">PARTH VISION</div>
+        <div style="font-size:12px;color:var(--muted);">See Beyond. Think Bigger. Lead Forward.</div>
       </div>
-
-      <nav class="flex flex-wrap items-center gap-2 text-sm">
-        <button onclick="switchTab('public')" class="px-3 py-1.5 rounded-lg border gold-border hover:bg-white/5">Home</button>
-        <button id="navWorkspace" onclick="switchTab('workspace')" class="hidden px-3 py-1.5 rounded-lg border border-cyan-400/40 text-cyan-300">Workspace</button>
-        <button id="navAdmin" onclick="switchTab('admin')" class="hidden px-3 py-1.5 rounded-lg border border-amber-400/60 text-amber-300">Admin Center</button>
-        <button id="btnOpenAuth" onclick="toggleAuthModal(true)" class="btn-gold px-4 py-1.5 rounded-lg">Login / Sign Up</button>
-        <button id="btnLogout" onclick="logout()" class="hidden px-3 py-1.5 rounded-lg bg-red-500/20 border border-red-400/40 text-red-200">Logout</button>
-      </nav>
+    </div>
+    <div id="authHeaderActions">
+      <button class="btn btn-gold" id="openAuthBtn">Login / Sign Up</button>
+    </div>
+    <div id="userHeaderActions" class="row hidden">
+      <span id="memberBadge" style="font-size:13px;color:var(--gold);"></span>
+      <button class="btn" id="logoutBtn">Logout</button>
     </div>
   </header>
 
-  <!-- Trial / Upgrade Notification Banner -->
-  <div id="statusBanner" class="hidden bg-amber-500/15 border-b border-amber-400/40 text-amber-200 text-xs sm:text-sm px-4 py-2 text-center"></div>
-
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8 space-y-8">
-    <!-- PUBLIC WEBSITE (Default for logged-out visitors) -->
-    <section id="view-public" class="space-y-8">
-      <div class="panel p-8 md:p-12 grid md:grid-cols-2 gap-8 items-center">
-        <div class="space-y-4">
-          <span class="inline-block text-xs px-3 py-1 rounded-full bg-[#d4af37]/15 text-[#f3d179] border gold-border">
-            INSTITUTIONAL RESEARCH &amp; DISCIPLINE
-          </span>
-          <h1 class="text-3xl md:text-5xl font-extrabold leading-tight">
-            Trade With Purpose. <span class="gold-text">Build With Vision.</span>
-          </h1>
-          <p class="text-slate-300 leading-relaxed">
-            Inspired by Arjuna’s focus, PARTH VISION breaks down <strong>Crypto</strong>, <strong>Forex</strong>,
-            <strong>MLM &amp; Business Models</strong>, and <strong>Financial Knowledge</strong> without fake income hype.
-          </p>
-          <div class="flex flex-wrap gap-3 pt-2">
-            <button onclick="toggleAuthModal(true)" class="btn-gold px-5 py-2.5 rounded-xl">Start 34-Day Free Trial</button>
-            <a href="#pillars" class="px-5 py-2.5 rounded-xl border gold-border text-slate-200">Explore Pillars</a>
-          </div>
-        </div>
-        <div class="panel p-6 space-y-3 bg-[#070c18]">
-          <div class="text-xs uppercase tracking-widest text-cyan-300">Membership Lifecycle</div>
-          <div class="flex justify-between border-b border-slate-800 pb-2"><span>Days 1–34</span><span class="text-[#f3d179] font-semibold">Free Pro Trial</span></div>
-          <div class="flex justify-between border-b border-slate-800 pb-2"><span>Day 35+</span><span class="text-slate-300">Standard Plan (Upgrade Alerts)</span></div>
-          <div class="flex justify-between"><span>Pro Renewal</span><span class="text-emerald-300 font-bold" id="publicProPrice">$15 / Year</span></div>
+  <main>
+    <section class="hero">
+      <div>
+        <div style="font-size:12px;color:var(--gold);letter-spacing:.08em;">INSTITUTIONAL RESEARCH &amp; DISCIPLINE</div>
+        <h1 style="margin:10px 0;font-size:38px;">Trade With Purpose.<br />Build With Vision.</h1>
+        <p style="color:var(--muted);line-height:1.6;">
+          Inspired by Arjuna's focus, PARTH VISION breaks down Crypto, Forex, MLM &amp; Business Models, and Financial Knowledge without fake income hype.
+        </p>
+        <div class="row" style="justify-content:flex-start;margin-top:18px;">
+          <button class="btn btn-gold" id="heroTrialBtn">Start 34-Day Free Trial</button>
+          <a class="btn" href="#pillars" style="text-decoration:none;">Explore Pillars</a>
         </div>
       </div>
-
-      <div id="pillars" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="panel p-5"><h3 class="font-bold text-[#f3d179] mb-1">PV Crypto</h3><p class="text-sm text-slate-300">Market structure, liquidity, on-chain risk, and cycle breakdowns.</p></div>
-        <div class="panel p-5"><h3 class="font-bold text-[#f3d179] mb-1">PV Forex</h3><p class="text-sm text-slate-300">Session discipline, lot sizing, drawdown controls, and macro events.</p></div>
-        <div class="panel p-5"><h3 class="font-bold text-[#f3d179] mb-1">PV Business / MLM</h3><p class="text-sm text-slate-300">Unit economics, saturation math, compensation audits, and compliance.</p></div>
-        <div class="panel p-5"><h3 class="font-bold text-[#f3d179] mb-1">PV Mindset</h3><p class="text-sm text-slate-300">Execution journals, emotional guardrails, and evidence-first habits.</p></div>
+      <div class="card">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">MEMBERSHIP LIFECYCLE</div>
+        <div class="row" style="padding:8px 0;border-bottom:1px solid var(--border);"><span>Days 1-34</span><strong style="color:var(--gold);">Free Pro Trial</strong></div>
+        <div class="row" style="padding:8px 0;border-bottom:1px solid var(--border);"><span>Day 35+</span><span>Standard Plan (Upgrade Alerts)</span></div>
+        <div class="row" style="padding:8px 0;"><span>Pro Renewal</span><strong style="color:var(--gold);">$15 / Year</strong></div>
       </div>
     </section>
 
-    <!-- MEMBER WORKSPACE (Hidden until login) -->
-    <section id="view-workspace" class="hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-4 panel p-5">
-        <div>
-          <div class="text-xs text-cyan-300" id="memberMeta">Member ID: PV-10001</div>
-          <h2 class="text-2xl font-bold gold-text">Private Trading Workspace</h2>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <span id="planBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-[#d4af37]/20 text-[#f3d179]">PRO TRIAL</span>
-          <button onclick="simulateDay35()" class="px-3 py-1.5 rounded-lg text-xs border border-slate-700 hover:bg-white/5">Simulate Day 35</button>
-        </div>
-      </div>
+    <section id="pillars" class="pillars">
+      <div class="card"><h3>PV Crypto</h3><p style="color:var(--muted);">Market structure, liquidity, on-chain risk, and cycle breakdowns.</p></div>
+      <div class="card"><h3>PV Forex</h3><p style="color:var(--muted);">Session discipline, lot sizing, drawdown controls, and macro events.</p></div>
+      <div class="card"><h3>PV Business / MLM</h3><p style="color:var(--muted);">Unit economics, saturation math, compensation audits, and compliance.</p></div>
+      <div class="card"><h3>PV Mindset</h3><p style="color:var(--muted);">Execution journals, emotional guardrails, and evidence-first habits.</p></div>
+    </section>
 
-      <!-- Journal Entry -->
-      <div class="panel p-6 space-y-4">
-        <h3 class="font-bold text-lg text-[#f3d179]">Trading Journal (Max 3 Trades/Day Guardrail)</h3>
-        <form id="tradeForm" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <input id="tSymbol" required placeholder="Symbol (e.g. BTCUSDT)" class="bg-[#060a14] border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <select id="tSide" class="bg-[#060a14] border border-slate-700 rounded-lg px-3 py-2 text-sm">
-            <option value="BUY">BUY</option>
-            <option value="SELL">SELL</option>
-          </select>
-          <input id="tLot" type="number" step="0.01" required placeholder="Lot Size" class="bg-[#060a14] border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <input id="tPnl" type="number" step="0.01" required placeholder="P&L (USD)" class="bg-[#060a14] border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <button class="btn-gold rounded-lg px-4 py-2 text-sm">Log Trade</button>
-        </form>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="text-slate-400 border-b border-slate-800">
-              <tr><th class="py-2">Symbol</th><th>Side</th><th>Lot</th><th>P&amp;L</th><th>Date</th></tr>
-            </thead>
-            <tbody id="tradeRows" class="divide-y divide-slate-800/70"></tbody>
+    <section id="dashboard" class="dashboard">
+      <div class="card">
+        <div class="row">
+          <div>
+            <h2 style="margin:0;">Member Trading Journal</h2>
+            <div id="profileMeta" style="font-size:13px;color:var(--muted);margin-top:4px;"></div>
+          </div>
+          <div class="row">
+            <button class="btn" id="tabJournalBtn">Journal</button>
+            <button class="btn" id="tabBillingBtn">Pro Renewal ($15)</button>
+            <button class="btn hidden" id="tabAdminBtn">Admin Review</button>
+          </div>
+        </div>
+
+        <div id="panelJournal" style="margin-top:18px;">
+          <form id="tradeForm" class="row">
+            <input id="tradeSymbol" placeholder="Symbol (e.g. BTCUSDT)" required style="max-width:200px;margin:0;" />
+            <select id="tradeSide" style="max-width:130px;margin:0;">
+              <option value="BUY">BUY</option>
+              <option value="SELL">SELL</option>
+            </select>
+            <input id="tradeLot" type="number" step="0.01" value="0.10" placeholder="Lot size" style="max-width:140px;margin:0;" />
+            <input id="tradePnl" type="number" step="0.01" value="0" placeholder="PnL (USD)" style="max-width:150px;margin:0;" />
+            <button class="btn btn-gold" type="submit">Log Trade</button>
+          </form>
+          <div id="tradeMsg" class="msg" style="margin-top:10px;"></div>
+          <table>
+            <thead><tr><th>Symbol</th><th>Side</th><th>Lot</th><th>PnL</th><th>Date</th></tr></thead>
+            <tbody id="tradesBody"></tbody>
           </table>
         </div>
-      </div>
 
-      <!-- Pro-only 33-Level Compounding & USDT BEP20 Payment Submission -->
-      <div class="grid lg:grid-cols-2 gap-6">
-        <div id="compoundingCard" class="panel p-6 space-y-3">
-          <h3 class="font-bold text-lg text-[#f3d179]">33-Level Compounding Tracker (Pro)</h3>
-          <p class="text-sm text-slate-300">Planned vs Actual tracking with fixed risk guardrails. Failed levels never auto-increase lot size.</p>
-          <div id="compoundingLocked" class="hidden p-4 rounded-xl bg-amber-500/10 border border-amber-400/40 text-amber-200 text-sm">
-            Trial ended. Upgrade to Pro (<span class="proPriceLabel">$15/year</span>) to unlock full compounding &amp; analytics.
-          </div>
-          <div id="compoundingBody" class="grid grid-cols-3 gap-3 text-center">
-            <div class="p-3 rounded-xl bg-[#060a14]"><div class="text-xs text-slate-400">Level</div><div class="text-xl font-bold text-cyan-300">04 / 33</div></div>
-            <div class="p-3 rounded-xl bg-[#060a14]"><div class="text-xs text-slate-400">Target</div><div class="text-xl font-bold text-[#f3d179]">+20 Pips</div></div>
-            <div class="p-3 rounded-xl bg-[#060a14]"><div class="text-xs text-slate-400">Lock Status</div><div class="text-xl font-bold text-emerald-300">SAFE</div></div>
-          </div>
-        </div>
-
-        <div class="panel p-6 space-y-3">
-          <h3 class="font-bold text-lg text-cyan-300">USDT (BEP20) Pro Upgrade — Manual Review</h3>
-          <p class="text-xs text-slate-400">Submitting a TX hash creates a <strong>Pending / Under Manual Review</strong> record. Admin approval activates Pro.</p>
-          <form id="paymentForm" class="space-y-3">
-            <input id="txHash" required placeholder="Enter BSC / BEP20 Transaction Hash (0x...)" class="w-full bg-[#060a14] border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-            <button class="btn-gold w-full py-2 rounded-lg text-sm">Submit TX Hash for Verification</button>
+        <div id="panelBilling" class="hidden" style="margin-top:18px;">
+          <p style="color:var(--muted);">Submit your BNB Smart Chain (BEP20) USDT transaction hash for manual admin verification.</p>
+          <form id="paymentForm" class="row">
+            <input id="txHashInput" placeholder="BEP20 Tx Hash (0x...)" required style="flex:1;margin:0;" />
+            <button class="btn btn-gold" type="submit">Submit for Review</button>
           </form>
-          <div id="paymentStatusMsg" class="text-xs text-amber-200"></div>
+          <div id="paymentMsg" class="msg" style="margin-top:10px;"></div>
         </div>
-      </div>
-    </section>
 
-    <!-- ADMIN CONTROL CENTER (Strictly for @ashutoshadmin / admin role) -->
-    <section id="view-admin" class="hidden space-y-6">
-      <div class="panel p-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span class="text-xs uppercase tracking-widest text-amber-300">Restricted Control Center</span>
-          <h2 class="text-2xl font-bold gold-text">Admin Queue &amp; Pricing CMS</h2>
+        <div id="panelAdmin" class="hidden" style="margin-top:18px;">
+          <h3>Pending &amp; Recent Payments</h3>
+          <table>
+            <thead><tr><th>Member ID</th><th>Email</th><th>Tx Hash</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="adminPaymentsBody"></tbody>
+          </table>
         </div>
-        <div class="flex items-center gap-2">
-          <input id="adminPriceInput" type="number" min="1" value="15" class="w-24 bg-[#060a14] border border-slate-700 rounded-lg px-3 py-1.5 text-sm" />
-          <button onclick="updateProPrice()" class="btn-gold px-4 py-1.5 rounded-lg text-sm">Save Pro Price ($/yr)</button>
-        </div>
-      </div>
-
-      <div class="panel p-6 space-y-3">
-        <h3 class="font-bold text-lg text-cyan-300">Pending USDT BEP20 Payments</h3>
-        <div id="adminPayments" class="space-y-2 text-sm"></div>
       </div>
     </section>
   </main>
 
-  <!-- Mandatory Educational Disclaimer Footer -->
-  <footer class="border-t gold-border bg-[#040710] px-4 py-6 text-xs text-slate-400">
-    <div class="max-w-7xl mx-auto space-y-2">
-      <p class="text-slate-200 font-semibold">Educational Disclaimer:</p>
-      <p>
-        All content, research breakdowns, calculators, and tools provided by PARTH VISION are strictly for educational and informational purposes only—not financial, investment, legal, or guaranteed-profit advice.
-        जो भी जानकारी या सर्विस यहाँ दी जा रही है, वह केवल एजुकेशन और समझने के उद्देश्य से है।
-      </p>
-    </div>
-  </footer>
-
-  <!-- Auth Modal -->
-  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="panel p-6 w-full max-w-md space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg gold-text">Login / Sign Up</h3>
-        <button onclick="toggleAuthModal(false)" class="text-slate-400 hover:text-white">✕</button>
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <div class="row" style="margin-bottom:12px;">
+        <h3 style="margin:0;">PARTH VISION Account</h3>
+        <button class="btn" id="closeAuthBtn" style="padding:6px 10px;">X</button>
       </div>
-      <form id="authForm" class="space-y-3">
-        <input id="authEmail" type="email" required placeholder="Email (use ashuchakor.ca@gmail.com for demo admin)" class="w-full bg-[#060a14] border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-        <input id="authHandle" placeholder="Optional handle (e.g. @ashutoshadmin)" class="w-full bg-[#060a14] border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-        <button class="btn-gold w-full py-2.5 rounded-lg">Continue</button>
+      <div class="tabs">
+        <button class="tab active" id="loginTabBtn" type="button">Login</button>
+        <button class="tab" id="signupTabBtn" type="button">Sign Up</button>
+      </div>
+
+      <form id="loginForm">
+        <input id="loginIdentifier" type="text" placeholder="Email or handle (e.g. @yourhandle)" required />
+        <input id="loginPassword" type="password" placeholder="Password" required />
+        <div id="loginMsg" class="msg"></div>
+        <button class="btn btn-gold" type="submit" style="width:100%;">Login</button>
+      </form>
+
+      <form id="signupForm" class="hidden">
+        <input id="signupEmail" type="email" placeholder="Email address" required />
+        <input id="signupUsername" type="text" placeholder="Unique username (e.g. trader_01)" required />
+        <input id="signupHandle" type="text" placeholder="Unique handle (e.g. @trader_01)" required />
+        <input id="signupPassword" type="password" minlength="8" placeholder="Create password (min 8 characters)" required />
+        <div id="signupMsg" class="msg"></div>
+        <button class="btn btn-gold" type="submit" style="width:100%;">Create Account</button>
       </form>
     </div>
   </div>
 
+  <footer>
+    <strong>Educational Disclaimer:</strong> All content, research breakdowns, calculators, and tools provided by PARTH VISION are strictly for educational and informational purposes only—not financial, investment, legal, or guaranteed-profit advice.
+  </footer>
+
   <script>
     const API = "https://parth-vision.onrender.com/api";
-    let state = { token: null, user: null, trades: [], payments: [], proPriceUsd: 15 };
+    let token = localStorage.getItem("pv_token") || "";
+    let currentUser = null;
 
-    function switchTab(tab) {
-      ["public", "workspace", "admin"].forEach((t) => {
-        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
-      });
+    const authModal = document.getElementById("authModal");
+    const loginForm = document.getElementById("loginForm");
+    const signupForm = document.getElementById("signupForm");
+
+    function openModal(mode = "login") {
+      authModal.classList.add("open");
+      switchAuthTab(mode);
+    }
+    function closeModal() {
+      authModal.classList.remove("open");
+    }
+    function switchAuthTab(mode) {
+      const isLogin = mode === "login";
+      document.getElementById("loginTabBtn").classList.toggle("active", isLogin);
+      document.getElementById("signupTabBtn").classList.toggle("active", !isLogin);
+      loginForm.classList.toggle("hidden", !isLogin);
+      signupForm.classList.toggle("hidden", isLogin);
     }
 
-    function toggleAuthModal(show) {
-      document.getElementById("authModal").classList.toggle("hidden", !show);
+    document.getElementById("openAuthBtn").onclick = () => openModal("login");
+    document.getElementById("heroTrialBtn").onclick = () => openModal("signup");
+    document.getElementById("closeAuthBtn").onclick = closeModal;
+    document.getElementById("loginTabBtn").onclick = () => switchAuthTab("login");
+    document.getElementById("signupTabBtn").onclick = () => switchAuthTab("signup");
+
+    document.getElementById("logoutBtn").onclick = () => {
+      token = "";
+      currentUser = null;
+      localStorage.removeItem("pv_token");
+      renderSignedOut();
+    };
+
+    function renderSignedOut() {
+      document.getElementById("authHeaderActions").classList.remove("hidden");
+      document.getElementById("userHeaderActions").classList.add("hidden");
+      document.getElementById("dashboard").classList.remove("active");
+      document.getElementById("tabAdminBtn").classList.add("hidden");
+      document.getElementById("panelAdmin").classList.add("hidden");
     }
 
-    function renderBanner() {
-      const banner = document.getElementById("statusBanner");
-      if (!state.user || state.user.role === "admin") {
-        banner.classList.add("hidden");
-        return;
-      }
-      banner.classList.remove("hidden");
-      if (state.user.plan === "PRO_TRIAL") {
-        banner.textContent = `34-Day Free Pro Trial active (${state.user.trialDaysLeft} days remaining). After Day 34, plan switches to Standard with daily $${state.proPriceUsd}/yr Pro reminders.`;
-      } else if (state.user.plan === "PRO_ACTIVE") {
-        banner.textContent = `PARTH VISION Pro ($${state.proPriceUsd}/yr) is active.`;
-      } else {
-        banner.textContent = `Daily Reminder: Your 34-day trial ended. You are on Standard Plan — upgrade to Pro for $${state.proPriceUsd}/year.`;
-      }
+    async function apiFetch(path, options = {}) {
+      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`${API}${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Request failed.");
+      return data;
     }
 
-    function renderSessionUI() {
-      const loggedIn = Boolean(state.token && state.user);
-      const isAdmin = loggedIn && state.user.role === "admin";
-
-      document.getElementById("btnOpenAuth").classList.toggle("hidden", loggedIn);
-      document.getElementById("btnLogout").classList.toggle("hidden", !loggedIn);
-      document.getElementById("navWorkspace").classList.toggle("hidden", !loggedIn || isAdmin);
-      document.getElementById("navAdmin").classList.toggle("hidden", !isAdmin);
-
-      document.getElementById("publicProPrice").textContent = `$${state.proPriceUsd} / Year`;
-      document.querySelectorAll(".proPriceLabel").forEach((el) => (el.textContent = `$${state.proPriceUsd}/year`));
-
-      renderBanner();
-
-      if (!loggedIn) {
-        switchTab("public");
-        return;
-      }
-
-      if (isAdmin) {
-        switchTab("admin");
-        loadAdminPayments();
-      } else {
-        switchTab("workspace");
-        document.getElementById("memberMeta").textContent = `Member ID: ${state.user.memberId} • ${state.user.email}`;
-        const badge = document.getElementById("planBadge");
-        badge.textContent = state.user.plan.replace("_", " ");
-        const locked = state.user.plan === "STANDARD";
-        document.getElementById("compoundingLocked").classList.toggle("hidden", !locked);
-        document.getElementById("compoundingBody").classList.toggle("hidden", locked);
-        loadTrades();
-      }
-    }
-
-    document.getElementById("authForm").addEventListener("submit", async (e) => {
+    loginForm.onsubmit = async (e) => {
       e.preventDefault();
-      const email = document.getElementById("authEmail").value.trim();
-      const handle = document.getElementById("authHandle").value.trim();
-      const res = await fetch(`${API}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, handle }),
-      });
-      const data = await res.json();
-      if (!res.ok) return alert(data.error || "Login failed");
-      state.token = data.token;
-      state.user = data.user;
-      state.proPriceUsd = data.config.proPriceUsd;
-      toggleAuthModal(false);
-      renderSessionUI();
-    });
+      const msg = document.getElementById("loginMsg");
+      msg.textContent = "";
+      try {
+        const data = await apiFetch("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            identifier: document.getElementById("loginIdentifier").value,
+            password: document.getElementById("loginPassword").value,
+          }),
+        });
+        token = data.token;
+        localStorage.setItem("pv_token", token);
+        closeModal();
+        await hydrateSession();
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    };
 
-    function logout() {
-      state.token = null;
-      state.user = null;
-      renderSessionUI();
+    signupForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("signupMsg");
+      msg.textContent = "";
+      try {
+        const data = await apiFetch("/auth/signup", {
+          method: "POST",
+          body: JSON.stringify({
+            email: document.getElementById("signupEmail").value,
+            username: document.getElementById("signupUsername").value,
+            handle: document.getElementById("signupHandle").value,
+            password: document.getElementById("signupPassword").value,
+          }),
+        });
+        token = data.token;
+        localStorage.setItem("pv_token", token);
+        closeModal();
+        await hydrateSession();
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    };
+
+    async function hydrateSession() {
+      if (!token) return renderSignedOut();
+      try {
+        const { user } = await apiFetch("/me");
+        currentUser = user;
+        document.getElementById("authHeaderActions").classList.add("hidden");
+        document.getElementById("userHeaderActions").classList.remove("hidden");
+        document.getElementById("memberBadge").textContent = `${user.member_id} • ${user.handle}`;
+        document.getElementById("profileMeta").textContent = `Username: ${user.username} | Plan: ${user.plan} | Role: ${user.role}`;
+        document.getElementById("dashboard").classList.add("active");
+
+        const isAdmin = user.role === "admin";
+        document.getElementById("tabAdminBtn").classList.toggle("hidden", !isAdmin);
+        if (!isAdmin) document.getElementById("panelAdmin").classList.add("hidden");
+
+        await loadTrades();
+        if (isAdmin) await loadAdminOverview();
+      } catch {
+        token = "";
+        localStorage.removeItem("pv_token");
+        renderSignedOut();
+      }
     }
 
     async function loadTrades() {
-      const res = await fetch(`${API}/trades`, { headers: { Authorization: `Bearer ${state.token}` } });
-      if (!res.ok) return;
-      const data = await res.json();
-      const tbody = document.getElementById("tradeRows");
-      tbody.innerHTML = data.trades.map((t) => `
+      const { trades } = await apiFetch("/trades");
+      const tbody = document.getElementById("tradesBody");
+      tbody.innerHTML = trades.map((t) => `
         <tr>
-          <td class="py-2 font-semibold">${t.symbol}</td>
+          <td>${t.symbol}</td>
           <td>${t.side}</td>
-          <td>${t.lotSize}</td>
-          <td class="${t.pnl >= 0 ? "text-emerald-300" : "text-rose-300"}">${t.pnl}</td>
-          <td class="text-slate-400">${new Date(t.createdAt).toLocaleDateString()}</td>
+          <td>${t.lot_size}</td>
+          <td>${t.pnl}</td>
+          <td>${new Date(t.created_at).toLocaleString()}</td>
         </tr>
       `).join("");
     }
 
-    document.getElementById("tradeForm").addEventListener("submit", async (e) => {
+    document.getElementById("tradeForm").onsubmit = async (e) => {
       e.preventDefault();
-      const body = {
-        symbol: document.getElementById("tSymbol").value.trim().toUpperCase(),
-        side: document.getElementById("tSide").value,
-        lotSize: Number(document.getElementById("tLot").value),
-        pnl: Number(document.getElementById("tPnl").value),
-      };
-      const res = await fetch(`${API}/trades`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.token}` },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) return alert(data.error || "Could not log trade");
-      e.target.reset();
-      loadTrades();
-    });
+      const msg = document.getElementById("tradeMsg");
+      msg.className = "msg";
+      msg.textContent = "";
+      try {
+        await apiFetch("/trades", {
+          method: "POST",
+          body: JSON.stringify({
+            symbol: document.getElementById("tradeSymbol").value,
+            side: document.getElementById("tradeSide").value,
+            lotSize: Number(document.getElementById("tradeLot").value),
+            pnl: Number(document.getElementById("tradePnl").value),
+          }),
+        });
+        msg.className = "msg ok";
+        msg.textContent = "Trade logged.";
+        await loadTrades();
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    };
 
-    document.getElementById("paymentForm").addEventListener("submit", async (e) => {
+    document.getElementById("paymentForm").onsubmit = async (e) => {
       e.preventDefault();
-      const txHash = document.getElementById("txHash").value.trim();
-      const res = await fetch(`${API}/payments/bep20`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.token}` },
-        body: JSON.stringify({ txHash }),
-      });
-      const data = await res.json();
-      document.getElementById("paymentStatusMsg").textContent = data.message || data.error;
-    });
-
-    async function simulateDay35() {
-      const res = await fetch(`${API}/membership/simulate-day35`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${state.token}` },
-      });
-      const data = await res.json();
-      if (res.ok) {
-        state.user = data.user;
-        renderSessionUI();
+      const msg = document.getElementById("paymentMsg");
+      msg.className = "msg";
+      msg.textContent = "";
+      try {
+        await apiFetch("/payments", {
+          method: "POST",
+          body: JSON.stringify({ txHash: document.getElementById("txHashInput").value, amountUsd: 15 }),
+        });
+        msg.className = "msg ok";
+        msg.textContent = "Submitted for manual review.";
+        document.getElementById("txHashInput").value = "";
+      } catch (err) {
+        msg.textContent = err.message;
       }
+    };
+
+    async function loadAdminOverview() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const data = await apiFetch("/admin/overview");
+      const tbody = document.getElementById("adminPaymentsBody");
+      tbody.innerHTML = data.payments.map((p) => `
+        <tr>
+          <td>${p.member_id}</td>
+          <td>${p.email}</td>
+          <td>${p.tx_hash}</td>
+          <td>${p.status}</td>
+          <td>
+            ${p.status === "UNDER_MANUAL_REVIEW" ? `
+              <button class="btn btn-gold" onclick="reviewPayment('${p.id}', 'APPROVE')">Approve</button>
+              <button class="btn" onclick="reviewPayment('${p.id}', 'REJECT')">Reject</button>
+            ` : "-"}
+          </td>
+        </tr>
+      `).join("");
     }
 
-    async function updateProPrice() {
-      const proPriceUsd = Number(document.getElementById("adminPriceInput").value);
-      const res = await fetch(`${API}/admin/config`, {
+    window.reviewPayment = async (paymentId, decision) => {
+      await apiFetch("/admin/payments/review", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.token}` },
-        body: JSON.stringify({ proPriceUsd }),
+        body: JSON.stringify({ paymentId, decision }),
       });
-      const data = await res.json();
-      if (res.ok) {
-        state.proPriceUsd = data.config.proPriceUsd;
-        alert(`Pro price updated to $${state.proPriceUsd}/year`);
-      }
-    }
+      await loadAdminOverview();
+    };
 
-    async function loadAdminPayments() {
-      const res = await fetch(`${API}/admin/payments`, { headers: { Authorization: `Bearer ${state.token}` } });
-      if (!res.ok) return;
-      const data = await res.json();
-      const container = document.getElementById("adminPayments");
-      container.innerHTML = data.payments.length
-        ? data.payments.map((p) => `
-          <div class="p-3 rounded-xl bg-[#060a14] border border-slate-800 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="font-mono text-xs text-cyan-300">${p.txHash}</div>
-              <div class="text-xs text-slate-400">Member: ${p.memberId} • Status: <strong>${p.status}</strong></div>
-            </div>
-            <div class="flex gap-2">
-              <button onclick="reviewPayment('${p.id}','APPROVED')" class="px-3 py-1 rounded bg-emerald-500/20 text-emerald-300 text-xs">Approve Pro</button>
-              <button onclick="reviewPayment('${p.id}','REJECTED')" class="px-3 py-1 rounded bg-rose-500/20 text-rose-300 text-xs">Reject</button>
-            </div>
-          </div>
-        `).join("")
-        : `<div class="text-slate-400">No pending payments.</div>`;
-    }
+    document.getElementById("tabJournalBtn").onclick = () => {
+      document.getElementById("panelJournal").classList.remove("hidden");
+      document.getElementById("panelBilling").classList.add("hidden");
+      document.getElementById("panelAdmin").classList.add("hidden");
+    };
+    document.getElementById("tabBillingBtn").onclick = () => {
+      document.getElementById("panelJournal").classList.add("hidden");
+      document.getElementById("panelBilling").classList.remove("hidden");
+      document.getElementById("panelAdmin").classList.add("hidden");
+    };
+    document.getElementById("tabAdminBtn").onclick = async () => {
+      if (!currentUser || currentUser.role !== "admin") return;
+      document.getElementById("panelJournal").classList.add("hidden");
+      document.getElementById("panelBilling").classList.add("hidden");
+      document.getElementById("panelAdmin").classList.remove("hidden");
+      await loadAdminOverview();
+    };
 
-    async function reviewPayment(id, decision) {
-      await fetch(`${API}/admin/payments/${id}/review`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.token}` },
-        body: JSON.stringify({ decision }),
-      });
-      loadAdminPayments();
-    }
-
-    renderSessionUI();
+    hydrateSession();
   </script>
 </body>
 </html>
