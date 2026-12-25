@@ -1,1 +1,13 @@
-
+{
+  "name": "parth-vision",
+  "version": "1.0.0",
+  "description": "PARTH VISION Backend Server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "pg": "^8.11.3"
+  }
+}
