@@ -42,7 +42,7 @@ function readBody(req) {
       try {
         resolve(JSON.parse(raw));
       } catch {
-        reject(new Error("Invalid JSON"));
+        reject(new Error("Invalid JSON body"));
       }
     });
     req.on("error", reject);
@@ -165,6 +165,8 @@ async function initDb() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_tx_hash_lower ON payments (LOWER(tx_hash));
+
     CREATE TABLE IF NOT EXISTS audit_logs (
       id UUID PRIMARY KEY,
       actor TEXT NOT NULL,
@@ -230,6 +232,10 @@ const server = http.createServer(async (req, res) => {
   const path = new URL(req.url, `http://localhost:${PORT}`).pathname;
 
   try {
+    if (req.method === "GET" && path === "/api/health") {
+      return json(res, 200, { ok: true, service: "parth-vision" });
+    }
+
     if (req.method === "GET" && path === "/api/config") {
       const cfg = await pool.query("SELECT * FROM app_config WHERE id = 1");
       const r = cfg.rows[0] || {};
@@ -275,7 +281,16 @@ const server = http.createServer(async (req, res) => {
         `INSERT INTO users (email, member_id, username, username_locked, handle, password_hash, role, plan)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING email, member_id, username, username_locked, handle, role, plan, starting_equity, target_equity, last_active_at`,
-        [email, memberId, username || null, Boolean(username), handle, hashPassword(password), isAdmin ? "admin" : "member", isAdmin ? "YEARLY_PRO" : "PENDING_PLAN"]
+        [
+          email,
+          memberId,
+          username || null,
+          Boolean(username),
+          handle,
+          hashPassword(password),
+          isAdmin ? "admin" : "member",
+          isAdmin ? "YEARLY_PRO" : "PENDING_PLAN",
+        ]
       );
       const token = crypto.randomBytes(32).toString("hex");
       await pool.query("INSERT INTO sessions (token, email) VALUES ($1, $2)", [token, email]);
@@ -365,11 +380,18 @@ const server = http.createServer(async (req, res) => {
         `INSERT INTO trades (id, member_id, symbol, side, mindset, entry_price, exit_price, lot_size, pips, pnl, result, notes, traded_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
         [
-          crypto.randomUUID(), user.member_id, String(body.symbol || "XAUUSD").toUpperCase(),
-          body.side === "SELL" ? "SELL" : "BUY", String(body.mindset || "Calm / Disciplined"),
-          body.entryPrice ? Number(body.entryPrice) : null, body.exitPrice ? Number(body.exitPrice) : null,
-          Number(body.lotSize || 0.01), Number(body.pips || 0), Number(body.pnl || 0),
-          body.result || (Number(body.pnl || 0) >= 0 ? "Win" : "Loss"), String(body.notes || "").slice(0, 400),
+          crypto.randomUUID(),
+          user.member_id,
+          String(body.symbol || "XAUUSD").toUpperCase(),
+          body.side === "SELL" ? "SELL" : "BUY",
+          String(body.mindset || "Calm / Disciplined"),
+          body.entryPrice ? Number(body.entryPrice) : null,
+          body.exitPrice ? Number(body.exitPrice) : null,
+          Number(body.lotSize || 0.01),
+          Number(body.pips || 0),
+          Number(body.pnl || 0),
+          body.result || (Number(body.pnl || 0) >= 0 ? "Win" : "Loss"),
+          String(body.notes || "").slice(0, 400),
           Number.isNaN(tradedAt.getTime()) ? new Date() : tradedAt,
         ]
       );
@@ -390,7 +412,9 @@ const server = http.createServer(async (req, res) => {
       const entry = Number(body.entryPrice || 0);
       const amount = Number(body.amountUsd || 0);
       const exitPct = Number(body.exitPct ?? 5.2);
-      if (entry <= 0 || amount <= 0 || exitPct <= 0) return json(res, 400, { error: "Valid asset, entry, amount, and exit % required." });
+      if (entry <= 0 || amount <= 0 || exitPct <= 0) {
+        return json(res, 400, { error: "Valid asset, entry, amount, and exit % required." });
+      }
       const inserted = await pool.query(
         `INSERT INTO dca_lots (id, member_id, asset, entry_price, amount_usd, exit_pct)
          VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
@@ -406,8 +430,16 @@ const server = http.createServer(async (req, res) => {
       const txHash = String(body.txHash || "").trim();
       const planCode = body.planCode === "QUARTERLY" ? "QUARTERLY" : "YEARLY";
       if (!txHash) return json(res, 400, { error: "Transaction hash required." });
+
+      const dup = await pool.query("SELECT 1 FROM payments WHERE LOWER(tx_hash) = LOWER($1) LIMIT 1", [txHash]);
+      if (dup.rowCount > 0) return json(res, 409, { error: "Transaction hash already submitted." });
+
       const cfg = (await pool.query("SELECT * FROM app_config WHERE id = 1")).rows[0] || {};
-      const amountUsd = planCode === "QUARTERLY" ? Number(cfg.quarterly_price_usd ?? 12) : Number(cfg.yearly_offer_price_usd ?? 12);
+      const amountUsd =
+        planCode === "QUARTERLY"
+          ? Number(cfg.quarterly_price_usd ?? 12)
+          : Number(cfg.yearly_offer_price_usd ?? 12);
+
       const inserted = await pool.query(
         `INSERT INTO payments (id, member_id, email, plan_code, network, amount_usd, tx_hash, status)
          VALUES ($1,$2,$3,$4,'BNB Smart Chain (BEP20)',$5,$6,'UNDER_MANUAL_REVIEW') RETURNING *`,
@@ -422,7 +454,7 @@ const server = http.createServer(async (req, res) => {
       const [usersRes, paymentsRes, cfgRes] = await Promise.all([
         pool.query(`
           SELECT email, member_id, username, handle, role, plan, last_active_at, created_at,
-                 EXTRACT(DAY FROM (NOW() - last_active_at))::int AS inactive_days
+                 GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (NOW() - COALESCE(last_active_at, created_at))) / 86400))::int AS inactive_days
           FROM users ORDER BY created_at DESC
         `),
         pool.query("SELECT * FROM payments ORDER BY created_at DESC"),
@@ -486,7 +518,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 404, { error: "Not found" });
   } catch (err) {
     console.error(err);
-    return json(res, 500, { error: "Internal server error" });
+    return json(res, 500, { error: err.message || "Internal server error" });
   }
 });
 
