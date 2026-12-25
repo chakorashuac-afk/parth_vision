@@ -1,6 +1,6 @@
 {
   "name": "parth-vision",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "PARTH VISION Backend Server",
   "main": "server.js",
   "scripts": {
