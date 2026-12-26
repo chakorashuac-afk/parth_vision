@@ -54,7 +54,7 @@
     .toast { background:var(--surface); border:1px solid var(--gold); border-radius:12px; padding:12px 14px; box-shadow:0 12px 30px rgba(0,0,0,.38); font-size:13px; }
     .backdrop { position:fixed; inset:0; background:rgba(6,9,15,.80); display:none; place-items:center; padding:16px; z-index:60; }
     .backdrop.open { display:grid; }
-    .modal { width:100%; max-width:580px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:24px; }
+    .modal { width:100%; max-width:600px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:24px; }
     .link-btn { background:none; border:none; color:var(--gold); font:inherit; font-weight:600; cursor:pointer; padding:0; text-decoration:underline; text-underline-offset:3px; }
     footer { max-width:1260px; margin:28px auto 24px; padding:16px 24px 0; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
     @media (max-width:980px) { .hero-grid, .term-top, .term-bottom { grid-template-columns:1fr; } }
@@ -233,8 +233,8 @@
       </div>
 
       <div id="view-journal" class="card hidden">
-        <div class="row"><h3>Trade Journal</h3><button class="btn btn-gold" onclick="tradeModal.classList.add('open')">+ Log Trade</button></div>
-        <table><thead><tr><th>Date &amp; Time</th><th>Pair</th><th>Side</th><th>Mindset</th><th>SL / TP</th><th>Lot</th><th>Pips</th><th>P/L</th><th>Result</th><th>Notes</th></tr></thead><tbody id="journalBody"></tbody></table>
+        <div class="row"><h3>Trade Journal</h3><button class="btn btn-gold" onclick="autoCalcTrade(); tradeModal.classList.add('open')">+ Log Trade</button></div>
+        <table><thead><tr><th>Date &amp; Time</th><th>Pair</th><th>Side</th><th>Mindset</th><th>SL / Trail SL / TP</th><th>Lot</th><th>Pips</th><th>P/L</th><th>Result</th><th>Notes</th></tr></thead><tbody id="journalBody"></tbody></table>
       </div>
 
       <div id="view-dca" class="card hidden">
@@ -376,14 +376,15 @@
         <div><label>Mindset</label><select id="trMindset"><option>Calm / Disciplined</option><option>FOMO / Hesitant</option><option>Overconfident</option></select></div>
         <div><label>Entry Price *</label><input id="trEntry" type="number" step="0.0001" required /></div>
         <div><label>Exit Price</label><input id="trExit" type="number" step="0.0001" /></div>
-        <div><label>Lot Size *</label><input id="trLot" type="number" step="0.01" value="0.01" required /></div>
+        <div><label>Lot Size *</label><input id="trLot" type="number" step="0.01" value="0.03" required /></div>
         <div><label>Stop Loss (SL)</label><input id="trSL" type="number" step="0.0001" placeholder="Optional" /></div>
+        <div><label>Trailing SL</label><input id="trTrailingSL" type="number" step="0.0001" placeholder="Moved to profit" /></div>
         <div><label>Take Profit (TP)</label><input id="trTP" type="number" step="0.0001" placeholder="Optional" /></div>
         <div><label>Date &amp; Time</label><input id="trTime" type="datetime-local" /></div>
         <div><label>Auto Pips</label><input id="trPips" type="number" step="0.1" value="0" readonly /></div>
         <div><label>Auto P/L ($)</label><input id="trPnl" type="number" step="0.01" value="0" readonly /></div>
         <div><label>Result / R:R</label><div class="pill mono" id="trResultBadge" style="width:100%;justify-content:center;padding:10px;">Breakeven • -</div></div>
-        <div style="grid-column:1/-1;"><label>Notes</label><textarea id="trNotes" rows="2"></textarea></div>
+        <div style="grid-column:span 2;"><label>Notes</label><textarea id="trNotes" rows="2"></textarea></div>
         <div style="grid-column:1/-1;" class="row"><span id="trMsg" class="msg"></span><button class="btn btn-gold" type="submit">Save Trade</button></div>
       </form>
     </div>
@@ -486,19 +487,20 @@
 
     async function api(path, opts = {}) {
       const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
-      if (token) headers.Authorization = `Bearer ${token}`;
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+        headers["x-auth-token"] = token;
+      }
       const res = await fetch(`${API}${path}`, { ...opts, headers });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const msg = data.error || "Request failed";
+        const detail = data.code ? `${data.error || "Unauthorized"} (${data.code})` : (data.error || "Request failed");
         if (res.status === 401 && !path.includes("/auth/")) {
-          token = "";
-          localStorage.removeItem("pv_token");
-          authModal.classList.add("open");
-          authMode("login");
-          loginMsg.textContent = "Session expired. Please login again.";
+          token = ""; localStorage.removeItem("pv_token");
+          authModal.classList.add("open"); authMode("login");
+          loginMsg.textContent = `Session expired: ${detail}. Login again.`;
         }
-        throw new Error(msg);
+        throw new Error(detail);
       }
       return data;
     }
@@ -549,25 +551,23 @@
     });
 
     function autoCalcTrade() {
-      const sym = String(trSymbol.value || "").toUpperCase();
-      const side = trSide.value;
+      const sym = String(trSymbol.value || "").toUpperCase(), side = trSide.value;
       const entry = Number(trEntry.value || 0), exit = Number(trExit.value || 0);
-      const sl = Number(trSL.value || 0), tp = Number(trTP.value || 0), lot = Number(trLot.value || 0);
+      const sl = Number(trSL.value || 0), tsl = Number(trTrailingSL.value || 0), tp = Number(trTP.value || 0), lot = Number(trLot.value || 0);
       if (!entry || !exit) { trPips.value = "0"; trPnl.value = "0"; trResultBadge.textContent = "Enter Entry & Exit"; return; }
       const isGold = sym.includes("XAU"), isJpy = sym.includes("JPY");
       const pipSize = isGold ? 0.1 : isJpy ? 0.01 : 0.0001;
       const diff = side === "BUY" ? (exit - entry) : (entry - exit);
       const pips = diff / pipSize;
       const pnl = isGold ? diff * lot * 100 : pips * lot * 10;
-      trPips.value = pips.toFixed(1);
-      trPnl.value = pnl.toFixed(2);
-      let rr = "-";
-      if (sl && tp && Math.abs(entry - sl) > 0) rr = `1:${(Math.abs(tp - entry) / Math.abs(entry - sl)).toFixed(2)}`;
+      trPips.value = pips.toFixed(1); trPnl.value = pnl.toFixed(2);
+      const refSl = tsl || sl;
+      const rr = refSl && tp && Math.abs(entry - refSl) > 0 ? `1:${(Math.abs(tp - entry) / Math.abs(entry - refSl)).toFixed(2)}` : "-";
       const status = pnl > 0 ? "WIN" : pnl < 0 ? "LOSS" : "BREAKEVEN";
       trResultBadge.textContent = `${status} • ${rr}`;
       trResultBadge.style.color = pnl > 0 ? "var(--ok)" : pnl < 0 ? "var(--err)" : "var(--gold)";
     }
-    ["trSymbol", "trSide", "trEntry", "trExit", "trSL", "trTP", "trLot"].forEach((id) => document.getElementById(id).addEventListener("input", autoCalcTrade));
+    ["trSymbol", "trSide", "trEntry", "trExit", "trSL", "trTrailingSL", "trTP", "trLot"].forEach((id) => document.getElementById(id).addEventListener("input", autoCalcTrade));
 
     async function boot() {
       if (!token) return;
@@ -601,13 +601,23 @@
       capBadge.textContent = `${today} / 3`;
       if (pts.length) { const pStr = pts.join(" "); equityLine.setAttribute("points", pStr); equityArea.setAttribute("points", `0,125 ${pStr} ${pts[pts.length - 1].split(",")[0]},125`); }
       pnlCalendar.innerHTML = Array.from({ length: 30 }, (_, i) => { const d = i + 1, v = dayMap[d] || 0; return `<div class="cal-day"><div>${d}</div><div style="color:${v > 0 ? "var(--ok)" : v < 0 ? "var(--err)" : "var(--muted)"};">${v ? (v > 0 ? "+" : "") + v.toFixed(0) : "-"}</div></div>`; }).join("");
-      journalBody.innerHTML = trades.map((t) => `<tr><td class="mono">${new Date(t.traded_at).toLocaleString()}</td><td>${t.symbol}</td><td>${t.side}</td><td>${t.mindset}</td><td class="mono">${t.sl_price || "-"} / ${t.tp_price || "-"}</td><td class="mono">${t.lot_size}</td><td class="mono">${t.pips}</td><td class="mono">${t.pnl}</td><td><span class="pill">${t.result || ""}</span></td><td>${t.notes || "-"}</td></tr>`).join("");
+      journalBody.innerHTML = trades.map((t) => `<tr><td class="mono">${new Date(t.traded_at).toLocaleString()}</td><td>${t.symbol}</td><td>${t.side}</td><td>${t.mindset}</td><td class="mono">${t.sl_price || "-"} / ${t.trailing_sl || "-"} / ${t.tp_price || "-"}</td><td class="mono">${t.lot_size}</td><td class="mono">${t.pips}</td><td class="mono">${t.pnl}</td><td><span class="pill">${t.result || ""}</span></td><td>${t.notes || "-"}</td></tr>`).join("");
     }
 
     tradeForm.onsubmit = async (e) => {
       e.preventDefault(); autoCalcTrade();
       try {
-        await api("/trades", { method: "POST", body: JSON.stringify({ symbol: trSymbol.value, side: trSide.value, mindset: trMindset.value, entryPrice: trEntry.value, exitPrice: trExit.value, slPrice: trSL.value, tpPrice: trTP.value, lotSize: trLot.value, pips: trPips.value, pnl: trPnl.value, riskReward: trResultBadge.textContent.split("•")[1]?.trim() || "", notes: trNotes.value, tradedAt: trTime.value || undefined }) });
+        await api("/trades", {
+          method: "POST",
+          body: JSON.stringify({
+            symbol: trSymbol.value, side: trSide.value, mindset: trMindset.value,
+            entryPrice: trEntry.value, exitPrice: trExit.value, slPrice: trSL.value,
+            trailingSl: trTrailingSL.value, tpPrice: trTP.value, lotSize: trLot.value,
+            pips: trPips.value, pnl: trPnl.value,
+            riskReward: trResultBadge.textContent.split("•")[1]?.trim() || "",
+            notes: trNotes.value, tradedAt: trTime.value || undefined,
+          }),
+        });
         tradeModal.classList.remove("open"); trMsg.textContent = ""; await loadTrades();
       } catch (err) { trMsg.textContent = err.message; }
     };
