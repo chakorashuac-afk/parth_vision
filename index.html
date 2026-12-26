@@ -219,12 +219,12 @@
         </div>
       </div>
 
-      <!-- WATCHLIST & LIVE (1-CLICK ADD, NO MANUAL SYMBOL TYPING NEEDED) -->
+      <!-- WATCHLIST & LIVE -->
       <div id="view-watchlist" class="card hidden">
         <div class="row">
           <div>
             <h3 style="margin:0;">Watchlist &amp; Live Market Feed</h3>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Live public stream from Binance (no API key needed). Click <strong>+ Add</strong> on any pair; alerts are optional.</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Live public stream from Binance (no API key needed). Click <strong>+ Add to Watchlist</strong> on any pair; alerts are optional.</div>
           </div>
           <span class="pill mono" id="feedStatus">Live Feed: Connecting...</span>
         </div>
@@ -235,6 +235,17 @@
         <table>
           <thead><tr><th>Symbol</th><th>Live Price</th><th>Alert Above (Optional)</th><th>Alert Below (Optional)</th></tr></thead>
           <tbody id="watchBody"></tbody>
+        </table>
+
+        <h4 style="margin:24px 0 6px;">Active DCA Plans (Live Distance &amp; Manual Fill)</h4>
+        <table>
+          <thead>
+            <tr>
+              <th>Pair / Tranche</th><th>Buy Price</th><th>Qty</th><th>Live Price</th>
+              <th>Distance ($ / %)</th><th>Exit Target</th><th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="dcaPlansLiveBody"></tbody>
         </table>
       </div>
 
@@ -292,16 +303,33 @@
         </div>
 
         <div class="card" style="margin-top:16px;">
-          <h3>DCA Re-Buy &amp; Exit Automation Planner</h3>
-          <div class="calc-grid">
-            <div><label>Total Capital ($)</label><input id="dpCap" type="number" value="2000" /></div>
-            <div><label>Entry Price ($)</label><input id="dpEntry" type="number" step="0.01" value="100" /></div>
-            <div><label>Re-Buy Dip (%)</label><input id="dpDip" type="number" step="0.1" value="5" /></div>
-            <div><label>Exit Gain (%)</label><input id="dpExit" type="number" step="0.1" value="5.2" /></div>
-            <div><label>Tranches (1–5)</label><input id="dpTranches" type="number" min="1" max="5" value="4" /></div>
+          <div class="row">
+            <h3 style="margin:0;">DCA Re-Buy &amp; Exit Automation Planner</h3>
+            <button class="btn btn-gold" id="addDcaPlanBtn" type="button">Add Plan to Watchlist</button>
           </div>
+          <div class="calc-grid">
+            <div>
+              <label>Select Pair</label>
+              <select id="dpSymbol">
+                <option>SOLUSDT</option><option>BTCUSDT</option><option>ETHUSDT</option>
+                <option>BNBUSDT</option><option>XRPUSDT</option><option>SUIUSDT</option>
+                <option>LINKUSDT</option><option>ENAUSDT</option><option>DOGEUSDT</option><option>ADAUSDT</option>
+              </select>
+            </div>
+            <div><label>Total Capital ($)</label><input id="dpCap" type="number" value="2000" /></div>
+            <div><label>Entry Price ($)</label><input id="dpEntry" type="number" step="0.0001" value="60" /></div>
+            <div><label>Re-Buy Dip (%)</label><input id="dpDip" type="number" step="0.1" value="10" /></div>
+            <div><label>Exit Gain (%)</label><input id="dpExit" type="number" step="0.1" value="5" /></div>
+            <div><label>Tranches (1-5)</label><input id="dpTranches" type="number" min="1" max="5" value="4" /></div>
+          </div>
+          <div id="dpMsg" class="msg"></div>
           <table>
-            <thead><tr><th>Tranche</th><th>Allocation ($)</th><th>Planned Buy Price</th><th>Target Exit Price</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Tranche</th><th>Allocation ($)</th><th>Planned Buy Price</th>
+                <th>Quantity</th><th>Target Exit Price</th><th>Expected Profit ($)</th>
+              </tr>
+            </thead>
             <tbody id="dpBody"></tbody>
           </table>
         </div>
@@ -372,6 +400,27 @@
     </div>
   </div>
 
+  <!-- MANUAL FILL MODAL -->
+  <div class="backdrop" id="fillModal">
+    <div class="modal" style="max-width:440px;">
+      <div class="row" style="margin-bottom:12px;">
+        <h3 style="margin:0;">Manual Fill (Mark Bought)</h3>
+        <button class="btn" onclick="fillModal.classList.remove('open')">X</button>
+      </div>
+      <form id="fillForm">
+        <input type="hidden" id="fillPlanId" />
+        <label>Actual Buy Price ($)</label>
+        <input id="fillPrice" type="number" step="0.0001" required style="margin-bottom:10px;" />
+        <label>Actual Quantity Bought</label>
+        <input id="fillQty" type="number" step="0.000001" required style="margin-bottom:10px;" />
+        <label>Slippage (%)</label>
+        <input id="fillSlippage" type="number" step="0.01" value="0.10" style="margin-bottom:10px;" />
+        <div id="fillMsg" class="msg"></div>
+        <button class="btn btn-gold" style="width:100%;" type="submit">Confirm Bought &amp; Start Watch</button>
+      </form>
+    </div>
+  </div>
+
   <!-- ACCOUNT MODAL -->
   <div class="backdrop" id="accountModal">
     <div class="modal" style="max-width:460px;">
@@ -399,7 +448,7 @@
     const API = "https://parth-vision.onrender.com/api";
     const POPULAR_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "SUIUSDT", "LINKUSDT", "ENAUSDT", "DOGEUSDT", "ADAUSDT"];
     let token = localStorage.getItem("pv_token") || "";
-    let me = null, watchItems = [], priceMap = {}, triggeredAlerts = new Set();
+    let me = null, watchItems = [], dcaPlans = [], priceMap = {}, triggeredAlerts = new Set();
     let swSec = 0, swTimer = null;
 
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -506,7 +555,7 @@
         guestActions.classList.add("hidden"); memberActions.classList.remove("hidden"); clockStrip.classList.remove("hidden");
         planPill.textContent = `${me.member_id} • ${me.handle} • ${me.plan}`;
         adminNavBtn.classList.toggle("hidden", me.role !== "admin");
-        await Promise.all([loadTrades(), loadDca(), loadWatchlist()]);
+        await Promise.all([loadTrades(), loadDca(), loadWatchlist(), loadDcaPlans()]);
         if (me.role === "admin") await loadAdmin();
       } catch { token = ""; localStorage.removeItem("pv_token"); }
     }
@@ -575,8 +624,76 @@
       }
     };
 
+    async function loadDcaPlans() {
+      try { dcaPlans = (await api("/dca-plans")).plans || []; } catch { dcaPlans = []; }
+      renderDcaPlansLive();
+    }
+
+    function renderDcaPlansLive() {
+      if (!dcaPlans.length) {
+        dcaPlansLiveBody.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">No active DCA plans yet. Create one in Calculators &amp; Planning.</td></tr>`;
+        return;
+      }
+      dcaPlansLiveBody.innerHTML = dcaPlans.map((p) => {
+        const buyPx = Number(p.status === "WATCHING" && p.actual_buy_price ? p.actual_buy_price : p.planned_buy_price);
+        const qty = Number(p.status === "WATCHING" && p.actual_qty ? p.actual_qty : p.planned_qty);
+        const target = Number(p.status === "WATCHING" && p.actual_exit_target ? p.actual_exit_target : p.target_exit_price);
+        const live = priceMap[p.symbol];
+        let distText = "...";
+        if (live && buyPx > 0) {
+          const diffUsd = live - buyPx;
+          const diffPct = (diffUsd / buyPx) * 100;
+          distText = `${diffUsd >= 0 ? "+" : ""}$${diffUsd.toFixed(4)} (${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(2)}%)`;
+          if (p.status === "WATCHING" && live >= target && !triggeredAlerts.has(`exit-${p.id}`)) {
+            triggeredAlerts.add(`exit-${p.id}`);
+            showPopupAlert(`${p.symbol} +${p.exit_gain_pct}% Target Hit`, `Live $${live} reached exit target $${target}`);
+          }
+        }
+        return `<tr>
+          <td class="mono">${p.symbol} #${p.tranche_no}</td>
+          <td class="mono">$${buyPx.toFixed(4)}</td>
+          <td class="mono">${qty.toFixed(4)}</td>
+          <td class="mono">${live ? "$" + live.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td>
+          <td class="mono">${distText}</td>
+          <td class="mono">$${target.toFixed(4)}</td>
+          <td><span class="pill">${p.status}</span></td>
+          <td>${p.status === "PLANNED"
+            ? `<button class="btn btn-sm btn-gold" onclick="openFillModal('${p.id}', ${buyPx}, ${qty})">Mark Bought</button>`
+            : `<span class="mono" style="font-size:11px;color:var(--ok);">Watching</span>`}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    window.openFillModal = (id, buyPx, qty) => {
+      fillPlanId.value = id;
+      fillPrice.value = buyPx;
+      fillQty.value = qty;
+      fillSlippage.value = "0.10";
+      fillModal.classList.add("open");
+    };
+
+    fillForm.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await api("/dca-plans/fill", {
+          method: "POST",
+          body: JSON.stringify({
+            planId: fillPlanId.value,
+            actualBuyPrice: Number(fillPrice.value),
+            actualQty: Number(fillQty.value),
+            slippagePct: Number(fillSlippage.value || 0),
+          }),
+        });
+        fillModal.classList.remove("open");
+        showPopupAlert("DCA Filled", "Position moved to WATCHING mode for exit gain alert.");
+        await loadDcaPlans();
+      } catch (err) {
+        fillMsg.textContent = err.message;
+      }
+    };
+
     async function refreshLivePrices() {
-      const allSymbols = [...new Set([...POPULAR_PAIRS, ...watchItems.map((i) => i.symbol)])];
+      const allSymbols = [...new Set([...POPULAR_PAIRS, ...watchItems.map((i) => i.symbol), ...dcaPlans.map((p) => p.symbol)])];
       try {
         const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbols=${encodeURIComponent(JSON.stringify(allSymbols))}`);
         if (res.ok) {
@@ -607,25 +724,24 @@
       if (!watchItems.length) {
         watchBody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">Click + Add on any pair above to track it here.</td></tr>`;
         miniWatchBody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">Add pairs in Watchlist.</td></tr>`;
-        return;
+      } else {
+        watchBody.innerHTML = watchItems.map((w) => {
+          const px = priceMap[w.symbol];
+          if (px && w.alert_above && px >= Number(w.alert_above) && !triggeredAlerts.has(`${w.id}-a`)) { triggeredAlerts.add(`${w.id}-a`); showPopupAlert(`${w.symbol} Alert`, `Price $${px} crossed above $${w.alert_above}`); }
+          if (px && w.alert_below && px <= Number(w.alert_below) && !triggeredAlerts.has(`${w.id}-b`)) { triggeredAlerts.add(`${w.id}-b`); showPopupAlert(`${w.symbol} Alert`, `Price $${px} dropped below $${w.alert_below}`); }
+          return `<tr><td class="mono">${w.symbol}</td><td class="mono">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${w.alert_above || "Optional"}</td><td class="mono">${w.alert_below || "Optional"}</td></tr>`;
+        }).join("");
+
+        miniWatchBody.innerHTML = watchItems.slice(0, 4).map((w) => {
+          const px = priceMap[w.symbol];
+          return `<tr><td class="mono">${w.symbol}</td><td class="mono">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${w.alert_above || w.alert_below || "-"}</td></tr>`;
+        }).join("");
       }
-
-      watchBody.innerHTML = watchItems.map((w) => {
-        const px = priceMap[w.symbol];
-        if (px && w.alert_above && px >= Number(w.alert_above) && !triggeredAlerts.has(`${w.id}-a`)) { triggeredAlerts.add(`${w.id}-a`); showPopupAlert(`${w.symbol} Alert`, `Price $${px} crossed above $${w.alert_above}`); }
-        if (px && w.alert_below && px <= Number(w.alert_below) && !triggeredAlerts.has(`${w.id}-b`)) { triggeredAlerts.add(`${w.id}-b`); showPopupAlert(`${w.symbol} Alert`, `Price $${px} dropped below $${w.alert_below}`); }
-        return `<tr><td class="mono">${w.symbol}</td><td class="mono">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${w.alert_above || "Optional"}</td><td class="mono">${w.alert_below || "Optional"}</td></tr>`;
-      }).join("");
-
-      miniWatchBody.innerHTML = watchItems.slice(0, 4).map((w) => {
-        const px = priceMap[w.symbol];
-        return `<tr><td class="mono">${w.symbol}</td><td class="mono">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${w.alert_above || w.alert_below || "-"}</td></tr>`;
-      }).join("");
+      renderDcaPlansLive();
     }
     setInterval(refreshLivePrices, 10000);
 
     function recalcAll() {
-      // Risk Control Plan
       const pBal = Number(planBal.value || 0), pCap = Math.max(1, Number(planCap.value || 1));
       const tUsd = (pBal * Number(planTargetPct.value || 0)) / 100;
       const lUsd = (pBal * Number(planMaxLossPct.value || 0)) / 100;
@@ -633,25 +749,54 @@
       planStopOut.textContent = `Stop Trading At: -$${lUsd.toFixed(2)}`;
       planPerTradeOut.textContent = `Max Risk / Trade: $${(lUsd / pCap).toFixed(2)}`;
 
-      // Lot Size
       const riskUsd = (Number(calcBal.value || 0) * Number(calcRisk.value || 0)) / 100;
       const sl = Math.max(1, Number(calcSl.value || 1));
       calcResult.textContent = `Risk: $${riskUsd.toFixed(2)} • Suggested Lot: ${(riskUsd / (sl * 10)).toFixed(2)}`;
 
-      // DCA Planner
       const total = Number(dpCap.value || 0), entry = Number(dpEntry.value || 0);
       const dip = Number(dpDip.value || 0), exit = Number(dpExit.value || 0);
       const n = Math.min(5, Math.max(1, Number(dpTranches.value || 1)));
-      const perTranche = total / n;
+      const alloc = total / n;
       dpBody.innerHTML = Array.from({ length: n }, (_, i) => {
         const buyPx = entry * Math.pow(1 - dip / 100, i);
+        const qty = buyPx > 0 ? alloc / buyPx : 0;
         const exitPx = buyPx * (1 + exit / 100);
-        return `<tr><td>Tranche #${i + 1}</td><td class="mono">$${perTranche.toFixed(2)}</td><td class="mono">$${buyPx.toFixed(4)}</td><td class="mono">$${exitPx.toFixed(4)}</td></tr>`;
+        const profit = qty * (exitPx - buyPx);
+        return `<tr>
+          <td>Tranche #${i + 1}</td>
+          <td class="mono">$${alloc.toFixed(2)}</td>
+          <td class="mono">$${buyPx.toFixed(4)}</td>
+          <td class="mono">${qty.toFixed(4)}</td>
+          <td class="mono">$${exitPx.toFixed(4)}</td>
+          <td class="mono" style="color:var(--ok);">+$${profit.toFixed(2)}</td>
+        </tr>`;
       }).join("");
     }
     ["planBal","planCap","planTargetPct","planMaxLossPct","calcBal","calcRisk","calcSl","dpCap","dpEntry","dpDip","dpExit","dpTranches"]
       .forEach((id) => document.getElementById(id).oninput = recalcAll);
     recalcAll();
+
+    addDcaPlanBtn.onclick = async () => {
+      try {
+        await api("/dca-plans", {
+          method: "POST",
+          body: JSON.stringify({
+            symbol: dpSymbol.value,
+            totalCapitalUsd: Number(dpCap.value),
+            entryPrice: Number(dpEntry.value),
+            dipPct: Number(dpDip.value),
+            exitGainPct: Number(dpExit.value),
+            tranches: Number(dpTranches.value),
+          }),
+        });
+        dpMsg.className = "msg ok";
+        dpMsg.textContent = `${dpSymbol.value} DCA plan added to Watchlist & Live.`;
+        await Promise.all([loadWatchlist(), loadDcaPlans()]);
+      } catch (err) {
+        dpMsg.className = "msg";
+        dpMsg.textContent = err.message;
+      }
+    };
 
     billingForm.onsubmit = async (e) => {
       e.preventDefault();
