@@ -129,11 +129,6 @@ async function initDb() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT;
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS username_locked BOOLEAN NOT NULL DEFAULT FALSE;
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS starting_equity NUMERIC(14, 2) NOT NULL DEFAULT 1000;
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
-
     CREATE TABLE IF NOT EXISTS sessions (
       token TEXT PRIMARY KEY,
       email TEXT NOT NULL REFERENCES users(email) ON DELETE CASCADE,
@@ -156,6 +151,7 @@ async function initDb() {
       entry_price NUMERIC(14, 4),
       exit_price NUMERIC(14, 4),
       sl_price NUMERIC(14, 4),
+      trailing_sl NUMERIC(14, 4),
       tp_price NUMERIC(14, 4),
       lot_size NUMERIC(12, 4) NOT NULL DEFAULT 0.01,
       pips NUMERIC(12, 2) NOT NULL DEFAULT 0,
@@ -168,6 +164,7 @@ async function initDb() {
     );
 
     ALTER TABLE trades ADD COLUMN IF NOT EXISTS sl_price NUMERIC(14, 4);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS trailing_sl NUMERIC(14, 4);
     ALTER TABLE trades ADD COLUMN IF NOT EXISTS tp_price NUMERIC(14, 4);
     ALTER TABLE trades ADD COLUMN IF NOT EXISTS risk_reward TEXT DEFAULT '';
     ALTER TABLE trades ADD COLUMN IF NOT EXISTS traded_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
@@ -225,11 +222,6 @@ async function initDb() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
-    ALTER TABLE payments ADD COLUMN IF NOT EXISTS plan_code TEXT NOT NULL DEFAULT 'ANNUAL_VISION';
-    ALTER TABLE payments ADD COLUMN IF NOT EXISTS network TEXT NOT NULL DEFAULT 'BNB Smart Chain (BEP20)';
-    ALTER TABLE payments ADD COLUMN IF NOT EXISTS reviewed_by TEXT;
-    ALTER TABLE payments ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
-
     CREATE TABLE IF NOT EXISTS audit_logs (
       id UUID PRIMARY KEY,
       actor TEXT NOT NULL,
@@ -267,10 +259,11 @@ async function initDb() {
   console.log("PostgreSQL schema verified.");
 }
 
-async function getSessionUser(req) {
-  const auth = req.headers.authorization || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!token) return null;
+async function getSessionAuth(req) {
+  const rawAuth = req.headers.authorization || req.headers["x-auth-token"] || "";
+  const token = rawAuth.startsWith("Bearer ") ? rawAuth.slice(7).trim() : String(rawAuth).trim();
+  if (!token) return { user: null, reason: "MISSING_TOKEN" };
+
   const res = await pool.query(
     `SELECT u.email, u.member_id, u.username, u.username_locked, u.handle, u.role, u.plan,
             u.starting_equity, u.last_active_at, u.created_at
@@ -278,8 +271,9 @@ async function getSessionUser(req) {
     [token]
   );
   const user = res.rows[0] || null;
-  if (user) await pool.query("UPDATE users SET last_active_at = NOW() WHERE email = $1", [user.email]);
-  return user;
+  if (!user) return { user: null, reason: "SESSION_NOT_FOUND" };
+  await pool.query("UPDATE users SET last_active_at = NOW() WHERE email = $1", [user.email]);
+  return { user, reason: "OK" };
 }
 
 async function nextMemberId() {
@@ -298,7 +292,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && path === "/api/visit") {
       const b = await readBody(req);
-      const user = await getSessionUser(req).catch(() => null);
+      const { user } = await getSessionAuth(req).catch(() => ({ user: null }));
       await pool.query("INSERT INTO page_visits (id, path, member_id) VALUES ($1,$2,$3)", [
         crypto.randomUUID(), String(b.path || "/").slice(0, 60), user ? user.member_id : null,
       ]);
@@ -367,42 +361,19 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && path === "/api/me") {
-      const user = await getSessionUser(req);
-      return user ? json(res, 200, { user }) : json(res, 401, { error: "Unauthorized" });
-    }
-
-    if (req.method === "POST" && path === "/api/account/lock-username") {
-      const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
-      if (user.username_locked) return json(res, 409, { error: "Username is permanently locked." });
-      const uname = String((await readBody(req)).username || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
-      if (uname.length < 3) return json(res, 400, { error: "Username must be at least 3 characters." });
-      const dup = await pool.query("SELECT 1 FROM users WHERE LOWER(username)=LOWER($1) AND email<>$2", [uname, user.email]);
-      if (dup.rowCount > 0) return json(res, 409, { error: "Username already taken." });
-      const updated = await pool.query("UPDATE users SET username=$1, username_locked=TRUE WHERE email=$2 RETURNING username, username_locked", [uname, user.email]);
-      return json(res, 200, updated.rows[0]);
-    }
-
-    if (req.method === "POST" && path === "/api/account/password") {
-      const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
-      const body = await readBody(req);
-      const row = (await pool.query("SELECT password_hash FROM users WHERE email=$1", [user.email])).rows[0];
-      if (!verifyPassword(String(body.oldPassword || ""), row.password_hash)) return json(res, 400, { error: "Old password is incorrect." });
-      if (String(body.newPassword || "").length < 8) return json(res, 400, { error: "New password must be at least 8 characters." });
-      await pool.query("UPDATE users SET password_hash=$1 WHERE email=$2", [hashPassword(body.newPassword), user.email]);
-      return json(res, 200, { ok: true });
+      const { user, reason } = await getSessionAuth(req);
+      return user ? json(res, 200, { user }) : json(res, 401, { error: "Unauthorized", code: reason });
     }
 
     if (req.method === "GET" && path === "/api/trades") {
-      const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
+      const { user, reason } = await getSessionAuth(req);
+      if (!user) return json(res, 401, { error: "Unauthorized", code: reason });
       return json(res, 200, { trades: (await pool.query("SELECT * FROM trades WHERE member_id=$1 ORDER BY traded_at DESC", [user.member_id])).rows });
     }
 
     if (req.method === "POST" && path === "/api/trades") {
-      const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
+      const { user, reason } = await getSessionAuth(req);
+      if (!user) return json(res, 401, { error: "Unauthorized", code: reason });
       const cnt = (await pool.query("SELECT COUNT(*)::int AS c FROM trades WHERE member_id=$1 AND traded_at::date=(NOW() AT TIME ZONE 'UTC')::date", [user.member_id])).rows[0]?.c || 0;
       if (user.role !== "admin" && cnt >= 3) return json(res, 429, { error: "Daily trade cap reached (3/3)." });
 
@@ -412,8 +383,8 @@ const server = http.createServer(async (req, res) => {
       const resultLabel = pnl > 0 ? "Win" : pnl < 0 ? "Loss" : "Breakeven";
 
       const inserted = await pool.query(
-        `INSERT INTO trades (id,member_id,symbol,side,mindset,entry_price,exit_price,sl_price,tp_price,lot_size,pips,pnl,result,risk_reward,notes,traded_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
+        `INSERT INTO trades (id,member_id,symbol,side,mindset,entry_price,exit_price,sl_price,trailing_sl,tp_price,lot_size,pips,pnl,result,risk_reward,notes,traded_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
         [
           crypto.randomUUID(),
           user.member_id,
@@ -423,6 +394,7 @@ const server = http.createServer(async (req, res) => {
           b.entryPrice !== "" && b.entryPrice != null ? Number(b.entryPrice) : null,
           b.exitPrice !== "" && b.exitPrice != null ? Number(b.exitPrice) : null,
           b.slPrice !== "" && b.slPrice != null ? Number(b.slPrice) : null,
+          b.trailingSl !== "" && b.trailingSl != null ? Number(b.trailingSl) : null,
           b.tpPrice !== "" && b.tpPrice != null ? Number(b.tpPrice) : null,
           Number(b.lotSize || 0.01),
           Number(b.pips || 0),
@@ -436,31 +408,15 @@ const server = http.createServer(async (req, res) => {
       return json(res, 201, { trade: inserted.rows[0] });
     }
 
-    if (req.method === "GET" && path === "/api/dca") {
-      const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
-      return json(res, 200, { lots: (await pool.query("SELECT * FROM dca_lots WHERE member_id=$1 ORDER BY created_at DESC", [user.member_id])).rows });
-    }
-
-    if (req.method === "POST" && path === "/api/dca") {
-      const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
-      const b = await readBody(req);
-      const e = Number(b.entryPrice || 0), a = Number(b.amountUsd || 0), x = Number(b.exitPct ?? 5);
-      if (e <= 0 || a <= 0 || x <= 0) return json(res, 400, { error: "Valid values required." });
-      const ins = await pool.query("INSERT INTO dca_lots (id,member_id,asset,entry_price,amount_usd,exit_pct) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *", [crypto.randomUUID(), user.member_id, String(b.asset || "SOLUSDT").toUpperCase(), e, a, x]);
-      return json(res, 201, { lot: ins.rows[0] });
-    }
-
     if (req.method === "GET" && path === "/api/watchlist") {
-      const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
+      const { user, reason } = await getSessionAuth(req);
+      if (!user) return json(res, 401, { error: "Unauthorized", code: reason });
       return json(res, 200, { items: (await pool.query("SELECT * FROM watchlist WHERE member_id=$1 ORDER BY created_at DESC", [user.member_id])).rows });
     }
 
     if (req.method === "POST" && path === "/api/watchlist") {
-      const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
+      const { user, reason } = await getSessionAuth(req);
+      if (!user) return json(res, 401, { error: "Unauthorized", code: reason });
       const b = await readBody(req);
       const sym = String(b.symbol || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!sym) return json(res, 400, { error: "Valid symbol required." });
@@ -471,32 +427,22 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && path === "/api/dca-plans") {
-      const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
-      const rows = await pool.query("SELECT * FROM dca_plans WHERE member_id=$1 ORDER BY created_at DESC, tranche_no ASC", [user.member_id]);
-      return json(res, 200, { plans: rows.rows });
+      const { user, reason } = await getSessionAuth(req);
+      if (!user) return json(res, 401, { error: "Unauthorized", code: reason });
+      return json(res, 200, { plans: (await pool.query("SELECT * FROM dca_plans WHERE member_id=$1 ORDER BY created_at DESC, tranche_no ASC", [user.member_id])).rows });
     }
 
     if (req.method === "POST" && path === "/api/dca-plans") {
-      const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
+      const { user, reason } = await getSessionAuth(req);
+      if (!user) return json(res, 401, { error: "Unauthorized", code: reason });
       const b = await readBody(req);
       const sym = String(b.symbol || "SOLUSDT").toUpperCase().replace(/[^A-Z0-9]/g, "");
-      const total = Number(b.totalCapitalUsd || 0);
-      const entry = Number(b.entryPrice || 0);
-      const dipPct = Number(b.dipPct ?? 10);
-      const exitPct = Number(b.exitGainPct ?? 5);
+      const total = Number(b.totalCapitalUsd || 0), entry = Number(b.entryPrice || 0);
+      const dipPct = Number(b.dipPct ?? 10), exitPct = Number(b.exitGainPct ?? 5);
       const n = Math.min(5, Math.max(1, Number(b.tranches || 4)));
       if (!sym || total <= 0 || entry <= 0) return json(res, 400, { error: "Valid symbol, capital, and entry price required." });
-
-      await pool.query(
-        `INSERT INTO watchlist (id,member_id,symbol)
-         SELECT $1,$2,$3 WHERE NOT EXISTS (SELECT 1 FROM watchlist WHERE member_id=$2 AND symbol=$3)`,
-        [crypto.randomUUID(), user.member_id, sym]
-      );
-
-      const alloc = Number((total / n).toFixed(2));
-      const created = [];
+      await pool.query("INSERT INTO watchlist (id,member_id,symbol) SELECT $1,$2,$3 WHERE NOT EXISTS (SELECT 1 FROM watchlist WHERE member_id=$2 AND symbol=$3)", [crypto.randomUUID(), user.member_id, sym]);
+      const alloc = Number((total / n).toFixed(2)), created = [];
       for (let i = 0; i < n; i++) {
         const buyPx = Number((entry * Math.pow(1 - dipPct / 100, i)).toFixed(4));
         const qty = Number((alloc / buyPx).toFixed(6));
@@ -512,21 +458,16 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && path === "/api/dca-plans/fill") {
-      const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
+      const { user, reason } = await getSessionAuth(req);
+      if (!user) return json(res, 401, { error: "Unauthorized", code: reason });
       const b = await readBody(req);
-      const planId = String(b.planId || "");
-      const actualBuy = Number(b.actualBuyPrice || 0);
-      const actualQty = Number(b.actualQty || 0);
-      const slippagePct = Number(b.slippagePct || 0);
+      const planId = String(b.planId || ""), actualBuy = Number(b.actualBuyPrice || 0), actualQty = Number(b.actualQty || 0), slippagePct = Number(b.slippagePct || 0);
       if (!planId || actualBuy <= 0 || actualQty <= 0) return json(res, 400, { error: "Actual buy price and quantity required." });
       const existing = await pool.query("SELECT * FROM dca_plans WHERE id=$1 AND member_id=$2", [planId, user.member_id]);
       if (existing.rowCount === 0) return json(res, 404, { error: "Plan not found." });
-      const row = existing.rows[0];
-      const actualExitTarget = Number((actualBuy * (1 + Number(row.exit_gain_pct || 5) / 100)).toFixed(4));
+      const actualExitTarget = Number((actualBuy * (1 + Number(existing.rows[0].exit_gain_pct || 5) / 100)).toFixed(4));
       const updated = await pool.query(
-        `UPDATE dca_plans
-         SET status='WATCHING', actual_buy_price=$1, actual_qty=$2, slippage_pct=$3, actual_exit_target=$4, filled_at=NOW()
+        `UPDATE dca_plans SET status='WATCHING', actual_buy_price=$1, actual_qty=$2, slippage_pct=$3, actual_exit_target=$4, filled_at=NOW()
          WHERE id=$5 AND member_id=$6 RETURNING *`,
         [actualBuy, actualQty, slippagePct, actualExitTarget, planId, user.member_id]
       );
@@ -534,8 +475,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && path === "/api/payments") {
-      const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
+      const { user, reason } = await getSessionAuth(req);
+      if (!user) return json(res, 401, { error: "Unauthorized", code: reason });
       const b = await readBody(req);
       const txHash = String(b.txHash || "").trim();
       const planCode = b.planCode === "QUARTER_PASS" ? "QUARTER_PASS" : "ANNUAL_VISION";
@@ -553,8 +494,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && path === "/api/admin/overview") {
-      const user = await getSessionUser(req);
-      if (!user || user.role !== "admin") return json(res, 403, { error: "Admin access required." });
+      const { user, reason } = await getSessionAuth(req);
+      if (!user) return json(res, 401, { error: "Unauthorized", code: reason });
+      if (user.role !== "admin") return json(res, 403, { error: "Admin access required." });
 
       const [usersRes, paymentsRes, cfgRes, visitsTotalRes, visitsTodayRes, hourlyRes, mindsetRes] = await Promise.all([
         pool.query(`SELECT email,member_id,username,handle,role,plan,last_active_at,created_at,
@@ -565,39 +507,32 @@ const server = http.createServer(async (req, res) => {
         pool.query("SELECT COUNT(*)::int AS cnt FROM page_visits"),
         pool.query("SELECT COUNT(*)::int AS cnt FROM page_visits WHERE visited_at::date = (NOW() AT TIME ZONE 'UTC')::date"),
         pool.query(`SELECT EXTRACT(HOUR FROM (visited_at AT TIME ZONE 'Asia/Kolkata'))::int AS hr, COUNT(*)::int AS cnt
-                    FROM page_visits WHERE visited_at >= NOW() - INTERVAL '7 days'
-                    GROUP BY hr ORDER BY hr ASC`),
+                    FROM page_visits WHERE visited_at >= NOW() - INTERVAL '7 days' GROUP BY hr ORDER BY hr ASC`),
         pool.query(`SELECT mindset, COUNT(*)::int AS cnt FROM trades GROUP BY mindset ORDER BY cnt DESC`),
       ]);
-
-      const users = usersRes.rows;
-      const members = users.filter((u) => u.role === "member");
-      const premiumCount = members.filter((u) => u.plan === "QUARTER_PASS" || u.plan === "ANNUAL_VISION").length;
-      const newLast7d = members.filter((u) => (Date.now() - new Date(u.created_at).getTime()) <= 7 * 86400000).length;
-      const activeLast30d = members.filter((u) => Number(u.inactive_days) <= 30).length;
-      const inactive120 = members.filter((u) => Number(u.inactive_days) >= 120);
-
+      const users = usersRes.rows, members = users.filter((u) => u.role === "member");
       return json(res, 200, {
         stats: {
           totalUsers: members.length,
-          newLast7d,
-          activeLast30d,
-          premiumCount,
+          newLast7d: members.filter((u) => (Date.now() - new Date(u.created_at).getTime()) <= 7 * 86400000).length,
+          activeLast30d: members.filter((u) => Number(u.inactive_days) <= 30).length,
+          premiumCount: members.filter((u) => u.plan === "QUARTER_PASS" || u.plan === "ANNUAL_VISION").length,
           visitsTotal: visitsTotalRes.rows[0]?.cnt || 0,
           visitsToday: visitsTodayRes.rows[0]?.cnt || 0,
         },
         hourlyTraffic: hourlyRes.rows,
         mindsetStats: mindsetRes.rows,
         users,
-        inactive120,
+        inactive120: members.filter((u) => Number(u.inactive_days) >= 120),
         payments: paymentsRes.rows,
         config: cfgRes.rows[0] || null,
       });
     }
 
     if (req.method === "POST" && path === "/api/admin/pricing") {
-      const user = await getSessionUser(req);
-      if (!user || user.role !== "admin") return json(res, 403, { error: "Admin access required." });
+      const { user, reason } = await getSessionAuth(req);
+      if (!user) return json(res, 401, { error: "Unauthorized", code: reason });
+      if (user.role !== "admin") return json(res, 403, { error: "Admin access required." });
       const b = await readBody(req);
       const q = Number(b.quarterPassPriceUsd ?? 4), al = Number(b.annualListPriceUsd ?? 16), ao = Number(b.annualOfferPriceUsd ?? 12);
       const upd = await pool.query("UPDATE app_config SET quarter_pass_price_usd=$1, annual_list_price_usd=$2, annual_offer_price_usd=$3, updated_at=NOW() WHERE id=1 RETURNING *", [q, al, ao]);
@@ -605,8 +540,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && path === "/api/admin/payments/review") {
-      const user = await getSessionUser(req);
-      if (!user || user.role !== "admin") return json(res, 403, { error: "Admin access required." });
+      const { user, reason } = await getSessionAuth(req);
+      if (!user) return json(res, 401, { error: "Unauthorized", code: reason });
+      if (user.role !== "admin") return json(res, 403, { error: "Admin access required." });
       const b = await readBody(req);
       const status = b.decision === "APPROVE" ? "APPROVED" : "REJECTED";
       const upd = await pool.query("UPDATE payments SET status=$1, reviewed_by=$2, reviewed_at=NOW() WHERE id=$3 RETURNING *", [status, user.email, b.paymentId]);
@@ -616,8 +552,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && path === "/api/admin/members/remove") {
-      const user = await getSessionUser(req);
-      if (!user || user.role !== "admin") return json(res, 403, { error: "Admin access required." });
+      const { user, reason } = await getSessionAuth(req);
+      if (!user) return json(res, 401, { error: "Unauthorized", code: reason });
+      if (user.role !== "admin") return json(res, 403, { error: "Admin access required." });
       const email = String((await readBody(req)).email || "").trim().toLowerCase();
       if (!email || email === user.email) return json(res, 400, { error: "Invalid member email." });
       await pool.query("DELETE FROM users WHERE email=$1 AND role='member'", [email]);
