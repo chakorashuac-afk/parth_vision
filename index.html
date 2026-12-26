@@ -29,6 +29,7 @@
     .logo { width:40px; height:40px; border-radius:10px; border:1px solid var(--gold); background:var(--gold-dim); display:grid; place-items:center; overflow:hidden; color:var(--gold); font-weight:700; font-family:"Cormorant Garamond",serif; font-size:20px; }
     .logo img { width:100%; height:100%; object-fit:cover; }
     .btn { border:1px solid var(--line); background:var(--surface-2); color:var(--text); padding:9px 14px; border-radius:8px; cursor:pointer; font-weight:600; font-size:13px; }
+    .btn-sm { padding:6px 10px; font-size:12px; }
     .btn-gold { background:var(--gold); color:#111318; border-color:var(--gold); }
     .pill { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:var(--gold-dim); color:var(--gold); font-size:11px; font-weight:600; letter-spacing:.04em; }
     .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
@@ -37,8 +38,11 @@
     .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px; }
     .hero-grid { display:grid; grid-template-columns:1.1fr 1fr; gap:28px; align-items:center; padding:32px 0; }
     .pillar-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .pair-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; margin-top:12px; }
+    .pair-card { background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; }
     .term-top { display:grid; grid-template-columns:1.5fr 1fr; gap:18px; }
     .term-bottom { display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:18px; margin-top:18px; }
+    .calc-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-top:10px; }
     .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:10px; }
     .cal-day { padding:7px 4px; text-align:center; border-radius:7px; border:1px solid var(--line); background:var(--surface-2); font-size:11px; }
     table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
@@ -135,7 +139,7 @@
           <button class="btn" data-view="watchlist">Watchlist &amp; Live</button>
           <button class="btn" data-view="journal">Trade Journal</button>
           <button class="btn" data-view="dca">DCA Planner</button>
-          <button class="btn" data-view="calc">Calculators</button>
+          <button class="btn" data-view="calc">Calculators &amp; Planning</button>
           <button class="btn hidden" id="adminNavBtn" data-view="admin">Admin</button>
         </div>
         <span class="pill mono" id="planPill"></span>
@@ -189,15 +193,16 @@
           <div style="display:flex;flex-direction:column;gap:14px;">
             <div class="card">
               <div class="pill" id="qNameBadge">Quarter Pass</div>
-              <div class="serif mono" style="font-size:30px;margin:6px 0;" id="qPriceVal">$4</div>
+              <div class="serif mono" style="font-size:32px;margin:6px 0;" id="qPriceVal">$4</div>
               <div style="color:var(--muted);font-size:12px;margin-bottom:10px;">Quarterly renewal • manual BEP20 USDT</div>
               <button class="btn btn-gold" style="width:100%;" onclick="openBilling('QUARTER_PASS')">Select Quarter Pass</button>
             </div>
             <div class="card" style="border-color:var(--gold);">
               <div class="row"><span class="pill" id="aNameBadge">Annual Vision</span><span class="pill" id="aOffBadge">25% OFF</span></div>
-              <div class="serif mono" style="font-size:30px;margin:6px 0;">
+              <div class="serif mono" style="font-size:32px;margin:6px 0;">
                 <span id="aOfferVal">$12</span> <span style="font-size:16px;color:var(--muted);text-decoration:line-through;" id="aListVal">$16</span>
               </div>
+              <div style="color:var(--muted);font-size:12px;margin-bottom:10px;">Full annual terminal access</div>
               <button class="btn btn-gold" style="width:100%;" onclick="openBilling('ANNUAL_VISION')">Select Annual Vision</button>
             </div>
           </div>
@@ -214,17 +219,21 @@
         </div>
       </div>
 
-      <!-- WATCHLIST -->
+      <!-- WATCHLIST & LIVE (1-CLICK ADD, NO MANUAL SYMBOL TYPING NEEDED) -->
       <div id="view-watchlist" class="card hidden">
-        <h3>Watchlist &amp; Live Crypto Prices</h3>
-        <form id="watchForm" class="row">
-          <input id="wSymbol" placeholder="BTCUSDT, ETHUSDT, SOLUSDT" required style="max-width:240px;" />
-          <input id="wAbove" type="number" step="0.0001" placeholder="Alert above" style="max-width:160px;" />
-          <input id="wBelow" type="number" step="0.0001" placeholder="Alert below" style="max-width:160px;" />
-          <button class="btn btn-gold" type="submit">Add Symbol</button>
-        </form>
+        <div class="row">
+          <div>
+            <h3 style="margin:0;">Watchlist &amp; Live Market Feed</h3>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Live public stream from Binance (no API key needed). Click <strong>+ Add</strong> on any pair; alerts are optional.</div>
+          </div>
+          <span class="pill mono" id="feedStatus">Live Feed: Connecting...</span>
+        </div>
+
+        <div class="pair-grid" id="popularPairsGrid"></div>
+
+        <h4 style="margin:22px 0 6px;">Your Saved Watchlist</h4>
         <table>
-          <thead><tr><th>Symbol</th><th>Live Price</th><th>Alert Above</th><th>Alert Below</th></tr></thead>
+          <thead><tr><th>Symbol</th><th>Live Price</th><th>Alert Above (Optional)</th><th>Alert Below (Optional)</th></tr></thead>
           <tbody id="watchBody"></tbody>
         </table>
       </div>
@@ -255,15 +264,47 @@
         </table>
       </div>
 
-      <!-- CALCULATORS -->
-      <div id="view-calc" class="card hidden">
-        <h3>Position Size &amp; Risk Calculator</h3>
-        <div class="term-bottom" style="margin-top:8px;">
-          <div><label>Account ($)</label><input id="calcBal" type="number" value="1000" /></div>
-          <div><label>Risk (%)</label><input id="calcRisk" type="number" step="0.1" value="1" /></div>
-          <div><label>Stop Loss (Pips)</label><input id="calcSl" type="number" value="25" /></div>
+      <!-- CALCULATORS & PLANNING -->
+      <div id="view-calc" class="hidden">
+        <div class="card">
+          <h3>Trading Plan &amp; Risk Control Automation</h3>
+          <div class="calc-grid">
+            <div><label>Account Balance ($)</label><input id="planBal" type="number" value="1000" /></div>
+            <div><label>Daily Trade Limit</label><input id="planCap" type="number" value="3" /></div>
+            <div><label>Target Profit / Day (%)</label><input id="planTargetPct" type="number" step="0.1" value="3" /></div>
+            <div><label>Max Loss Stop / Day (%)</label><input id="planMaxLossPct" type="number" step="0.1" value="2" /></div>
+          </div>
+          <div class="row" style="justify-content:flex-start;margin-top:14px;">
+            <span class="pill mono" id="planTargetOut">Daily Target: +$30.00</span>
+            <span class="pill mono" id="planStopOut">Stop Trading At: -$20.00</span>
+            <span class="pill mono" id="planPerTradeOut">Max Risk / Trade: $6.67</span>
+          </div>
         </div>
-        <div class="pill mono" style="margin-top:14px;" id="calcResult">Risk: $10.00 • Suggested Lot: 0.04</div>
+
+        <div class="card" style="margin-top:16px;">
+          <h3>Position Size &amp; Lot Calculator</h3>
+          <div class="calc-grid">
+            <div><label>Account ($)</label><input id="calcBal" type="number" value="1000" /></div>
+            <div><label>Risk (%)</label><input id="calcRisk" type="number" step="0.1" value="1" /></div>
+            <div><label>Stop Loss (Pips)</label><input id="calcSl" type="number" value="25" /></div>
+          </div>
+          <div class="pill mono" style="margin-top:14px;" id="calcResult">Risk: $10.00 • Suggested Lot: 0.04</div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <h3>DCA Re-Buy &amp; Exit Automation Planner</h3>
+          <div class="calc-grid">
+            <div><label>Total Capital ($)</label><input id="dpCap" type="number" value="2000" /></div>
+            <div><label>Entry Price ($)</label><input id="dpEntry" type="number" step="0.01" value="100" /></div>
+            <div><label>Re-Buy Dip (%)</label><input id="dpDip" type="number" step="0.1" value="5" /></div>
+            <div><label>Exit Gain (%)</label><input id="dpExit" type="number" step="0.1" value="5.2" /></div>
+            <div><label>Tranches (1–5)</label><input id="dpTranches" type="number" min="1" max="5" value="4" /></div>
+          </div>
+          <table>
+            <thead><tr><th>Tranche</th><th>Allocation ($)</th><th>Planned Buy Price</th><th>Target Exit Price</th></tr></thead>
+            <tbody id="dpBody"></tbody>
+          </table>
+        </div>
       </div>
 
       <!-- ADMIN -->
@@ -356,6 +397,7 @@
 
   <script>
     const API = "https://parth-vision.onrender.com/api";
+    const POPULAR_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "SUIUSDT", "LINKUSDT", "ENAUSDT", "DOGEUSDT", "ADAUSDT"];
     let token = localStorage.getItem("pv_token") || "";
     let me = null, watchItems = [], priceMap = {}, triggeredAlerts = new Set();
     let swSec = 0, swTimer = null;
@@ -418,12 +460,21 @@
     }
 
     async function loadConfig() {
-      try {
-        const { config } = await api("/config");
-        qNameBadge.textContent = config.quarterPassName; qPriceVal.textContent = `$${config.quarterPassPriceUsd}`;
-        aNameBadge.textContent = config.annualVisionName; aOfferVal.textContent = `$${config.annualOfferPriceUsd}`;
-        aListVal.textContent = `$${config.annualListPriceUsd}`; aOffBadge.textContent = `${config.annualDiscountPct}% OFF`;
-      } catch {}
+      let c = {};
+      try { c = (await api("/config")).config || {}; } catch {}
+      const qName = c.quarterPassName || "Quarter Pass";
+      const qPrice = c.quarterPassPriceUsd ?? 4;
+      const aName = c.annualVisionName || "Annual Vision";
+      const aList = c.annualListPriceUsd ?? 16;
+      const aOffer = c.annualOfferPriceUsd ?? 12;
+      const aOff = c.annualDiscountPct ?? Math.max(0, Math.round(((aList - aOffer) / aList) * 100));
+
+      qNameBadge.textContent = qName;
+      qPriceVal.textContent = `$${qPrice}`;
+      aNameBadge.textContent = aName;
+      aOfferVal.textContent = `$${aOffer}`;
+      aListVal.textContent = `$${aList}`;
+      aOffBadge.textContent = `${aOff}% OFF`;
     }
 
     loginForm.onsubmit = async (e) => {
@@ -509,41 +560,98 @@
       try { await api("/dca", { method: "POST", body: JSON.stringify({ asset: dcaAsset.value, entryPrice: dcaEntry.value, amountUsd: dcaAmt.value, exitPct: dcaExitPct.value }) }); dcaMsg.className = "msg ok"; dcaMsg.textContent = "Tranche saved."; await loadDca(); } catch (err) { dcaMsg.className = "msg"; dcaMsg.textContent = err.message; }
     };
 
-    async function loadWatchlist() { watchItems = (await api("/watchlist")).items; await refreshLivePrices(); }
-    watchForm.onsubmit = async (e) => {
-      e.preventDefault();
-      await api("/watchlist", { method: "POST", body: JSON.stringify({ symbol: wSymbol.value, alertAbove: wAbove.value || null, alertBelow: wBelow.value || null }) });
-      wSymbol.value = ""; wAbove.value = ""; wBelow.value = ""; await loadWatchlist();
+    async function loadWatchlist() {
+      try { watchItems = (await api("/watchlist")).items || []; } catch { watchItems = []; }
+      await refreshLivePrices();
+    }
+
+    window.quickAddPair = async (symbol) => {
+      try {
+        await api("/watchlist", { method: "POST", body: JSON.stringify({ symbol, alertAbove: null, alertBelow: null }) });
+        showPopupAlert("Added to Watchlist", `${symbol} is now tracked live.`);
+        await loadWatchlist();
+      } catch (err) {
+        showPopupAlert("Could Not Add", err.message);
+      }
     };
 
     async function refreshLivePrices() {
+      const allSymbols = [...new Set([...POPULAR_PAIRS, ...watchItems.map((i) => i.symbol)])];
+      try {
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbols=${encodeURIComponent(JSON.stringify(allSymbols))}`);
+        if (res.ok) {
+          (await res.json()).forEach((r) => { priceMap[r.symbol] = Number(r.price); });
+          feedStatus.textContent = `Live Feed: Active (${new Date().toLocaleTimeString()})`;
+        }
+      } catch {
+        feedStatus.textContent = "Live Feed: Retrying...";
+      }
+
+      const savedSet = new Set(watchItems.map((w) => w.symbol));
+      popularPairsGrid.innerHTML = POPULAR_PAIRS.map((sym) => {
+        const px = priceMap[sym];
+        const added = savedSet.has(sym);
+        return `
+          <div class="pair-card">
+            <div class="row">
+              <strong class="mono">${sym}</strong>
+              <span class="mono" style="color:var(--gold);">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</span>
+            </div>
+            <button class="btn btn-sm ${added ? "" : "btn-gold"}" onclick="quickAddPair('${sym}')" ${added ? "disabled" : ""}>
+              ${added ? "Added" : "+ Add to Watchlist"}
+            </button>
+          </div>
+        `;
+      }).join("");
+
       if (!watchItems.length) {
-        watchBody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No symbols added yet.</td></tr>`;
-        miniWatchBody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">Add symbols in Watchlist.</td></tr>`;
+        watchBody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">Click + Add on any pair above to track it here.</td></tr>`;
+        miniWatchBody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">Add pairs in Watchlist.</td></tr>`;
         return;
       }
-      const symbols = [...new Set(watchItems.map((i) => i.symbol))];
-      try {
-        const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbols=${encodeURIComponent(JSON.stringify(symbols))}`);
-        if (res.ok) (await res.json()).forEach((r) => { priceMap[r.symbol] = Number(r.price); });
-      } catch {}
-      const rows = watchItems.map((w) => {
+
+      watchBody.innerHTML = watchItems.map((w) => {
         const px = priceMap[w.symbol];
         if (px && w.alert_above && px >= Number(w.alert_above) && !triggeredAlerts.has(`${w.id}-a`)) { triggeredAlerts.add(`${w.id}-a`); showPopupAlert(`${w.symbol} Alert`, `Price $${px} crossed above $${w.alert_above}`); }
         if (px && w.alert_below && px <= Number(w.alert_below) && !triggeredAlerts.has(`${w.id}-b`)) { triggeredAlerts.add(`${w.id}-b`); showPopupAlert(`${w.symbol} Alert`, `Price $${px} dropped below $${w.alert_below}`); }
-        return { w, px };
-      });
-      watchBody.innerHTML = rows.map(({ w, px }) => `<tr><td class="mono">${w.symbol}</td><td class="mono">${px ? "$" + px.toLocaleString() : "Loading..."}</td><td class="mono">${w.alert_above || "-"}</td><td class="mono">${w.alert_below || "-"}</td></tr>`).join("");
-      miniWatchBody.innerHTML = rows.slice(0, 4).map(({ w, px }) => `<tr><td class="mono">${w.symbol}</td><td class="mono">${px ? "$" + px.toLocaleString() : "..."}</td><td class="mono">${w.alert_above || w.alert_below || "-"}</td></tr>`).join("");
+        return `<tr><td class="mono">${w.symbol}</td><td class="mono">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${w.alert_above || "Optional"}</td><td class="mono">${w.alert_below || "Optional"}</td></tr>`;
+      }).join("");
+
+      miniWatchBody.innerHTML = watchItems.slice(0, 4).map((w) => {
+        const px = priceMap[w.symbol];
+        return `<tr><td class="mono">${w.symbol}</td><td class="mono">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${w.alert_above || w.alert_below || "-"}</td></tr>`;
+      }).join("");
     }
     setInterval(refreshLivePrices, 10000);
 
-    function recalc() {
+    function recalcAll() {
+      // Risk Control Plan
+      const pBal = Number(planBal.value || 0), pCap = Math.max(1, Number(planCap.value || 1));
+      const tUsd = (pBal * Number(planTargetPct.value || 0)) / 100;
+      const lUsd = (pBal * Number(planMaxLossPct.value || 0)) / 100;
+      planTargetOut.textContent = `Daily Target: +$${tUsd.toFixed(2)}`;
+      planStopOut.textContent = `Stop Trading At: -$${lUsd.toFixed(2)}`;
+      planPerTradeOut.textContent = `Max Risk / Trade: $${(lUsd / pCap).toFixed(2)}`;
+
+      // Lot Size
       const riskUsd = (Number(calcBal.value || 0) * Number(calcRisk.value || 0)) / 100;
       const sl = Math.max(1, Number(calcSl.value || 1));
       calcResult.textContent = `Risk: $${riskUsd.toFixed(2)} • Suggested Lot: ${(riskUsd / (sl * 10)).toFixed(2)}`;
+
+      // DCA Planner
+      const total = Number(dpCap.value || 0), entry = Number(dpEntry.value || 0);
+      const dip = Number(dpDip.value || 0), exit = Number(dpExit.value || 0);
+      const n = Math.min(5, Math.max(1, Number(dpTranches.value || 1)));
+      const perTranche = total / n;
+      dpBody.innerHTML = Array.from({ length: n }, (_, i) => {
+        const buyPx = entry * Math.pow(1 - dip / 100, i);
+        const exitPx = buyPx * (1 + exit / 100);
+        return `<tr><td>Tranche #${i + 1}</td><td class="mono">$${perTranche.toFixed(2)}</td><td class="mono">$${buyPx.toFixed(4)}</td><td class="mono">$${exitPx.toFixed(4)}</td></tr>`;
+      }).join("");
     }
-    ["calcBal", "calcRisk", "calcSl"].forEach((id) => document.getElementById(id).oninput = recalc); recalc();
+    ["planBal","planCap","planTargetPct","planMaxLossPct","calcBal","calcRisk","calcSl","dpCap","dpEntry","dpDip","dpExit","dpTranches"]
+      .forEach((id) => document.getElementById(id).oninput = recalcAll);
+    recalcAll();
 
     billingForm.onsubmit = async (e) => {
       e.preventDefault();
@@ -573,6 +681,7 @@
     window.reviewPay = async (paymentId, decision) => { await api("/admin/payments/review", { method: "POST", body: JSON.stringify({ paymentId, decision }) }); await loadAdmin(); };
 
     loadConfig();
+    refreshLivePrices();
     boot();
   </script>
 </body>
