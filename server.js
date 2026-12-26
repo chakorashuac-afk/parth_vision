@@ -104,6 +104,13 @@ async function initDb() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
+    CREATE TABLE IF NOT EXISTS page_visits (
+      id UUID PRIMARY KEY,
+      path TEXT NOT NULL DEFAULT '/',
+      member_id TEXT,
+      visited_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
     CREATE TABLE IF NOT EXISTS trades (
       id UUID PRIMARY KEY,
       member_id TEXT NOT NULL,
@@ -233,7 +240,17 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === "GET" && path === "/api/health") {
-      return json(res, 200, { ok: true, service: "parth-vision", features: ["watchlist", "dca-plans"] });
+      return json(res, 200, { ok: true, service: "parth-vision", features: ["watchlist", "dca-plans", "admin-analytics"] });
+    }
+
+    // Track public & member visits for Admin traffic chart
+    if (req.method === "POST" && path === "/api/visit") {
+      const b = await readBody(req);
+      const user = await getSessionUser(req).catch(() => null);
+      await pool.query("INSERT INTO page_visits (id, path, member_id) VALUES ($1,$2,$3)", [
+        crypto.randomUUID(), String(b.path || "/").slice(0, 60), user ? user.member_id : null,
+      ]);
+      return json(res, 200, { ok: true });
     }
 
     if (req.method === "GET" && path === "/api/config") {
@@ -327,8 +344,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && path === "/api/trades") {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
-      const rows = await pool.query("SELECT * FROM trades WHERE member_id=$1 ORDER BY traded_at DESC", [user.member_id]);
-      return json(res, 200, { trades: rows.rows });
+      return json(res, 200, { trades: (await pool.query("SELECT * FROM trades WHERE member_id=$1 ORDER BY traded_at DESC", [user.member_id])).rows });
     }
 
     if (req.method === "POST" && path === "/api/trades") {
@@ -381,7 +397,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 201, { item: ins.rows[0] });
     }
 
-    // DCA PLANS (Linked to Watchlist + Manual Fill + 5% Watch Alert)
+    // DCA PLANS
     if (req.method === "GET" && path === "/api/dca-plans") {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
@@ -401,7 +417,6 @@ const server = http.createServer(async (req, res) => {
       const n = Math.min(5, Math.max(1, Number(b.tranches || 4)));
       if (!sym || total <= 0 || entry <= 0) return json(res, 400, { error: "Valid symbol, capital, and entry price required." });
 
-      // Ensure pair is also in watchlist
       await pool.query(
         `INSERT INTO watchlist (id,member_id,symbol)
          SELECT $1,$2,$3 WHERE NOT EXISTS (SELECT 1 FROM watchlist WHERE member_id=$2 AND symbol=$3)`,
@@ -433,13 +448,10 @@ const server = http.createServer(async (req, res) => {
       const actualQty = Number(b.actualQty || 0);
       const slippagePct = Number(b.slippagePct || 0);
       if (!planId || actualBuy <= 0 || actualQty <= 0) return json(res, 400, { error: "Actual buy price and quantity required." });
-
       const existing = await pool.query("SELECT * FROM dca_plans WHERE id=$1 AND member_id=$2", [planId, user.member_id]);
       if (existing.rowCount === 0) return json(res, 404, { error: "Plan not found." });
       const row = existing.rows[0];
-      const exitPct = Number(row.exit_gain_pct || 5);
-      const actualExitTarget = Number((actualBuy * (1 + exitPct / 100)).toFixed(4));
-
+      const actualExitTarget = Number((actualBuy * (1 + Number(row.exit_gain_pct || 5) / 100)).toFixed(4));
       const updated = await pool.query(
         `UPDATE dca_plans
          SET status='WATCHING', actual_buy_price=$1, actual_qty=$2, slippage_pct=$3, actual_exit_target=$4, filled_at=NOW()
@@ -468,19 +480,45 @@ const server = http.createServer(async (req, res) => {
       return json(res, 201, { payment: ins.rows[0] });
     }
 
+    // FULL ADMIN OVERVIEW + ANALYTICS
     if (req.method === "GET" && path === "/api/admin/overview") {
       const user = await getSessionUser(req);
       if (!user || user.role !== "admin") return json(res, 403, { error: "Admin access required." });
-      const [usersRes, paymentsRes, cfgRes] = await Promise.all([
+
+      const [usersRes, paymentsRes, cfgRes, visitsTotalRes, visitsTodayRes, hourlyRes, mindsetRes] = await Promise.all([
         pool.query(`SELECT email,member_id,username,handle,role,plan,last_active_at,created_at,
                     GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (NOW()-COALESCE(last_active_at,created_at)))/86400))::int AS inactive_days
                     FROM users ORDER BY created_at DESC`),
         pool.query("SELECT * FROM payments ORDER BY created_at DESC"),
         pool.query("SELECT * FROM app_config WHERE id=1"),
+        pool.query("SELECT COUNT(*)::int AS cnt FROM page_visits"),
+        pool.query("SELECT COUNT(*)::int AS cnt FROM page_visits WHERE visited_at::date = (NOW() AT TIME ZONE 'UTC')::date"),
+        pool.query(`SELECT EXTRACT(HOUR FROM (visited_at AT TIME ZONE 'Asia/Kolkata'))::int AS hr, COUNT(*)::int AS cnt
+                    FROM page_visits WHERE visited_at >= NOW() - INTERVAL '7 days'
+                    GROUP BY hr ORDER BY hr ASC`),
+        pool.query(`SELECT mindset, COUNT(*)::int AS cnt FROM trades GROUP BY mindset ORDER BY cnt DESC`),
       ]);
+
+      const users = usersRes.rows;
+      const members = users.filter((u) => u.role === "member");
+      const premiumCount = members.filter((u) => u.plan === "QUARTER_PASS" || u.plan === "ANNUAL_VISION").length;
+      const newLast7d = members.filter((u) => (Date.now() - new Date(u.created_at).getTime()) <= 7 * 86400000).length;
+      const activeLast30d = members.filter((u) => Number(u.inactive_days) <= 30).length;
+      const inactive120 = members.filter((u) => Number(u.inactive_days) >= 120);
+
       return json(res, 200, {
-        users: usersRes.rows,
-        inactive120: usersRes.rows.filter((u) => u.role === "member" && Number(u.inactive_days) >= 120),
+        stats: {
+          totalUsers: members.length,
+          newLast7d,
+          activeLast30d,
+          premiumCount,
+          visitsTotal: visitsTotalRes.rows[0]?.cnt || 0,
+          visitsToday: visitsTodayRes.rows[0]?.cnt || 0,
+        },
+        hourlyTraffic: hourlyRes.rows,
+        mindsetStats: mindsetRes.rows,
+        users,
+        inactive120,
         payments: paymentsRes.rows,
         config: cfgRes.rows[0] || null,
       });
