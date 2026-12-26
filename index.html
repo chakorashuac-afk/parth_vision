@@ -3,87 +3,77 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PARTH VISION — Research, Trading Journal &amp; Business Intelligence</title>
+  <title>PARTH VISION — Research &amp; Trading Terminal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root[data-theme="dark"] {
-      --bg: #0b0e14; --surface: #121722; --surface-2: #181f2e;
-      --gold: #d4af5a; --gold-bg: rgba(212, 175, 90, 0.14);
-      --text: #e6ebf2; --muted: #93a0b4; --line: rgba(230, 235, 242, 0.11);
-      --ok: #2ea06c; --err: #d95d5d; --svg-stroke: rgba(212, 175, 90, 0.22);
+      --bg:#0b0e14; --surface:#111620; --surface-2:#171e2c; --gold:#d6b25e;
+      --gold-dim:rgba(214,178,94,.14); --text:#eef1f6; --muted:#8f9bb0;
+      --line:rgba(238,241,246,.10); --ok:#2ea06c; --err:#d95d5d; --svg:rgba(214,178,94,.20);
     }
     :root[data-theme="light"] {
-      --bg: #f4f5f7; --surface: #ffffff; --surface-2: #eceff4;
-      --gold: #9e751f; --gold-bg: rgba(158, 117, 31, 0.12);
-      --text: #141923; --muted: #5a6577; --line: rgba(20, 25, 35, 0.12);
-      --ok: #1f7a52; --err: #b83b3b; --svg-stroke: rgba(158, 117, 31, 0.22);
+      --bg:#f2f4f7; --surface:#ffffff; --surface-2:#e9edf3; --gold:#9a701b;
+      --gold-dim:rgba(154,112,27,.12); --text:#121722; --muted:#5c6678;
+      --line:rgba(18,23,34,.12); --ok:#1d7a51; --err:#b83b3b; --svg:rgba(154,112,27,.20);
     }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: "Plus Jakarta Sans", sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
-    .mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
-    .serif { font-family: "Cormorant Garamond", serif; }
-    .bg-svg { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-    header, main, footer, .backdrop { position: relative; z-index: 1; }
-    header {
-      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      padding: 14px 28px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 20;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--gold); background: var(--gold-bg);
-      display: grid; place-items: center; overflow: hidden; color: var(--gold); font-weight: 700;
-    }
-    .logo img { width: 100%; height: 100%; object-fit: cover; }
-    .btn { border: 1px solid var(--line); background: var(--surface-2); color: var(--text); padding: 9px 14px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 13px; }
-    .btn-gold { background: var(--gold); color: #111318; border-color: var(--gold); }
-    .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
-    .wrap { max-width: 1220px; margin: 0 auto; padding: 28px 22px; min-height: 74vh; }
-    .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 22px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
-    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--gold-bg); color: var(--gold); font-size: 12px; font-weight: 600; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
-    .hidden { display: none !important; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
-    .cal-day { padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); font-size: 12px; min-height: 52px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
-    th, td { padding: 9px; border-bottom: 1px solid var(--line); text-align: left; }
-    input, select, textarea {
-      width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line);
-      background: var(--surface-2); color: var(--text); font-family: inherit;
-    }
-    .msg { font-size: 13px; color: var(--err); min-height: 18px; margin-top: 6px; }
-    .msg.ok { color: var(--ok); }
-    .backdrop { position: fixed; inset: 0; background: rgba(6, 9, 15, 0.78); display: none; place-items: center; padding: 16px; z-index: 60; }
-    .backdrop.open { display: grid; }
-    .modal { width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
-    footer { max-width: 1220px; margin: 32px auto 24px; padding: 16px 22px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
-    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Plus Jakarta Sans",sans-serif; background:var(--bg); color:var(--text); overflow-x:hidden; }
+    .mono { font-family:"JetBrains Mono",monospace; font-variant-numeric:tabular-nums; }
+    .serif { font-family:"Cormorant Garamond",serif; }
+    .bg-svg { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; opacity:.7; }
+    header, main, footer, .backdrop, .toast-stack { position:relative; z-index:1; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 28px; border-bottom:1px solid var(--line); background:var(--surface); position:sticky; top:0; z-index:20; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .logo { width:40px; height:40px; border-radius:10px; border:1px solid var(--gold); background:var(--gold-dim); display:grid; place-items:center; overflow:hidden; color:var(--gold); font-weight:700; font-family:"Cormorant Garamond",serif; font-size:20px; }
+    .logo img { width:100%; height:100%; object-fit:cover; }
+    .btn { border:1px solid var(--line); background:var(--surface-2); color:var(--text); padding:9px 14px; border-radius:8px; cursor:pointer; font-weight:600; font-size:13px; }
+    .btn-gold { background:var(--gold); color:#111318; border-color:var(--gold); }
+    .pill { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:var(--gold-dim); color:var(--gold); font-size:11px; font-weight:600; letter-spacing:.04em; }
+    .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+    .hidden { display:none !important; }
+    .wrap { max-width:1260px; margin:0 auto; padding:28px 24px; min-height:74vh; }
+    .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px; }
+    .hero-grid { display:grid; grid-template-columns:1.1fr 1fr; gap:28px; align-items:center; padding:32px 0; }
+    .pillar-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .term-top { display:grid; grid-template-columns:1.5fr 1fr; gap:18px; }
+    .term-bottom { display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:18px; margin-top:18px; }
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:10px; }
+    .cal-day { padding:7px 4px; text-align:center; border-radius:7px; border:1px solid var(--line); background:var(--surface-2); font-size:11px; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+    th, td { padding:9px; border-bottom:1px solid var(--line); text-align:left; }
+    input, select, textarea { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--text); font-family:inherit; }
+    .msg { font-size:13px; color:var(--err); min-height:18px; margin-top:6px; }
+    .msg.ok { color:var(--ok); }
+    .toast-stack { position:fixed; right:18px; bottom:18px; display:flex; flex-direction:column; gap:10px; z-index:90; max-width:340px; }
+    .toast { background:var(--surface); border:1px solid var(--gold); border-radius:12px; padding:12px 14px; box-shadow:0 12px 30px rgba(0,0,0,.38); font-size:13px; }
+    .backdrop { position:fixed; inset:0; background:rgba(6,9,15,.80); display:none; place-items:center; padding:16px; z-index:60; }
+    .backdrop.open { display:grid; }
+    .modal { width:100%; max-width:560px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:24px; }
+    footer { max-width:1260px; margin:28px auto 24px; padding:16px 24px 0; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
+    @media (max-width:980px) { .hero-grid, .term-top, .term-bottom { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
-  <svg class="bg-svg" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M-40 690C240 580 510 770 820 620C1080 500 1280 550 1490 420" stroke="var(--svg-stroke)" stroke-width="1.6"/>
-    <path d="M-40 760C280 670 550 820 870 690C1130 580 1290 630 1490 510" stroke="var(--svg-stroke)" stroke-width="1"/>
-    <circle cx="1220" cy="170" r="220" stroke="var(--svg-stroke)"/>
+  <svg class="bg-svg" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="none">
+    <path d="M-40 650C260 520 520 760 850 580C1100 440 1280 510 1500 350" stroke="var(--svg)" stroke-width="1.3"/>
+    <path d="M-40 710C280 590 560 810 890 640C1130 510 1300 570 1500 420" stroke="var(--svg)" stroke-width="1"/>
+    <circle cx="1180" cy="210" r="240" stroke="var(--svg)" stroke-width="1"/>
   </svg>
 
   <header>
     <div class="brand">
-      <div class="logo">
-        <img src="./logo.png" alt="PARTH VISION" onerror="this.remove(); this.parentElement.textContent='PV';" />
-      </div>
+      <div class="logo"><img src="./logo.png" alt="PARTH VISION" onerror="this.remove();this.parentElement.textContent='PV';" /></div>
       <div>
-        <div class="serif" style="font-size:22px;font-weight:700;">PARTH VISION</div>
+        <div class="serif" style="font-size:21px;font-weight:700;letter-spacing:.03em;">PARTH VISION</div>
         <div style="font-size:11px;color:var(--muted);">Research • Execution • Business Intelligence</div>
       </div>
     </div>
 
-    <div id="clockBar" class="row hidden mono" style="font-size:12px;color:var(--muted);">
+    <div id="clockStrip" class="row mono hidden" style="font-size:12px;color:var(--muted);">
       <span id="liveClock"></span>
-      <span class="pill" id="sessionTag">SESSION</span>
+      <span class="pill" id="sessionTag">ASIAN</span>
       <button class="btn" id="stopwatchBtn" style="padding:5px 10px;">00:00 ▶</button>
     </div>
 
@@ -91,6 +81,7 @@
       <button class="btn" id="themeBtn">Day / Night</button>
       <div id="guestActions"><button class="btn btn-gold" id="openAuthBtn">Login / Sign Up</button></div>
       <div id="memberActions" class="row hidden">
+        <button class="btn" id="pushEnableBtn">Mobile Push</button>
         <button class="btn" id="openAccountBtn">Account</button>
         <button class="btn btn-gold" id="openLogTradeBtn">+ Log Trade</button>
         <button class="btn" id="exitBtn">Exit</button>
@@ -99,51 +90,49 @@
   </header>
 
   <main class="wrap">
-    <!-- PHASE 1: PUBLIC OVERVIEW (NO PRICING CARDS, NO WORKSPACE) -->
+    <!-- PHASE 1: GUEST OVERVIEW (NO PRICING CARDS) -->
     <section id="guestOverview">
-      <div class="grid-2 card" style="padding:34px;gap:28px;">
+      <div class="hero-grid">
         <div>
-          <div class="pill">PUBLIC OVERVIEW</div>
-          <h1 class="serif" style="font-size:clamp(38px,5vw,56px);line-height:1.05;margin:12px 0;">Precision Research.<br />Disciplined Execution.</h1>
-          <p style="color:var(--muted);max-width:58ch;">
-            PARTH VISION documents real market structure, risk controls, spot DCA planning, and practical business models from our YouTube and Instagram breakdowns. Sign in to enter the member terminal.
+          <h1 class="serif" style="font-size:clamp(42px,5.2vw,62px);line-height:1.06;margin:0 0 16px;">
+            Precision Research.<br /><span style="color:var(--gold);">Disciplined Execution.</span>
+          </h1>
+          <p style="color:var(--muted);max-width:52ch;line-height:1.65;font-size:15px;">
+            PARTH VISION documents market structure, risk protocol, spot DCA planning, and operational business models. Enter the member terminal to begin.
           </p>
-          <div class="row" style="justify-content:flex-start;margin-top:20px;">
-            <button class="btn btn-gold" id="heroAuthBtn">Enter Member Terminal</button>
-          </div>
+          <button class="btn btn-gold" id="heroAuthBtn" style="margin-top:18px;padding:12px 22px;">Enter Member Terminal</button>
         </div>
-        <div class="card" style="background:var(--surface-2);">
-          <div class="pill" style="margin-bottom:12px;">CORE TRACKS</div>
-          <div style="padding:10px 0;border-bottom:1px solid var(--line);"><strong>Market Structure &amp; Crypto</strong><div style="color:var(--muted);font-size:13px;">Spot tranches, liquidity zones, and cycle reviews.</div></div>
-          <div style="padding:10px 0;border-bottom:1px solid var(--line);"><strong>Forex &amp; Risk Protocol</strong><div style="color:var(--muted);font-size:13px;">Session windows, drawdown caps, and execution logs.</div></div>
-          <div style="padding:10px 0;"><strong>Business Models</strong><div style="color:var(--muted);font-size:13px;">Unit economics, margins, and retention breakdowns.</div></div>
-        </div>
-      </div>
 
-      <div class="grid-3" style="margin-top:20px;">
-        <div class="card">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.8"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
-          <h3 style="margin:10px 0 6px;">Structured Journaling</h3>
-          <p style="color:var(--muted);font-size:14px;">Track mindset, entry/exit prices, pips, and daily trade caps across every device.</p>
-        </div>
-        <div class="card">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-          <h3 style="margin:10px 0 6px;">Customizable DCA Exits</h3>
-          <p style="color:var(--muted);font-size:14px;">Set your own target exit percentage on every accumulation tranche.</p>
-        </div>
-        <div class="card">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
-          <h3 style="margin:10px 0 6px;">Business Audits</h3>
-          <p style="color:var(--muted);font-size:14px;">Plain-English breakdowns of cash flow, pricing, and operating leverage.</p>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:14px;">
+            <div>
+              <div style="font-weight:700;margin-bottom:4px;">Crypto &amp; Market Structure</div>
+              <div style="color:var(--muted);font-size:13px;">Spot tranches, liquidity zones &amp; cycle reviews.</div>
+            </div>
+            <svg width="110" height="48" viewBox="0 0 110 48" fill="none">
+              <path d="M4 38L24 26L44 32L68 14L88 20L106 6" stroke="var(--gold)" stroke-width="2"/>
+            </svg>
+          </div>
+          <div class="pillar-grid">
+            <div class="card">
+              <div style="font-weight:700;margin-bottom:4px;">Forex &amp; Risk Protocol</div>
+              <div style="color:var(--muted);font-size:13px;">Execution logs, daily trade cap rules, and session windows.</div>
+            </div>
+            <div class="card">
+              <div style="font-weight:700;margin-bottom:4px;">Business Intelligence</div>
+              <div style="color:var(--muted);font-size:13px;">Margins, cash flow models, and retention breakdowns.</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- PHASE 2: LOGGED-IN WORKSPACE (OVERVIEW IS HIDDEN AFTER LOGIN) -->
+    <!-- PHASE 2: LOGGED-IN TERMINAL -->
     <section id="memberTerminal" class="hidden">
       <div class="row" style="margin-bottom:18px;">
         <div class="row">
           <button class="btn btn-gold" data-view="overview">Overview</button>
+          <button class="btn" data-view="watchlist">Watchlist &amp; Live</button>
           <button class="btn" data-view="journal">Trade Journal</button>
           <button class="btn" data-view="dca">DCA Planner</button>
           <button class="btn" data-view="calc">Calculators</button>
@@ -152,55 +141,72 @@
         <span class="pill mono" id="planPill"></span>
       </div>
 
-      <!-- TAB: OVERVIEW + PAID PLANS AT BOTTOM -->
+      <!-- OVERVIEW TAB -->
       <div id="view-overview">
-        <div class="grid-2">
+        <div class="term-top">
           <div class="card">
-            <div class="row">
-              <div>
-                <div style="font-size:12px;color:var(--muted);">ACCOUNT EQUITY CURVE</div>
-                <div class="mono" style="font-size:34px;font-weight:600;" id="equityVal">$0.00</div>
-              </div>
-              <div class="mono" style="font-size:13px;color:var(--muted);" id="kpiStats">PF 0.00 • WR 0%</div>
+            <div style="font-size:11px;color:var(--muted);letter-spacing:.08em;">ACCOUNT EQUITY CURVE</div>
+            <div class="row" style="justify-content:flex-start;margin:6px 0;">
+              <div class="mono" style="font-size:32px;font-weight:600;" id="equityVal">$1,000.00</div>
+              <span class="pill mono" id="roiBadge">+0.0% ROI</span>
             </div>
-            <svg id="equitySvg" viewBox="0 0 600 130" style="width:100%;height:130px;margin-top:12px;">
-              <polyline id="equityLine" fill="none" stroke="var(--gold)" stroke-width="2.5" points="0,90 600,90" />
+            <div class="mono" style="font-size:12px;color:var(--muted);" id="kpiStats">PF 0.00 • WR 0%</div>
+            <svg viewBox="0 0 600 130" style="width:100%;height:130px;margin-top:10px;">
+              <defs>
+                <linearGradient id="eqFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--gold)" stop-opacity="0.30"/>
+                  <stop offset="100%" stop-color="var(--gold)" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <polygon id="equityArea" fill="url(#eqFill)" points="0,125 0,90 600,90 600,125" />
+              <polyline id="equityLine" fill="none" stroke="var(--gold)" stroke-width="2.4" points="0,90 600,90" />
             </svg>
-            <div style="font-size:12px;color:var(--muted);margin-top:8px;">DAILY NET P/L CALENDAR</div>
+          </div>
+
+          <div class="card">
+            <div style="font-size:11px;color:var(--muted);letter-spacing:.08em;margin-bottom:8px;">RISK PROTOCOL COMPLIANCE</div>
+            <div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);"><span>Daily Trade Cap</span><span class="pill mono" id="capBadge">0 / 3</span></div>
+            <div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);"><span>Max Consec. Loss</span><span class="mono" style="color:var(--muted);">0 / 2</span></div>
+            <div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);"><span>Stop Loss Protocol</span><span class="pill">MANDATORY</span></div>
+            <div class="row" style="padding:10px 0;"><span>Server Sync</span><span class="pill">PERSISTENT</span></div>
+          </div>
+        </div>
+
+        <div class="term-bottom">
+          <div class="card">
+            <div style="font-size:11px;color:var(--muted);letter-spacing:.08em;">DAILY NET P/L CALENDAR</div>
             <div class="cal-grid mono" id="pnlCalendar"></div>
           </div>
 
           <div class="card">
-            <div style="font-size:12px;color:var(--muted);">RISK PROTOCOL COMPLIANCE</div>
-            <div class="row" style="padding:12px 0;border-bottom:1px solid var(--line);"><span>Daily Trade Cap</span><span class="pill mono" id="capBadge">0 / 3</span></div>
-            <div class="row" style="padding:12px 0;border-bottom:1px solid var(--line);"><span>Server Sync</span><span class="pill">POSTGRES PERSISTENT</span></div>
-            <div class="row" style="padding:12px 0;"><span>Stop Loss Rule</span><span class="pill">MANDATORY</span></div>
+            <div style="font-size:11px;color:var(--muted);letter-spacing:.08em;">LIVE WATCHLIST SNAPSHOT</div>
+            <table>
+              <thead><tr><th>SYMBOL</th><th>LIVE</th><th>ALERT</th></tr></thead>
+              <tbody id="miniWatchBody"></tbody>
+            </table>
           </div>
-        </div>
 
-        <div class="grid-2" style="margin-top:20px;">
-          <div class="card">
-            <span class="pill">QUARTERLY PLAN</span>
-            <div class="serif mono" style="font-size:34px;margin:8px 0;" id="qPriceLabel">$12 / 3 mo</div>
-            <p style="color:var(--muted);font-size:14px;" id="qRateLabel">$4/month billed quarterly via manual BEP20 USDT verification.</p>
-            <button class="btn btn-gold" onclick="openBilling('QUARTERLY')">Submit Quarterly Tx</button>
-          </div>
-          <div class="card" style="border-color:var(--gold);">
-            <div class="row"><span class="pill">YEARLY PRO</span><span class="pill" id="yOffBadge">25% OFF</span></div>
-            <div class="serif mono" style="font-size:34px;margin:8px 0;">
-              <span id="yOfferLabel">$12</span>
-              <span style="font-size:18px;color:var(--muted);text-decoration:line-through;" id="yListLabel">$16</span>
-              <span style="font-size:15px;color:var(--muted);">/ yr</span>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card">
+              <div class="pill" id="qNameBadge">Quarter Pass</div>
+              <div class="serif mono" style="font-size:30px;margin:6px 0;" id="qPriceVal">$4</div>
+              <div style="color:var(--muted);font-size:12px;margin-bottom:10px;">Quarterly renewal • manual BEP20 USDT</div>
+              <button class="btn btn-gold" style="width:100%;" onclick="openBilling('QUARTER_PASS')">Select Quarter Pass</button>
             </div>
-            <p style="color:var(--muted);font-size:14px;">Full annual journal, custom DCA exit targets, calculators, and business audits.</p>
-            <button class="btn btn-gold" onclick="openBilling('YEARLY')">Submit Yearly Tx</button>
+            <div class="card" style="border-color:var(--gold);">
+              <div class="row"><span class="pill" id="aNameBadge">Annual Vision</span><span class="pill" id="aOffBadge">25% OFF</span></div>
+              <div class="serif mono" style="font-size:30px;margin:6px 0;">
+                <span id="aOfferVal">$12</span> <span style="font-size:16px;color:var(--muted);text-decoration:line-through;" id="aListVal">$16</span>
+              </div>
+              <button class="btn btn-gold" style="width:100%;" onclick="openBilling('ANNUAL_VISION')">Select Annual Vision</button>
+            </div>
           </div>
         </div>
 
-        <div class="card hidden" id="billingCard" style="margin-top:18px;">
+        <div class="card hidden" id="billingCard" style="margin-top:16px;">
           <h3>Manual BEP20 USDT Verification</h3>
           <form id="billingForm" class="row">
-            <select id="payPlan" style="max-width:200px;"><option value="YEARLY">YEARLY</option><option value="QUARTERLY">QUARTERLY</option></select>
+            <select id="payPlan" style="max-width:220px;"><option value="QUARTER_PASS">Quarter Pass ($4)</option><option value="ANNUAL_VISION">Annual Vision ($12)</option></select>
             <input id="payTx" placeholder="BEP20 Transaction Hash (0x...)" required style="flex:1;" />
             <button class="btn btn-gold" type="submit">Submit Tx</button>
           </form>
@@ -208,23 +214,38 @@
         </div>
       </div>
 
-      <!-- TAB: TRADE JOURNAL -->
+      <!-- WATCHLIST -->
+      <div id="view-watchlist" class="card hidden">
+        <h3>Watchlist &amp; Live Crypto Prices</h3>
+        <form id="watchForm" class="row">
+          <input id="wSymbol" placeholder="BTCUSDT, ETHUSDT, SOLUSDT" required style="max-width:240px;" />
+          <input id="wAbove" type="number" step="0.0001" placeholder="Alert above" style="max-width:160px;" />
+          <input id="wBelow" type="number" step="0.0001" placeholder="Alert below" style="max-width:160px;" />
+          <button class="btn btn-gold" type="submit">Add Symbol</button>
+        </form>
+        <table>
+          <thead><tr><th>Symbol</th><th>Live Price</th><th>Alert Above</th><th>Alert Below</th></tr></thead>
+          <tbody id="watchBody"></tbody>
+        </table>
+      </div>
+
+      <!-- JOURNAL -->
       <div id="view-journal" class="card hidden">
-        <div class="row"><h3>Trade Journal</h3><button class="btn btn-gold" onclick="document.getElementById('tradeModal').classList.add('open')">+ Log Trade</button></div>
+        <div class="row"><h3>Trade Journal</h3><button class="btn btn-gold" onclick="tradeModal.classList.add('open')">+ Log Trade</button></div>
         <table>
           <thead><tr><th>Date &amp; Time</th><th>Pair</th><th>Side</th><th>Mindset</th><th>Lot</th><th>Pips</th><th>P/L</th><th>Notes</th></tr></thead>
           <tbody id="journalBody"></tbody>
         </table>
       </div>
 
-      <!-- TAB: DCA PLANNER -->
+      <!-- DCA -->
       <div id="view-dca" class="card hidden">
         <h3>Crypto DCA Planner (Custom Exit %)</h3>
         <form id="dcaForm" class="row">
-          <input id="dcaAsset" placeholder="Asset (ETH, SOL)" required style="max-width:160px;" />
-          <input id="dcaEntry" type="number" step="0.0001" placeholder="Entry price" required style="max-width:170px;" />
-          <input id="dcaAmt" type="number" step="0.01" placeholder="Amount USD" required style="max-width:170px;" />
-          <input id="dcaExitPct" type="number" step="0.1" value="5.2" placeholder="Exit %" required style="max-width:140px;" />
+          <input id="dcaAsset" placeholder="Asset (ETH, SOL)" required style="max-width:150px;" />
+          <input id="dcaEntry" type="number" step="0.0001" placeholder="Entry price" required style="max-width:160px;" />
+          <input id="dcaAmt" type="number" step="0.01" placeholder="Amount USD" required style="max-width:160px;" />
+          <input id="dcaExitPct" type="number" step="0.1" value="5.2" placeholder="Exit %" required style="max-width:130px;" />
           <button class="btn btn-gold" type="submit">Save Tranche</button>
         </form>
         <div id="dcaMsg" class="msg"></div>
@@ -234,51 +255,42 @@
         </table>
       </div>
 
-      <!-- TAB: CALCULATORS -->
+      <!-- CALCULATORS -->
       <div id="view-calc" class="card hidden">
         <h3>Position Size &amp; Risk Calculator</h3>
-        <div class="grid-3">
+        <div class="term-bottom" style="margin-top:8px;">
           <div><label>Account ($)</label><input id="calcBal" type="number" value="1000" /></div>
           <div><label>Risk (%)</label><input id="calcRisk" type="number" step="0.1" value="1" /></div>
           <div><label>Stop Loss (Pips)</label><input id="calcSl" type="number" value="25" /></div>
         </div>
-        <div class="pill mono" style="margin-top:12px;" id="calcResult">Risk: $10.00 • Suggested Lot: 0.04</div>
+        <div class="pill mono" style="margin-top:14px;" id="calcResult">Risk: $10.00 • Suggested Lot: 0.04</div>
       </div>
 
-      <!-- TAB: ADMIN -->
+      <!-- ADMIN -->
       <div id="view-admin" class="card hidden">
         <h3>Pricing &amp; Auto Discount</h3>
         <form id="pricingForm" class="row">
-          <input id="pYearlyList" type="number" step="0.01" placeholder="Yearly List ($)" required style="max-width:160px;" />
-          <input id="pYearlyOffer" type="number" step="0.01" placeholder="Yearly Offer ($)" required style="max-width:160px;" />
-          <input id="pQuarterlyRate" type="number" step="0.01" placeholder="Quarterly $/mo" required style="max-width:160px;" />
-          <span class="pill mono" id="pDiscountPreview">0% OFF</span>
-          <button class="btn btn-gold" type="submit">Update Pricing</button>
+          <input id="pQuarter" type="number" step="0.01" placeholder="Quarter Pass ($)" required style="max-width:160px;" />
+          <input id="pAnnualList" type="number" step="0.01" placeholder="Annual List ($)" required style="max-width:160px;" />
+          <input id="pAnnualOffer" type="number" step="0.01" placeholder="Annual Offer ($)" required style="max-width:160px;" />
+          <span class="pill mono" id="pDiscountPreview">25% OFF</span>
+          <button class="btn btn-gold" type="submit">Save Pricing</button>
         </form>
         <div id="pricingMsg" class="msg"></div>
-
-        <h3 style="margin-top:22px;">120-Day Inactivity Reminders</h3>
-        <table>
-          <thead><tr><th>Member</th><th>Email</th><th>Inactive Days</th><th>Action</th></tr></thead>
-          <tbody id="inactiveBody"></tbody>
-        </table>
-
-        <h3 style="margin-top:22px;">Manual Payment Approvals</h3>
-        <table>
-          <thead><tr><th>Member</th><th>Plan</th><th>Tx Hash</th><th>Status</th><th>Action</th></tr></thead>
-          <tbody id="adminPayBody"></tbody>
-        </table>
+        <h3 style="margin-top:20px;">120-Day Inactivity Reminders</h3>
+        <table><thead><tr><th>Member</th><th>Email</th><th>Inactive Days</th><th>Action</th></tr></thead><tbody id="inactiveBody"></tbody></table>
+        <h3 style="margin-top:20px;">Manual Payment Approvals</h3>
+        <table><thead><tr><th>Member</th><th>Plan</th><th>Tx Hash</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminPayBody"></tbody></table>
       </div>
     </section>
   </main>
 
+  <div class="toast-stack" id="toastStack"></div>
+
   <!-- AUTH MODAL -->
   <div class="backdrop" id="authModal">
     <div class="modal" style="max-width:420px;">
-      <div class="row" style="margin-bottom:12px;">
-        <h3 class="serif" style="margin:0;font-size:28px;">PARTH VISION</h3>
-        <button class="btn" onclick="document.getElementById('authModal').classList.remove('open')">X</button>
-      </div>
+      <div class="row" style="margin-bottom:12px;"><h3 class="serif" style="margin:0;font-size:28px;">PARTH VISION</h3><button class="btn" onclick="authModal.classList.remove('open')">X</button></div>
       <div class="row" style="margin-bottom:14px;">
         <button class="btn btn-gold" style="flex:1;" id="authLoginTab">Login</button>
         <button class="btn" style="flex:1;" id="authSignupTab">Sign Up</button>
@@ -299,39 +311,30 @@
     </div>
   </div>
 
-  <!-- LOG TRADE MODAL -->
+  <!-- TRADE MODAL -->
   <div class="backdrop" id="tradeModal">
     <div class="modal">
-      <div class="row" style="margin-bottom:12px;">
-        <h3 style="margin:0;">Log Trade</h3>
-        <button class="btn" onclick="document.getElementById('tradeModal').classList.remove('open')">X</button>
-      </div>
-      <form id="tradeForm" class="grid-3">
-        <div><label>Pair / Instrument *</label><input id="trSymbol" value="XAUUSD" required /></div>
+      <div class="row" style="margin-bottom:12px;"><h3 style="margin:0;">Log Trade</h3><button class="btn" onclick="tradeModal.classList.remove('open')">X</button></div>
+      <form id="tradeForm" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+        <div><label>Pair *</label><input id="trSymbol" value="XAUUSD" required /></div>
         <div><label>Direction *</label><select id="trSide"><option>BUY</option><option>SELL</option></select></div>
         <div><label>Mindset</label><select id="trMindset"><option>Calm / Disciplined</option><option>FOMO / Hesitant</option><option>Overconfident</option></select></div>
-        <div><label>Entry Price</label><input id="trEntry" type="number" step="0.0001" /></div>
-        <div><label>Exit Price</label><input id="trExit" type="number" step="0.0001" /></div>
-        <div><label>Lot Size</label><input id="trLot" type="number" step="0.01" value="0.01" /></div>
-        <div><label>Captured Pips (+/-)</label><input id="trPips" type="number" step="0.1" value="0" /></div>
-        <div><label>Profit / Loss ($) *</label><input id="trPnl" type="number" step="0.01" value="0" required /></div>
+        <div><label>Entry</label><input id="trEntry" type="number" step="0.0001" /></div>
+        <div><label>Exit</label><input id="trExit" type="number" step="0.0001" /></div>
+        <div><label>Lot</label><input id="trLot" type="number" step="0.01" value="0.01" /></div>
+        <div><label>Pips</label><input id="trPips" type="number" step="0.1" value="0" /></div>
+        <div><label>P/L ($) *</label><input id="trPnl" type="number" step="0.01" value="0" required /></div>
         <div><label>Date &amp; Time</label><input id="trTime" type="datetime-local" /></div>
         <div style="grid-column:1/-1;"><label>Notes</label><textarea id="trNotes" rows="2"></textarea></div>
-        <div style="grid-column:1/-1;" class="row">
-          <span id="trMsg" class="msg"></span>
-          <button class="btn btn-gold" type="submit">Save Trade</button>
-        </div>
+        <div style="grid-column:1/-1;" class="row"><span id="trMsg" class="msg"></span><button class="btn btn-gold" type="submit">Save Trade</button></div>
       </form>
     </div>
   </div>
 
-  <!-- ACCOUNT SETTINGS MODAL -->
+  <!-- ACCOUNT MODAL -->
   <div class="backdrop" id="accountModal">
     <div class="modal" style="max-width:460px;">
-      <div class="row" style="margin-bottom:12px;">
-        <h3 style="margin:0;">Account Settings</h3>
-        <button class="btn" onclick="document.getElementById('accountModal').classList.remove('open')">X</button>
-      </div>
+      <div class="row" style="margin-bottom:12px;"><h3 style="margin:0;">Account Settings</h3><button class="btn" onclick="accountModal.classList.remove('open')">X</button></div>
       <div class="card" style="background:var(--surface-2);margin-bottom:14px;">
         <div class="mono" id="accPrivateId"></div>
         <div style="color:var(--muted);font-size:13px;" id="accEmail"></div>
@@ -343,55 +346,67 @@
       <form id="passForm">
         <input id="oldPass" type="password" placeholder="Old password" required style="margin-bottom:8px;" />
         <input id="newPass" type="password" minlength="8" placeholder="New password" required style="margin-bottom:8px;" />
-        <button class="btn btn-ok" style="width:100%;" type="submit">Update Password</button>
+        <button class="btn btn-gold" style="width:100%;" type="submit">Update Password</button>
       </form>
       <div id="accMsg" class="msg"></div>
     </div>
   </div>
 
-  <footer>
-    <strong>Educational Disclaimer:</strong> All content, research breakdowns, calculators, and tools provided by PARTH VISION are strictly for educational and informational purposes only—not financial, investment, legal, or guaranteed-profit advice.
-  </footer>
+  <footer><strong>Educational Disclaimer:</strong> All content, research breakdowns, calculators, and tools provided by PARTH VISION are strictly for educational and informational purposes only—not financial, investment, legal, or guaranteed-profit advice.</footer>
 
   <script>
     const API = "https://parth-vision.onrender.com/api";
     let token = localStorage.getItem("pv_token") || "";
-    let me = null;
+    let me = null, watchItems = [], priceMap = {}, triggeredAlerts = new Set();
     let swSec = 0, swTimer = null;
 
-    const savedTheme = localStorage.getItem("pv_theme") || "dark";
-    document.documentElement.setAttribute("data-theme", savedTheme);
-    document.getElementById("themeBtn").onclick = () => {
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+
+    function showPopupAlert(title, body) {
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.innerHTML = `<strong>${title}</strong><div style="color:var(--muted);margin-top:4px;">${body}</div>`;
+      toastStack.appendChild(el);
+      setTimeout(() => el.remove(), 6000);
+      if ("Notification" in window && Notification.permission === "granted") {
+        navigator.serviceWorker?.ready.then((r) => r.showNotification(title, { body, icon: "./logo.png", silent: true })).catch(() => {});
+      }
+    }
+
+    pushEnableBtn.onclick = async () => {
+      if (!("Notification" in window)) return showPopupAlert("Push Unavailable", "Browser does not support notifications.");
+      const perm = await Notification.requestPermission();
+      showPopupAlert(perm === "granted" ? "Mobile Push Enabled" : "Permission Denied", perm === "granted" ? "Silent alerts active for watchlist targets." : "Enable notifications in browser settings.");
+    };
+
+    document.documentElement.setAttribute("data-theme", localStorage.getItem("pv_theme") || "dark");
+    themeBtn.onclick = () => {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("pv_theme", next);
+      document.documentElement.setAttribute("data-theme", next); localStorage.setItem("pv_theme", next);
     };
 
     setInterval(() => {
       const now = new Date();
-      document.getElementById("liveClock").textContent = now.toLocaleString("en-IN", { hour12: false });
+      liveClock.textContent = now.toLocaleString("en-IN", { hour12: false });
       const h = now.getUTCHours();
-      document.getElementById("sessionTag").textContent = h < 8 ? "ASIAN" : h < 16 ? "LONDON" : "NEW YORK";
+      sessionTag.textContent = h < 8 ? "ASIAN" : h < 16 ? "LONDON" : "NEW YORK";
     }, 1000);
 
-    document.getElementById("stopwatchBtn").onclick = (e) => {
-      if (swTimer) { clearInterval(swTimer); swTimer = null; e.target.textContent = `${fmtSw(swSec)} ▶`; }
-      else { swTimer = setInterval(() => { swSec++; e.target.textContent = `${fmtSw(swSec)} ❚❚`; }, 1000); }
-    };
     const fmtSw = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    stopwatchBtn.onclick = () => {
+      if (swTimer) { clearInterval(swTimer); swTimer = null; stopwatchBtn.textContent = `${fmtSw(swSec)} ▶`; }
+      else { swTimer = setInterval(() => { swSec++; stopwatchBtn.textContent = `${fmtSw(swSec)} ❚❚`; }, 1000); }
+    };
 
-    function authMode(mode) {
-      const isL = mode === "login";
-      document.getElementById("authLoginTab").classList.toggle("btn-gold", isL);
-      document.getElementById("authSignupTab").classList.toggle("btn-gold", !isL);
-      document.getElementById("loginForm").classList.toggle("hidden", !isL);
-      document.getElementById("signupForm").classList.toggle("hidden", isL);
+    function authMode(m) {
+      const l = m === "login";
+      authLoginTab.classList.toggle("btn-gold", l); authSignupTab.classList.toggle("btn-gold", !l);
+      loginForm.classList.toggle("hidden", !l); signupForm.classList.toggle("hidden", l);
     }
-    document.getElementById("openAuthBtn").onclick = () => { document.getElementById("authModal").classList.add("open"); authMode("login"); };
-    document.getElementById("heroAuthBtn").onclick = () => { document.getElementById("authModal").classList.add("open"); authMode("login"); };
-    document.getElementById("authLoginTab").onclick = () => authMode("login");
-    document.getElementById("authSignupTab").onclick = () => authMode("signup");
-    document.getElementById("openLogTradeBtn").onclick = () => document.getElementById("tradeModal").classList.add("open");
+    openAuthBtn.onclick = () => { authModal.classList.add("open"); authMode("login"); };
+    heroAuthBtn.onclick = () => { authModal.classList.add("open"); authMode("login"); };
+    authLoginTab.onclick = () => authMode("login"); authSignupTab.onclick = () => authMode("signup");
+    openLogTradeBtn.onclick = () => tradeModal.classList.add("open");
 
     async function api(path, opts = {}) {
       const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
@@ -405,213 +420,155 @@
     async function loadConfig() {
       try {
         const { config } = await api("/config");
-        document.getElementById("yListLabel").textContent = `$${config.yearlyListPriceUsd}`;
-        document.getElementById("yOfferLabel").textContent = `$${config.yearlyOfferPriceUsd}`;
-        document.getElementById("yOffBadge").textContent = `${config.yearlyDiscountPct}% OFF`;
-        document.getElementById("qPriceLabel").textContent = `$${config.quarterlyPriceUsd} / 3 mo`;
-        document.getElementById("qRateLabel").textContent = `$${config.quarterlyMonthlyRate}/month billed quarterly via manual BEP20 USDT verification.`;
+        qNameBadge.textContent = config.quarterPassName; qPriceVal.textContent = `$${config.quarterPassPriceUsd}`;
+        aNameBadge.textContent = config.annualVisionName; aOfferVal.textContent = `$${config.annualOfferPriceUsd}`;
+        aListVal.textContent = `$${config.annualListPriceUsd}`; aOffBadge.textContent = `${config.annualDiscountPct}% OFF`;
       } catch {}
     }
 
-    document.getElementById("loginForm").onsubmit = async (e) => {
+    loginForm.onsubmit = async (e) => {
       e.preventDefault();
-      try {
-        const d = await api("/auth/login", { method: "POST", body: JSON.stringify({ identifier: loginId.value, password: loginPass.value }) });
-        token = d.token; localStorage.setItem("pv_token", token);
-        document.getElementById("authModal").classList.remove("open");
-        await boot();
-      } catch (err) { loginMsg.textContent = err.message; }
+      try { const d = await api("/auth/login", { method: "POST", body: JSON.stringify({ identifier: loginId.value, password: loginPass.value }) }); token = d.token; localStorage.setItem("pv_token", token); authModal.classList.remove("open"); await boot(); } catch (err) { loginMsg.textContent = err.message; }
     };
-
-    document.getElementById("signupForm").onsubmit = async (e) => {
+    signupForm.onsubmit = async (e) => {
       e.preventDefault();
-      try {
-        const d = await api("/auth/signup", { method: "POST", body: JSON.stringify({ email: suEmail.value, handle: suHandle.value, password: suPass.value }) });
-        token = d.token; localStorage.setItem("pv_token", token);
-        document.getElementById("authModal").classList.remove("open");
-        await boot();
-      } catch (err) { suMsg.textContent = err.message; }
+      try { const d = await api("/auth/signup", { method: "POST", body: JSON.stringify({ email: suEmail.value, handle: suHandle.value, password: suPass.value }) }); token = d.token; localStorage.setItem("pv_token", token); authModal.classList.remove("open"); await boot(); } catch (err) { suMsg.textContent = err.message; }
     };
-
-    document.getElementById("exitBtn").onclick = () => {
+    exitBtn.onclick = () => {
       token = ""; me = null; localStorage.removeItem("pv_token");
-      document.getElementById("guestOverview").classList.remove("hidden");
-      document.getElementById("memberTerminal").classList.add("hidden");
-      document.getElementById("guestActions").classList.remove("hidden");
-      document.getElementById("memberActions").classList.add("hidden");
-      document.getElementById("clockBar").classList.add("hidden");
+      guestOverview.classList.remove("hidden"); memberTerminal.classList.add("hidden");
+      guestActions.classList.remove("hidden"); memberActions.classList.add("hidden"); clockStrip.classList.add("hidden");
     };
 
-    function switchTerminalView(v) {
-      for (const id of ["overview", "journal", "dca", "calc", "admin"]) {
-        document.getElementById(`view-${id}`).classList.toggle("hidden", id !== v);
-      }
+    function switchView(v) {
+      for (const id of ["overview", "watchlist", "journal", "dca", "calc", "admin"]) document.getElementById(`view-${id}`).classList.toggle("hidden", id !== v);
       document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("btn-gold", b.dataset.view === v));
     }
-    document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => switchTerminalView(b.dataset.view)));
-
-    window.openBilling = (plan) => {
-      switchTerminalView("overview");
-      payPlan.value = plan;
-      const card = document.getElementById("billingCard");
-      card.classList.remove("hidden");
-      card.scrollIntoView({ behavior: "smooth" });
-    };
+    document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => switchView(b.dataset.view)));
+    window.openBilling = (plan) => { switchView("overview"); payPlan.value = plan; billingCard.classList.remove("hidden"); billingCard.scrollIntoView({ behavior: "smooth" }); };
 
     async function boot() {
       if (!token) return;
       try {
         me = (await api("/me")).user;
-        document.getElementById("guestOverview").classList.add("hidden");
-        document.getElementById("memberTerminal").classList.remove("hidden");
-        document.getElementById("guestActions").classList.add("hidden");
-        document.getElementById("memberActions").classList.remove("hidden");
-        document.getElementById("clockBar").classList.remove("hidden");
-        document.getElementById("planPill").textContent = `${me.handle} • ${me.plan}`;
-        document.getElementById("adminNavBtn").classList.toggle("hidden", me.role !== "admin");
-        await Promise.all([loadTrades(), loadDca()]);
+        guestOverview.classList.add("hidden"); memberTerminal.classList.remove("hidden");
+        guestActions.classList.add("hidden"); memberActions.classList.remove("hidden"); clockStrip.classList.remove("hidden");
+        planPill.textContent = `${me.member_id} • ${me.handle} • ${me.plan}`;
+        adminNavBtn.classList.toggle("hidden", me.role !== "admin");
+        await Promise.all([loadTrades(), loadDca(), loadWatchlist()]);
         if (me.role === "admin") await loadAdmin();
-      } catch {
-        token = ""; localStorage.removeItem("pv_token");
-      }
+      } catch { token = ""; localStorage.removeItem("pv_token"); }
     }
 
     async function loadTrades() {
       const { trades } = await api("/trades");
-      let eq = Number(me.starting_equity || 1000), wins = 0, grossWin = 0, grossLoss = 0, todayCount = 0;
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const dayMap = {};
-      const pts = [];
+      const startEq = Number(me.starting_equity || 1000);
+      let eq = startEq, wins = 0, gw = 0, gl = 0, today = 0;
+      const tStr = new Date().toISOString().slice(0, 10), dayMap = {}, pts = [];
       trades.slice().reverse().forEach((t, i) => {
-        const pnl = Number(t.pnl || 0);
-        eq += pnl;
-        if (pnl >= 0) { wins++; grossWin += pnl; } else { grossLoss += Math.abs(pnl); }
+        const pnl = Number(t.pnl || 0); eq += pnl;
+        if (pnl >= 0) { wins++; gw += pnl; } else { gl += Math.abs(pnl); }
         const dt = new Date(t.traded_at);
-        const key = dt.toISOString().slice(0, 10);
-        if (key === todayStr) todayCount++;
+        if (dt.toISOString().slice(0, 10) === tStr) today++;
         dayMap[dt.getDate()] = (dayMap[dt.getDate()] || 0) + pnl;
-        pts.push(`${Math.min(600, i * 45)},${Math.max(12, Math.min(118, 95 - pnl))}`);
+        pts.push(`${Math.min(600, i * 60)},${Math.max(15, Math.min(115, 95 - (eq - startEq) / 10))}`);
       });
-      document.getElementById("equityVal").textContent = `$${eq.toFixed(2)}`;
-      const pf = grossLoss ? (grossWin / grossLoss).toFixed(2) : grossWin ? "∞" : "0.00";
-      const wr = trades.length ? Math.round((wins / trades.length) * 100) : 0;
-      document.getElementById("kpiStats").textContent = `PF ${pf} • WR ${wr}%`;
-      document.getElementById("capBadge").textContent = `${todayCount} / 3`;
-      if (pts.length) document.getElementById("equityLine").setAttribute("points", pts.join(" "));
-
-      const cal = document.getElementById("pnlCalendar");
-      cal.innerHTML = Array.from({ length: 30 }, (_, idx) => {
-        const d = idx + 1, v = dayMap[d] || 0;
+      equityVal.textContent = `$${eq.toFixed(2)}`;
+      roiBadge.textContent = `${eq >= startEq ? "+" : ""}${(((eq - startEq) / startEq) * 100).toFixed(1)}% ROI`;
+      kpiStats.textContent = `PF ${gl ? (gw / gl).toFixed(2) : gw ? "∞" : "0.00"} • WR ${trades.length ? Math.round((wins / trades.length) * 100) : 0}%`;
+      capBadge.textContent = `${today} / 3`;
+      if (pts.length) {
+        const pStr = pts.join(" ");
+        equityLine.setAttribute("points", pStr);
+        equityArea.setAttribute("points", `0,125 ${pStr} ${pts[pts.length - 1].split(",")[0]},125`);
+      }
+      pnlCalendar.innerHTML = Array.from({ length: 30 }, (_, i) => {
+        const d = i + 1, v = dayMap[d] || 0;
         return `<div class="cal-day"><div>${d}</div><div style="color:${v > 0 ? "var(--ok)" : v < 0 ? "var(--err)" : "var(--muted)"};">${v ? (v > 0 ? "+" : "") + v.toFixed(0) : "-"}</div></div>`;
       }).join("");
-
-      document.getElementById("journalBody").innerHTML = trades.map((t) =>
-        `<tr><td class="mono">${new Date(t.traded_at).toLocaleString()}</td><td>${t.symbol}</td><td>${t.side}</td><td>${t.mindset}</td><td class="mono">${t.lot_size}</td><td class="mono">${t.pips}</td><td class="mono">${t.pnl}</td><td>${t.notes || "-"}</td></tr>`
-      ).join("");
+      journalBody.innerHTML = trades.map((t) => `<tr><td class="mono">${new Date(t.traded_at).toLocaleString()}</td><td>${t.symbol}</td><td>${t.side}</td><td>${t.mindset}</td><td class="mono">${t.lot_size}</td><td class="mono">${t.pips}</td><td class="mono">${t.pnl}</td><td>${t.notes || "-"}</td></tr>`).join("");
     }
 
-    document.getElementById("tradeForm").onsubmit = async (e) => {
+    tradeForm.onsubmit = async (e) => {
       e.preventDefault();
       try {
-        await api("/trades", {
-          method: "POST",
-          body: JSON.stringify({
-            symbol: trSymbol.value, side: trSide.value, mindset: trMindset.value,
-            entryPrice: trEntry.value, exitPrice: trExit.value, lotSize: trLot.value,
-            pips: trPips.value, pnl: trPnl.value, notes: trNotes.value, tradedAt: trTime.value || undefined,
-          }),
-        });
-        document.getElementById("tradeModal").classList.remove("open");
-        await loadTrades();
+        await api("/trades", { method: "POST", body: JSON.stringify({ symbol: trSymbol.value, side: trSide.value, mindset: trMindset.value, entryPrice: trEntry.value, exitPrice: trExit.value, lotSize: trLot.value, pips: trPips.value, pnl: trPnl.value, notes: trNotes.value, tradedAt: trTime.value || undefined }) });
+        tradeModal.classList.remove("open"); await loadTrades();
       } catch (err) { trMsg.textContent = err.message; }
     };
 
     async function loadDca() {
       const { lots } = await api("/dca");
-      document.getElementById("dcaBody").innerHTML = lots.map((l) => {
+      dcaBody.innerHTML = lots.map((l) => {
         const e = Number(l.entry_price), p = Number(l.exit_pct);
         return `<tr><td>${l.asset}</td><td class="mono">${e}</td><td class="mono">${l.amount_usd}</td><td class="mono">${p}%</td><td class="mono">${(e * (1 + p / 100)).toFixed(4)}</td></tr>`;
       }).join("");
     }
-
-    document.getElementById("dcaForm").onsubmit = async (e) => {
+    dcaForm.onsubmit = async (e) => {
       e.preventDefault();
-      try {
-        await api("/dca", { method: "POST", body: JSON.stringify({ asset: dcaAsset.value, entryPrice: dcaEntry.value, amountUsd: dcaAmt.value, exitPct: dcaExitPct.value }) });
-        dcaMsg.className = "msg ok"; dcaMsg.textContent = "Tranche saved.";
-        await loadDca();
-      } catch (err) { dcaMsg.className = "msg"; dcaMsg.textContent = err.message; }
+      try { await api("/dca", { method: "POST", body: JSON.stringify({ asset: dcaAsset.value, entryPrice: dcaEntry.value, amountUsd: dcaAmt.value, exitPct: dcaExitPct.value }) }); dcaMsg.className = "msg ok"; dcaMsg.textContent = "Tranche saved."; await loadDca(); } catch (err) { dcaMsg.className = "msg"; dcaMsg.textContent = err.message; }
     };
 
-    document.getElementById("billingForm").onsubmit = async (e) => {
+    async function loadWatchlist() { watchItems = (await api("/watchlist")).items; await refreshLivePrices(); }
+    watchForm.onsubmit = async (e) => {
       e.preventDefault();
-      try {
-        await api("/payments", { method: "POST", body: JSON.stringify({ planCode: payPlan.value, txHash: payTx.value }) });
-        payMsg.className = "msg ok"; payMsg.textContent = "Submitted for manual review."; payTx.value = "";
-      } catch (err) { payMsg.className = "msg"; payMsg.textContent = err.message; }
+      await api("/watchlist", { method: "POST", body: JSON.stringify({ symbol: wSymbol.value, alertAbove: wAbove.value || null, alertBelow: wBelow.value || null }) });
+      wSymbol.value = ""; wAbove.value = ""; wBelow.value = ""; await loadWatchlist();
     };
+
+    async function refreshLivePrices() {
+      if (!watchItems.length) {
+        watchBody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No symbols added yet.</td></tr>`;
+        miniWatchBody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">Add symbols in Watchlist.</td></tr>`;
+        return;
+      }
+      const symbols = [...new Set(watchItems.map((i) => i.symbol))];
+      try {
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbols=${encodeURIComponent(JSON.stringify(symbols))}`);
+        if (res.ok) (await res.json()).forEach((r) => { priceMap[r.symbol] = Number(r.price); });
+      } catch {}
+      const rows = watchItems.map((w) => {
+        const px = priceMap[w.symbol];
+        if (px && w.alert_above && px >= Number(w.alert_above) && !triggeredAlerts.has(`${w.id}-a`)) { triggeredAlerts.add(`${w.id}-a`); showPopupAlert(`${w.symbol} Alert`, `Price $${px} crossed above $${w.alert_above}`); }
+        if (px && w.alert_below && px <= Number(w.alert_below) && !triggeredAlerts.has(`${w.id}-b`)) { triggeredAlerts.add(`${w.id}-b`); showPopupAlert(`${w.symbol} Alert`, `Price $${px} dropped below $${w.alert_below}`); }
+        return { w, px };
+      });
+      watchBody.innerHTML = rows.map(({ w, px }) => `<tr><td class="mono">${w.symbol}</td><td class="mono">${px ? "$" + px.toLocaleString() : "Loading..."}</td><td class="mono">${w.alert_above || "-"}</td><td class="mono">${w.alert_below || "-"}</td></tr>`).join("");
+      miniWatchBody.innerHTML = rows.slice(0, 4).map(({ w, px }) => `<tr><td class="mono">${w.symbol}</td><td class="mono">${px ? "$" + px.toLocaleString() : "..."}</td><td class="mono">${w.alert_above || w.alert_below || "-"}</td></tr>`).join("");
+    }
+    setInterval(refreshLivePrices, 10000);
 
     function recalc() {
       const riskUsd = (Number(calcBal.value || 0) * Number(calcRisk.value || 0)) / 100;
       const sl = Math.max(1, Number(calcSl.value || 1));
       calcResult.textContent = `Risk: $${riskUsd.toFixed(2)} • Suggested Lot: ${(riskUsd / (sl * 10)).toFixed(2)}`;
     }
-    ["calcBal", "calcRisk", "calcSl"].forEach((id) => document.getElementById(id).oninput = recalc);
-    recalc();
+    ["calcBal", "calcRisk", "calcSl"].forEach((id) => document.getElementById(id).oninput = recalc); recalc();
 
-    document.getElementById("openAccountBtn").onclick = () => {
-      accPrivateId.textContent = `Private ID: ${me.member_id}`;
-      accEmail.textContent = `Email: ${me.email}`;
-      accUsername.value = me.username || "";
-      accUsername.disabled = Boolean(me.username_locked);
-      lockUsernameBtn.disabled = Boolean(me.username_locked);
-      document.getElementById("accountModal").classList.add("open");
-    };
-
-    document.getElementById("lockUsernameForm").onsubmit = async (e) => {
+    billingForm.onsubmit = async (e) => {
       e.preventDefault();
-      try {
-        await api("/account/lock-username", { method: "POST", body: JSON.stringify({ username: accUsername.value }) });
-        accMsg.className = "msg ok"; accMsg.textContent = "Username permanently locked.";
-        await boot();
-      } catch (err) { accMsg.className = "msg"; accMsg.textContent = err.message; }
+      try { await api("/payments", { method: "POST", body: JSON.stringify({ planCode: payPlan.value, txHash: payTx.value }) }); payMsg.className = "msg ok"; payMsg.textContent = "Submitted for manual review."; payTx.value = ""; } catch (err) { payMsg.className = "msg"; payMsg.textContent = err.message; }
     };
 
-    document.getElementById("passForm").onsubmit = async (e) => {
-      e.preventDefault();
-      try {
-        await api("/account/password", { method: "POST", body: JSON.stringify({ oldPassword: oldPass.value, newPassword: newPass.value }) });
-        accMsg.className = "msg ok"; accMsg.textContent = "Password updated."; oldPass.value = ""; newPass.value = "";
-      } catch (err) { accMsg.className = "msg"; accMsg.textContent = err.message; }
+    openAccountBtn.onclick = () => {
+      accPrivateId.textContent = `Private ID: ${me.member_id}`; accEmail.textContent = `Email: ${me.email}`;
+      accUsername.value = me.username || ""; accUsername.disabled = Boolean(me.username_locked); lockUsernameBtn.disabled = Boolean(me.username_locked);
+      accountModal.classList.add("open");
     };
+    lockUsernameForm.onsubmit = async (e) => { e.preventDefault(); try { await api("/account/lock-username", { method: "POST", body: JSON.stringify({ username: accUsername.value }) }); accMsg.className = "msg ok"; accMsg.textContent = "Username locked."; await boot(); } catch (err) { accMsg.className = "msg"; accMsg.textContent = err.message; } };
+    passForm.onsubmit = async (e) => { e.preventDefault(); try { await api("/account/password", { method: "POST", body: JSON.stringify({ oldPassword: oldPass.value, newPassword: newPass.value }) }); accMsg.className = "msg ok"; accMsg.textContent = "Password updated."; oldPass.value = ""; newPass.value = ""; } catch (err) { accMsg.className = "msg"; accMsg.textContent = err.message; } };
 
     async function loadAdmin() {
       const d = await api("/admin/overview");
       if (d.config) {
-        pYearlyList.value = d.config.yearly_list_price_usd;
-        pYearlyOffer.value = d.config.yearly_offer_price_usd;
-        pQuarterlyRate.value = d.config.quarterly_monthly_rate;
-        const pct = d.config.yearly_list_price_usd > 0 ? Math.max(0, Math.round(((d.config.yearly_list_price_usd - d.config.yearly_offer_price_usd) / d.config.yearly_list_price_usd) * 100)) : 0;
+        pQuarter.value = d.config.quarter_pass_price_usd; pAnnualList.value = d.config.annual_list_price_usd; pAnnualOffer.value = d.config.annual_offer_price_usd;
+        const pct = d.config.annual_list_price_usd > 0 ? Math.max(0, Math.round(((d.config.annual_list_price_usd - d.config.annual_offer_price_usd) / d.config.annual_list_price_usd) * 100)) : 0;
         pDiscountPreview.textContent = `${pct}% OFF`;
       }
-      inactiveBody.innerHTML = d.inactive120.length ? d.inactive120.map((u) =>
-        `<tr><td>${u.member_id} (${u.handle})</td><td>${u.email}</td><td class="mono">${u.inactive_days} days</td><td><button class="btn" onclick="removeMember('${u.email}')">Remove Inactive</button></td></tr>`
-      ).join("") : `<tr><td colspan="4" style="color:var(--muted);">No members inactive for 120+ days.</td></tr>`;
-
-      adminPayBody.innerHTML = d.payments.map((p) =>
-        `<tr><td class="mono">${p.member_id}</td><td>${p.plan_code}</td><td class="mono">${p.tx_hash}</td><td>${p.status}</td><td>${p.status === "UNDER_MANUAL_REVIEW" ? `<button class="btn btn-gold" onclick="reviewPay('${p.id}','APPROVE')">Approve</button> <button class="btn" onclick="reviewPay('${p.id}','REJECT')">Reject</button>` : "-"}</td></tr>`
-      ).join("");
+      inactiveBody.innerHTML = d.inactive120.length ? d.inactive120.map((u) => `<tr><td>${u.member_id} (${u.handle})</td><td>${u.email}</td><td class="mono">${u.inactive_days} days</td><td><button class="btn" onclick="removeMember('${u.email}')">Remove</button></td></tr>`).join("") : `<tr><td colspan="4" style="color:var(--muted);">No members inactive for 120+ days.</td></tr>`;
+      adminPayBody.innerHTML = d.payments.map((p) => `<tr><td class="mono">${p.member_id}</td><td>${p.plan_code}</td><td class="mono">${p.tx_hash}</td><td>${p.status}</td><td>${p.status === "UNDER_MANUAL_REVIEW" ? `<button class="btn btn-gold" onclick="reviewPay('${p.id}','APPROVE')">Approve</button> <button class="btn" onclick="reviewPay('${p.id}','REJECT')">Reject</button>` : "-"}</td></tr>`).join("");
     }
-
-    document.getElementById("pricingForm").onsubmit = async (e) => {
-      e.preventDefault();
-      try {
-        await api("/admin/pricing", { method: "POST", body: JSON.stringify({ yearlyListPriceUsd: pYearlyList.value, yearlyOfferPriceUsd: pYearlyOffer.value, quarterlyMonthlyRate: pQuarterlyRate.value }) });
-        pricingMsg.className = "msg ok"; pricingMsg.textContent = "Pricing updated.";
-        await loadConfig(); await loadAdmin();
-      } catch (err) { pricingMsg.className = "msg"; pricingMsg.textContent = err.message; }
-    };
-
+    pricingForm.onsubmit = async (e) => { e.preventDefault(); try { await api("/admin/pricing", { method: "POST", body: JSON.stringify({ quarterPassPriceUsd: pQuarter.value, annualListPriceUsd: pAnnualList.value, annualOfferPriceUsd: pAnnualOffer.value }) }); pricingMsg.className = "msg ok"; pricingMsg.textContent = "Saved."; await loadConfig(); await loadAdmin(); } catch (err) { pricingMsg.className = "msg"; pricingMsg.textContent = err.message; } };
     window.removeMember = async (email) => { await api("/admin/members/remove", { method: "POST", body: JSON.stringify({ email }) }); await loadAdmin(); };
     window.reviewPay = async (paymentId, decision) => { await api("/admin/payments/review", { method: "POST", body: JSON.stringify({ paymentId, decision }) }); await loadAdmin(); };
 
