@@ -39,14 +39,19 @@ function readBody(req) {
     });
     req.on("end", () => {
       if (!raw) return resolve({});
-      try { resolve(JSON.parse(raw)); } catch { reject(new Error("Invalid JSON body")); }
+      try {
+        resolve(JSON.parse(raw));
+      } catch {
+        reject(new Error("Invalid JSON body"));
+      }
     });
     req.on("error", reject);
   });
 }
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
-  return `${salt}:${crypto.scryptSync(password, salt, 64).toString("hex")}`;
+  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${derived}`;
 }
 
 function verifyPassword(password, storedHash) {
@@ -58,13 +63,27 @@ function verifyPassword(password, storedHash) {
 }
 
 function normalizeHandle(input) {
-  const cleaned = String(input || "").trim().toLowerCase().replace(/^@+/, "").replace(/[^a-z0-9_]/g, "");
+  const cleaned = String(input || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^@+/, "")
+    .replace(/[^a-z0-9_]/g, "");
   return cleaned ? `@${cleaned}` : "";
 }
 
 function calcDiscountPct(listPrice, offerPrice) {
-  const list = Number(listPrice || 0), offer = Number(offerPrice || 0);
+  const list = Number(listPrice || 0);
+  const offer = Number(offerPrice || 0);
   return list > 0 && offer < list ? Math.round(((list - offer) / list) * 100) : 0;
+}
+
+async function safeQuery(sql, params = []) {
+  try {
+    return await pool.query(sql, params);
+  } catch (err) {
+    console.warn("Schema notice:", err.message);
+    return null;
+  }
 }
 
 async function initDb() {
@@ -114,7 +133,6 @@ async function initDb() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS username_locked BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS starting_equity NUMERIC(14, 2) NOT NULL DEFAULT 1000;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_handle_lower ON users (LOWER(handle));
 
     CREATE TABLE IF NOT EXISTS sessions (
       token TEXT PRIMARY KEY,
@@ -137,14 +155,22 @@ async function initDb() {
       mindset TEXT NOT NULL DEFAULT 'Calm / Disciplined',
       entry_price NUMERIC(14, 4),
       exit_price NUMERIC(14, 4),
+      sl_price NUMERIC(14, 4),
+      tp_price NUMERIC(14, 4),
       lot_size NUMERIC(12, 4) NOT NULL DEFAULT 0.01,
       pips NUMERIC(12, 2) NOT NULL DEFAULT 0,
       pnl NUMERIC(14, 2) NOT NULL DEFAULT 0,
       result TEXT NOT NULL DEFAULT 'Win',
+      risk_reward TEXT DEFAULT '',
       notes TEXT DEFAULT '',
       traded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
+
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS sl_price NUMERIC(14, 4);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS tp_price NUMERIC(14, 4);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS risk_reward TEXT DEFAULT '';
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS traded_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
     CREATE TABLE IF NOT EXISTS dca_lots (
       id UUID PRIMARY KEY,
@@ -212,6 +238,11 @@ async function initDb() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
+
+  await safeQuery("CREATE INDEX IF NOT EXISTS idx_users_handle_lower ON users (LOWER(handle))");
+  await safeQuery("CREATE INDEX IF NOT EXISTS idx_trades_member_id ON trades (member_id)");
+  await safeQuery("CREATE INDEX IF NOT EXISTS idx_dca_plans_member ON dca_plans (member_id, symbol)");
+  await safeQuery("CREATE INDEX IF NOT EXISTS idx_watchlist_member ON watchlist (member_id, symbol)");
 
   if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     const adminHandle = normalizeHandle(ADMIN_HANDLE || "@ashutoshadmin");
@@ -327,7 +358,8 @@ const server = http.createServer(async (req, res) => {
       if (found.rowCount === 0 || !verifyPassword(String(body.password || ""), found.rows[0].password_hash)) {
         return json(res, 401, { error: "Invalid credentials." });
       }
-      const user = found.rows[0]; delete user.password_hash;
+      const user = found.rows[0];
+      delete user.password_hash;
       await pool.query("UPDATE users SET last_active_at=NOW() WHERE email=$1", [user.email]);
       const token = crypto.randomBytes(32).toString("hex");
       await pool.query("INSERT INTO sessions (token, email) VALUES ($1,$2)", [token, user.email]);
@@ -373,12 +405,33 @@ const server = http.createServer(async (req, res) => {
       if (!user) return json(res, 401, { error: "Unauthorized" });
       const cnt = (await pool.query("SELECT COUNT(*)::int AS c FROM trades WHERE member_id=$1 AND traded_at::date=(NOW() AT TIME ZONE 'UTC')::date", [user.member_id])).rows[0]?.c || 0;
       if (user.role !== "admin" && cnt >= 3) return json(res, 429, { error: "Daily trade cap reached (3/3)." });
+
       const b = await readBody(req);
       const dt = b.tradedAt ? new Date(b.tradedAt) : new Date();
+      const pnl = Number(b.pnl || 0);
+      const resultLabel = pnl > 0 ? "Win" : pnl < 0 ? "Loss" : "Breakeven";
+
       const inserted = await pool.query(
-        `INSERT INTO trades (id,member_id,symbol,side,mindset,entry_price,exit_price,lot_size,pips,pnl,result,notes,traded_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
-        [crypto.randomUUID(), user.member_id, String(b.symbol || "XAUUSD").toUpperCase(), b.side === "SELL" ? "SELL" : "BUY", String(b.mindset || "Calm / Disciplined"), b.entryPrice ? Number(b.entryPrice) : null, b.exitPrice ? Number(b.exitPrice) : null, Number(b.lotSize || 0.01), Number(b.pips || 0), Number(b.pnl || 0), Number(b.pnl || 0) >= 0 ? "Win" : "Loss", String(b.notes || "").slice(0, 400), Number.isNaN(dt.getTime()) ? new Date() : dt]
+        `INSERT INTO trades (id,member_id,symbol,side,mindset,entry_price,exit_price,sl_price,tp_price,lot_size,pips,pnl,result,risk_reward,notes,traded_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
+        [
+          crypto.randomUUID(),
+          user.member_id,
+          String(b.symbol || "XAUUSD").toUpperCase(),
+          b.side === "SELL" ? "SELL" : "BUY",
+          String(b.mindset || "Calm / Disciplined"),
+          b.entryPrice !== "" && b.entryPrice != null ? Number(b.entryPrice) : null,
+          b.exitPrice !== "" && b.exitPrice != null ? Number(b.exitPrice) : null,
+          b.slPrice !== "" && b.slPrice != null ? Number(b.slPrice) : null,
+          b.tpPrice !== "" && b.tpPrice != null ? Number(b.tpPrice) : null,
+          Number(b.lotSize || 0.01),
+          Number(b.pips || 0),
+          pnl,
+          resultLabel,
+          String(b.riskReward || ""),
+          String(b.notes || "").slice(0, 400),
+          Number.isNaN(dt.getTime()) ? new Date() : dt,
+        ]
       );
       return json(res, 201, { trade: inserted.rows[0] });
     }
