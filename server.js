@@ -80,8 +80,21 @@ async function initDb() {
       token TEXT NOT NULL DEFAULT 'USDT',
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
-    INSERT INTO app_config (id, quarter_pass_price_usd, annual_list_price_usd, annual_offer_price_usd)
-    VALUES (1, 4, 16, 12) ON CONFLICT (id) DO NOTHING;
+
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS quarter_pass_name TEXT NOT NULL DEFAULT 'Quarter Pass';
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS annual_vision_name TEXT NOT NULL DEFAULT 'Annual Vision';
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS quarter_pass_price_usd NUMERIC(10, 2) NOT NULL DEFAULT 4;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS annual_list_price_usd NUMERIC(10, 2) NOT NULL DEFAULT 16;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS annual_offer_price_usd NUMERIC(10, 2) NOT NULL DEFAULT 12;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS network TEXT NOT NULL DEFAULT 'BNB Smart Chain (BEP20)';
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS token TEXT NOT NULL DEFAULT 'USDT';
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
+    INSERT INTO app_config (
+      id, quarter_pass_name, annual_vision_name, quarter_pass_price_usd, annual_list_price_usd, annual_offer_price_usd
+    )
+    VALUES (1, 'Quarter Pass', 'Annual Vision', 4, 16, 12)
+    ON CONFLICT (id) DO NOTHING;
 
     CREATE TABLE IF NOT EXISTS users (
       email TEXT PRIMARY KEY,
@@ -96,6 +109,12 @@ async function initDb() {
       last_active_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
+
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS username_locked BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS starting_equity NUMERIC(14, 2) NOT NULL DEFAULT 1000;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_handle_lower ON users (LOWER(handle));
 
     CREATE TABLE IF NOT EXISTS sessions (
       token TEXT PRIMARY KEY,
@@ -179,6 +198,11 @@ async function initDb() {
       reviewed_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
+
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS plan_code TEXT NOT NULL DEFAULT 'ANNUAL_VISION';
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS network TEXT NOT NULL DEFAULT 'BNB Smart Chain (BEP20)';
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS reviewed_by TEXT;
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
 
     CREATE TABLE IF NOT EXISTS audit_logs (
       id UUID PRIMARY KEY,
