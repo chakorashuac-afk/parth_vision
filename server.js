@@ -39,19 +39,14 @@ function readBody(req) {
     });
     req.on("end", () => {
       if (!raw) return resolve({});
-      try {
-        resolve(JSON.parse(raw));
-      } catch {
-        reject(new Error("Invalid JSON body"));
-      }
+      try { resolve(JSON.parse(raw)); } catch { reject(new Error("Invalid JSON body")); }
     });
     req.on("error", reject);
   });
 }
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
-  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${derived}`;
+  return `${salt}:${crypto.scryptSync(password, salt, 64).toString("hex")}`;
 }
 
 function verifyPassword(password, storedHash) {
@@ -59,24 +54,17 @@ function verifyPassword(password, storedHash) {
   const [salt, key] = storedHash.split(":");
   const derived = crypto.scryptSync(password, salt, 64);
   const keyBuf = Buffer.from(key, "hex");
-  if (derived.length !== keyBuf.length) return false;
-  return crypto.timingSafeEqual(derived, keyBuf);
+  return derived.length === keyBuf.length && crypto.timingSafeEqual(derived, keyBuf);
 }
 
 function normalizeHandle(input) {
-  const cleaned = String(input || "")
-    .trim()
-    .toLowerCase()
-    .replace(/^@+/, "")
-    .replace(/[^a-z0-9_]/g, "");
+  const cleaned = String(input || "").trim().toLowerCase().replace(/^@+/, "").replace(/[^a-z0-9_]/g, "");
   return cleaned ? `@${cleaned}` : "";
 }
 
 function calcDiscountPct(listPrice, offerPrice) {
-  const list = Number(listPrice || 0);
-  const offer = Number(offerPrice || 0);
-  if (list <= 0 || offer >= list) return 0;
-  return Math.round(((list - offer) / list) * 100);
+  const list = Number(listPrice || 0), offer = Number(offerPrice || 0);
+  return list > 0 && offer < list ? Math.round(((list - offer) / list) * 100) : 0;
 }
 
 async function initDb() {
@@ -92,10 +80,8 @@ async function initDb() {
       token TEXT NOT NULL DEFAULT 'USDT',
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
-
     INSERT INTO app_config (id, quarter_pass_price_usd, annual_list_price_usd, annual_offer_price_usd)
-    VALUES (1, 4, 16, 12)
-    ON CONFLICT (id) DO NOTHING;
+    VALUES (1, 4, 16, 12) ON CONFLICT (id) DO NOTHING;
 
     CREATE TABLE IF NOT EXISTS users (
       email TEXT PRIMARY KEY,
@@ -110,7 +96,6 @@ async function initDb() {
       last_active_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
-
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_handle_lower ON users (LOWER(handle));
 
     CREATE TABLE IF NOT EXISTS sessions (
@@ -142,7 +127,7 @@ async function initDb() {
       asset TEXT NOT NULL,
       entry_price NUMERIC(14, 4) NOT NULL,
       amount_usd NUMERIC(14, 2) NOT NULL,
-      exit_pct NUMERIC(6, 2) NOT NULL DEFAULT 5.2,
+      exit_pct NUMERIC(6, 2) NOT NULL DEFAULT 5.0,
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
@@ -152,6 +137,26 @@ async function initDb() {
       symbol TEXT NOT NULL,
       alert_above NUMERIC(14, 4),
       alert_below NUMERIC(14, 4),
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS dca_plans (
+      id UUID PRIMARY KEY,
+      member_id TEXT NOT NULL,
+      symbol TEXT NOT NULL,
+      tranche_no INT NOT NULL DEFAULT 1,
+      allocation_usd NUMERIC(14, 2) NOT NULL,
+      planned_buy_price NUMERIC(14, 4) NOT NULL,
+      planned_qty NUMERIC(18, 6) NOT NULL,
+      dip_pct NUMERIC(6, 2) NOT NULL DEFAULT 5,
+      exit_gain_pct NUMERIC(6, 2) NOT NULL DEFAULT 5,
+      target_exit_price NUMERIC(14, 4) NOT NULL,
+      status TEXT NOT NULL DEFAULT 'PLANNED',
+      actual_buy_price NUMERIC(14, 4),
+      actual_qty NUMERIC(18, 6),
+      slippage_pct NUMERIC(6, 3) DEFAULT 0,
+      actual_exit_target NUMERIC(14, 4),
+      filled_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
@@ -168,7 +173,6 @@ async function initDb() {
       reviewed_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
-
     CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_tx_hash_lower ON payments (LOWER(tx_hash));
 
     CREATE TABLE IF NOT EXISTS audit_logs (
@@ -194,12 +198,8 @@ async function initDb() {
     } else {
       const shouldReset = ADMIN_RESET_PASSWORD || !existing.rows[0].password_hash || !existing.rows[0].password_hash.includes(":");
       await pool.query(
-        `UPDATE users
-         SET role = 'admin',
-             handle = COALESCE(NULLIF(handle, ''), $2),
-             username = COALESCE(NULLIF(username, ''), $3),
-             password_hash = CASE WHEN $4 THEN $5 ELSE password_hash END
-         WHERE email = $1`,
+        `UPDATE users SET role='admin', handle=COALESCE(NULLIF(handle,''),$2), username=COALESCE(NULLIF(username,''),$3),
+         password_hash=CASE WHEN $4 THEN $5 ELSE password_hash END WHERE email=$1`,
         [ADMIN_EMAIL, adminHandle, adminUsername, shouldReset, freshHash]
       );
     }
@@ -214,15 +214,11 @@ async function getSessionUser(req) {
   const res = await pool.query(
     `SELECT u.email, u.member_id, u.username, u.username_locked, u.handle, u.role, u.plan,
             u.starting_equity, u.last_active_at, u.created_at
-     FROM sessions s
-     JOIN users u ON u.email = s.email
-     WHERE s.token = $1`,
+     FROM sessions s JOIN users u ON u.email = s.email WHERE s.token = $1`,
     [token]
   );
   const user = res.rows[0] || null;
-  if (user) {
-    await pool.query("UPDATE users SET last_active_at = NOW() WHERE email = $1", [user.email]);
-  }
+  if (user) await pool.query("UPDATE users SET last_active_at = NOW() WHERE email = $1", [user.email]);
   return user;
 }
 
@@ -237,7 +233,7 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === "GET" && path === "/api/health") {
-      return json(res, 200, { ok: true, service: "parth-vision" });
+      return json(res, 200, { ok: true, service: "parth-vision", features: ["watchlist", "dca-plans"] });
     }
 
     if (req.method === "GET" && path === "/api/config") {
@@ -267,10 +263,8 @@ const server = http.createServer(async (req, res) => {
       if (!email || !email.includes("@")) return json(res, 400, { error: "Valid email is required." });
       if (password.length < 8) return json(res, 400, { error: "Password must be at least 8 characters." });
       if (!handle || handle.length < 4) return json(res, 400, { error: "Unique handle is required." });
-
-      const conflict = await pool.query("SELECT 1 FROM users WHERE email = $1 OR LOWER(handle) = LOWER($2) LIMIT 1", [email, handle]);
+      const conflict = await pool.query("SELECT 1 FROM users WHERE email=$1 OR LOWER(handle)=LOWER($2) LIMIT 1", [email, handle]);
       if (conflict.rowCount > 0) return json(res, 409, { error: "Email or handle already registered." });
-
       const memberId = await nextMemberId();
       const isAdmin = Boolean(ADMIN_EMAIL && email === ADMIN_EMAIL);
       const inserted = await pool.query(
@@ -280,7 +274,7 @@ const server = http.createServer(async (req, res) => {
         [email, memberId, handle.slice(1), false, handle, hashPassword(password), isAdmin ? "admin" : "member", isAdmin ? "ANNUAL_VISION" : "PENDING_PLAN"]
       );
       const token = crypto.randomBytes(32).toString("hex");
-      await pool.query("INSERT INTO sessions (token, email) VALUES ($1, $2)", [token, email]);
+      await pool.query("INSERT INTO sessions (token, email) VALUES ($1,$2)", [token, email]);
       return json(res, 201, { token, user: inserted.rows[0] });
     }
 
@@ -288,38 +282,34 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const rawId = String(body.identifier || "").trim().toLowerCase();
       const handleId = normalizeHandle(rawId);
-      const password = String(body.password || "");
       const found = await pool.query(
-        `SELECT * FROM users WHERE email = $1 OR LOWER(username) = LOWER($1) OR LOWER(handle) = LOWER($1) OR ($2 <> '' AND LOWER(handle) = LOWER($2)) LIMIT 1`,
+        `SELECT * FROM users WHERE email=$1 OR LOWER(username)=LOWER($1) OR LOWER(handle)=LOWER($1) OR ($2<>'' AND LOWER(handle)=LOWER($2)) LIMIT 1`,
         [rawId, handleId]
       );
-      if (found.rowCount === 0 || !verifyPassword(password, found.rows[0].password_hash)) {
+      if (found.rowCount === 0 || !verifyPassword(String(body.password || ""), found.rows[0].password_hash)) {
         return json(res, 401, { error: "Invalid credentials." });
       }
-      const user = found.rows[0];
-      delete user.password_hash;
-      await pool.query("UPDATE users SET last_active_at = NOW() WHERE email = $1", [user.email]);
+      const user = found.rows[0]; delete user.password_hash;
+      await pool.query("UPDATE users SET last_active_at=NOW() WHERE email=$1", [user.email]);
       const token = crypto.randomBytes(32).toString("hex");
-      await pool.query("INSERT INTO sessions (token, email) VALUES ($1, $2)", [token, user.email]);
+      await pool.query("INSERT INTO sessions (token, email) VALUES ($1,$2)", [token, user.email]);
       return json(res, 200, { token, user });
     }
 
     if (req.method === "GET" && path === "/api/me") {
       const user = await getSessionUser(req);
-      if (!user) return json(res, 401, { error: "Unauthorized" });
-      return json(res, 200, { user });
+      return user ? json(res, 200, { user }) : json(res, 401, { error: "Unauthorized" });
     }
 
     if (req.method === "POST" && path === "/api/account/lock-username") {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
       if (user.username_locked) return json(res, 409, { error: "Username is permanently locked." });
-      const body = await readBody(req);
-      const uname = String(body.username || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+      const uname = String((await readBody(req)).username || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
       if (uname.length < 3) return json(res, 400, { error: "Username must be at least 3 characters." });
-      const dup = await pool.query("SELECT 1 FROM users WHERE LOWER(username) = LOWER($1) AND email <> $2", [uname, user.email]);
+      const dup = await pool.query("SELECT 1 FROM users WHERE LOWER(username)=LOWER($1) AND email<>$2", [uname, user.email]);
       if (dup.rowCount > 0) return json(res, 409, { error: "Username already taken." });
-      const updated = await pool.query("UPDATE users SET username = $1, username_locked = TRUE WHERE email = $2 RETURNING username, username_locked", [uname, user.email]);
+      const updated = await pool.query("UPDATE users SET username=$1, username_locked=TRUE WHERE email=$2 RETURNING username, username_locked", [uname, user.email]);
       return json(res, 200, updated.rows[0]);
     }
 
@@ -327,38 +317,31 @@ const server = http.createServer(async (req, res) => {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
       const body = await readBody(req);
-      const row = (await pool.query("SELECT password_hash FROM users WHERE email = $1", [user.email])).rows[0];
+      const row = (await pool.query("SELECT password_hash FROM users WHERE email=$1", [user.email])).rows[0];
       if (!verifyPassword(String(body.oldPassword || ""), row.password_hash)) return json(res, 400, { error: "Old password is incorrect." });
       if (String(body.newPassword || "").length < 8) return json(res, 400, { error: "New password must be at least 8 characters." });
-      await pool.query("UPDATE users SET password_hash = $1 WHERE email = $2", [hashPassword(body.newPassword), user.email]);
+      await pool.query("UPDATE users SET password_hash=$1 WHERE email=$2", [hashPassword(body.newPassword), user.email]);
       return json(res, 200, { ok: true });
     }
 
     if (req.method === "GET" && path === "/api/trades") {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
-      const rows = await pool.query("SELECT * FROM trades WHERE member_id = $1 ORDER BY traded_at DESC", [user.member_id]);
+      const rows = await pool.query("SELECT * FROM trades WHERE member_id=$1 ORDER BY traded_at DESC", [user.member_id]);
       return json(res, 200, { trades: rows.rows });
     }
 
     if (req.method === "POST" && path === "/api/trades") {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
-      const cnt = (await pool.query("SELECT COUNT(*)::int AS c FROM trades WHERE member_id = $1 AND traded_at::date = (NOW() AT TIME ZONE 'UTC')::date", [user.member_id])).rows[0]?.c || 0;
+      const cnt = (await pool.query("SELECT COUNT(*)::int AS c FROM trades WHERE member_id=$1 AND traded_at::date=(NOW() AT TIME ZONE 'UTC')::date", [user.member_id])).rows[0]?.c || 0;
       if (user.role !== "admin" && cnt >= 3) return json(res, 429, { error: "Daily trade cap reached (3/3)." });
-      const body = await readBody(req);
-      const tradedAt = body.tradedAt ? new Date(body.tradedAt) : new Date();
+      const b = await readBody(req);
+      const dt = b.tradedAt ? new Date(b.tradedAt) : new Date();
       const inserted = await pool.query(
-        `INSERT INTO trades (id, member_id, symbol, side, mindset, entry_price, exit_price, lot_size, pips, pnl, result, notes, traded_at)
+        `INSERT INTO trades (id,member_id,symbol,side,mindset,entry_price,exit_price,lot_size,pips,pnl,result,notes,traded_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
-        [
-          crypto.randomUUID(), user.member_id, String(body.symbol || "XAUUSD").toUpperCase(),
-          body.side === "SELL" ? "SELL" : "BUY", String(body.mindset || "Calm / Disciplined"),
-          body.entryPrice ? Number(body.entryPrice) : null, body.exitPrice ? Number(body.exitPrice) : null,
-          Number(body.lotSize || 0.01), Number(body.pips || 0), Number(body.pnl || 0),
-          Number(body.pnl || 0) >= 0 ? "Win" : "Loss", String(body.notes || "").slice(0, 400),
-          Number.isNaN(tradedAt.getTime()) ? new Date() : tradedAt,
-        ]
+        [crypto.randomUUID(), user.member_id, String(b.symbol || "XAUUSD").toUpperCase(), b.side === "SELL" ? "SELL" : "BUY", String(b.mindset || "Calm / Disciplined"), b.entryPrice ? Number(b.entryPrice) : null, b.exitPrice ? Number(b.exitPrice) : null, Number(b.lotSize || 0.01), Number(b.pips || 0), Number(b.pnl || 0), Number(b.pnl || 0) >= 0 ? "Win" : "Loss", String(b.notes || "").slice(0, 400), Number.isNaN(dt.getTime()) ? new Date() : dt]
       );
       return json(res, 201, { trade: inserted.rows[0] });
     }
@@ -366,109 +349,167 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && path === "/api/dca") {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
-      const rows = await pool.query("SELECT * FROM dca_lots WHERE member_id = $1 ORDER BY created_at DESC", [user.member_id]);
-      return json(res, 200, { lots: rows.rows });
+      return json(res, 200, { lots: (await pool.query("SELECT * FROM dca_lots WHERE member_id=$1 ORDER BY created_at DESC", [user.member_id])).rows });
     }
 
     if (req.method === "POST" && path === "/api/dca") {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
-      const body = await readBody(req);
-      const entry = Number(body.entryPrice || 0), amt = Number(body.amountUsd || 0), exitPct = Number(body.exitPct ?? 5.2);
-      if (entry <= 0 || amt <= 0 || exitPct <= 0) return json(res, 400, { error: "Valid asset, entry, USD amount, and exit % required." });
-      const inserted = await pool.query(
-        "INSERT INTO dca_lots (id, member_id, asset, entry_price, amount_usd, exit_pct) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *",
-        [crypto.randomUUID(), user.member_id, String(body.asset || "ETH").toUpperCase(), entry, amt, exitPct]
-      );
-      return json(res, 201, { lot: inserted.rows[0] });
+      const b = await readBody(req);
+      const e = Number(b.entryPrice || 0), a = Number(b.amountUsd || 0), x = Number(b.exitPct ?? 5);
+      if (e <= 0 || a <= 0 || x <= 0) return json(res, 400, { error: "Valid values required." });
+      const ins = await pool.query("INSERT INTO dca_lots (id,member_id,asset,entry_price,amount_usd,exit_pct) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *", [crypto.randomUUID(), user.member_id, String(b.asset || "SOLUSDT").toUpperCase(), e, a, x]);
+      return json(res, 201, { lot: ins.rows[0] });
     }
 
+    // WATCHLIST
     if (req.method === "GET" && path === "/api/watchlist") {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
-      const rows = await pool.query("SELECT * FROM watchlist WHERE member_id = $1 ORDER BY created_at DESC", [user.member_id]);
-      return json(res, 200, { items: rows.rows });
+      return json(res, 200, { items: (await pool.query("SELECT * FROM watchlist WHERE member_id=$1 ORDER BY created_at DESC", [user.member_id])).rows });
     }
 
     if (req.method === "POST" && path === "/api/watchlist") {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
-      const body = await readBody(req);
-      const sym = String(body.symbol || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-      if (!sym) return json(res, 400, { error: "Valid symbol required (e.g. BTCUSDT)." });
-      const inserted = await pool.query(
-        "INSERT INTO watchlist (id, member_id, symbol, alert_above, alert_below) VALUES ($1,$2,$3,$4,$5) RETURNING *",
-        [crypto.randomUUID(), user.member_id, sym, body.alertAbove ? Number(body.alertAbove) : null, body.alertBelow ? Number(body.alertBelow) : null]
+      const b = await readBody(req);
+      const sym = String(b.symbol || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!sym) return json(res, 400, { error: "Valid symbol required." });
+      const exists = await pool.query("SELECT * FROM watchlist WHERE member_id=$1 AND symbol=$2 LIMIT 1", [user.member_id, sym]);
+      if (exists.rowCount > 0) return json(res, 200, { item: exists.rows[0] });
+      const ins = await pool.query("INSERT INTO watchlist (id,member_id,symbol,alert_above,alert_below) VALUES ($1,$2,$3,$4,$5) RETURNING *", [crypto.randomUUID(), user.member_id, sym, b.alertAbove ? Number(b.alertAbove) : null, b.alertBelow ? Number(b.alertBelow) : null]);
+      return json(res, 201, { item: ins.rows[0] });
+    }
+
+    // DCA PLANS (Linked to Watchlist + Manual Fill + 5% Watch Alert)
+    if (req.method === "GET" && path === "/api/dca-plans") {
+      const user = await getSessionUser(req);
+      if (!user) return json(res, 401, { error: "Unauthorized" });
+      const rows = await pool.query("SELECT * FROM dca_plans WHERE member_id=$1 ORDER BY created_at DESC, tranche_no ASC", [user.member_id]);
+      return json(res, 200, { plans: rows.rows });
+    }
+
+    if (req.method === "POST" && path === "/api/dca-plans") {
+      const user = await getSessionUser(req);
+      if (!user) return json(res, 401, { error: "Unauthorized" });
+      const b = await readBody(req);
+      const sym = String(b.symbol || "SOLUSDT").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const total = Number(b.totalCapitalUsd || 0);
+      const entry = Number(b.entryPrice || 0);
+      const dipPct = Number(b.dipPct ?? 10);
+      const exitPct = Number(b.exitGainPct ?? 5);
+      const n = Math.min(5, Math.max(1, Number(b.tranches || 4)));
+      if (!sym || total <= 0 || entry <= 0) return json(res, 400, { error: "Valid symbol, capital, and entry price required." });
+
+      // Ensure pair is also in watchlist
+      await pool.query(
+        `INSERT INTO watchlist (id,member_id,symbol)
+         SELECT $1,$2,$3 WHERE NOT EXISTS (SELECT 1 FROM watchlist WHERE member_id=$2 AND symbol=$3)`,
+        [crypto.randomUUID(), user.member_id, sym]
       );
-      return json(res, 201, { item: inserted.rows[0] });
+
+      const alloc = Number((total / n).toFixed(2));
+      const created = [];
+      for (let i = 0; i < n; i++) {
+        const buyPx = Number((entry * Math.pow(1 - dipPct / 100, i)).toFixed(4));
+        const qty = Number((alloc / buyPx).toFixed(6));
+        const targetExit = Number((buyPx * (1 + exitPct / 100)).toFixed(4));
+        const ins = await pool.query(
+          `INSERT INTO dca_plans (id,member_id,symbol,tranche_no,allocation_usd,planned_buy_price,planned_qty,dip_pct,exit_gain_pct,target_exit_price,status)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'PLANNED') RETURNING *`,
+          [crypto.randomUUID(), user.member_id, sym, i + 1, alloc, buyPx, qty, dipPct, exitPct, targetExit]
+        );
+        created.push(ins.rows[0]);
+      }
+      return json(res, 201, { plans: created });
+    }
+
+    if (req.method === "POST" && path === "/api/dca-plans/fill") {
+      const user = await getSessionUser(req);
+      if (!user) return json(res, 401, { error: "Unauthorized" });
+      const b = await readBody(req);
+      const planId = String(b.planId || "");
+      const actualBuy = Number(b.actualBuyPrice || 0);
+      const actualQty = Number(b.actualQty || 0);
+      const slippagePct = Number(b.slippagePct || 0);
+      if (!planId || actualBuy <= 0 || actualQty <= 0) return json(res, 400, { error: "Actual buy price and quantity required." });
+
+      const existing = await pool.query("SELECT * FROM dca_plans WHERE id=$1 AND member_id=$2", [planId, user.member_id]);
+      if (existing.rowCount === 0) return json(res, 404, { error: "Plan not found." });
+      const row = existing.rows[0];
+      const exitPct = Number(row.exit_gain_pct || 5);
+      const actualExitTarget = Number((actualBuy * (1 + exitPct / 100)).toFixed(4));
+
+      const updated = await pool.query(
+        `UPDATE dca_plans
+         SET status='WATCHING', actual_buy_price=$1, actual_qty=$2, slippage_pct=$3, actual_exit_target=$4, filled_at=NOW()
+         WHERE id=$5 AND member_id=$6 RETURNING *`,
+        [actualBuy, actualQty, slippagePct, actualExitTarget, planId, user.member_id]
+      );
+      return json(res, 200, { plan: updated.rows[0] });
     }
 
     if (req.method === "POST" && path === "/api/payments") {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
-      const body = await readBody(req);
-      const txHash = String(body.txHash || "").trim();
-      const planCode = body.planCode === "QUARTER_PASS" ? "QUARTER_PASS" : "ANNUAL_VISION";
+      const b = await readBody(req);
+      const txHash = String(b.txHash || "").trim();
+      const planCode = b.planCode === "QUARTER_PASS" ? "QUARTER_PASS" : "ANNUAL_VISION";
       if (!txHash) return json(res, 400, { error: "Transaction hash required." });
-      const dup = await pool.query("SELECT 1 FROM payments WHERE LOWER(tx_hash) = LOWER($1) LIMIT 1", [txHash]);
+      const dup = await pool.query("SELECT 1 FROM payments WHERE LOWER(tx_hash)=LOWER($1) LIMIT 1", [txHash]);
       if (dup.rowCount > 0) return json(res, 409, { error: "Transaction hash already submitted." });
-      const cfg = (await pool.query("SELECT * FROM app_config WHERE id = 1")).rows[0] || {};
+      const cfg = (await pool.query("SELECT * FROM app_config WHERE id=1")).rows[0] || {};
       const amountUsd = planCode === "QUARTER_PASS" ? Number(cfg.quarter_pass_price_usd ?? 4) : Number(cfg.annual_offer_price_usd ?? 12);
-      const inserted = await pool.query(
-        `INSERT INTO payments (id, member_id, email, plan_code, network, amount_usd, tx_hash, status)
+      const ins = await pool.query(
+        `INSERT INTO payments (id,member_id,email,plan_code,network,amount_usd,tx_hash,status)
          VALUES ($1,$2,$3,$4,'BNB Smart Chain (BEP20)',$5,$6,'UNDER_MANUAL_REVIEW') RETURNING *`,
         [crypto.randomUUID(), user.member_id, user.email, planCode, amountUsd, txHash]
       );
-      return json(res, 201, { payment: inserted.rows[0] });
+      return json(res, 201, { payment: ins.rows[0] });
     }
 
     if (req.method === "GET" && path === "/api/admin/overview") {
       const user = await getSessionUser(req);
       if (!user || user.role !== "admin") return json(res, 403, { error: "Admin access required." });
       const [usersRes, paymentsRes, cfgRes] = await Promise.all([
-        pool.query(`SELECT email, member_id, username, handle, role, plan, last_active_at, created_at,
-                 GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (NOW() - COALESCE(last_active_at, created_at))) / 86400))::int AS inactive_days
-                 FROM users ORDER BY created_at DESC`),
+        pool.query(`SELECT email,member_id,username,handle,role,plan,last_active_at,created_at,
+                    GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (NOW()-COALESCE(last_active_at,created_at)))/86400))::int AS inactive_days
+                    FROM users ORDER BY created_at DESC`),
         pool.query("SELECT * FROM payments ORDER BY created_at DESC"),
-        pool.query("SELECT * FROM app_config WHERE id = 1"),
+        pool.query("SELECT * FROM app_config WHERE id=1"),
       ]);
-      const inactive120 = usersRes.rows.filter((u) => u.role === "member" && Number(u.inactive_days) >= 120);
-      return json(res, 200, { users: usersRes.rows, inactive120, payments: paymentsRes.rows, config: cfgRes.rows[0] || null });
+      return json(res, 200, {
+        users: usersRes.rows,
+        inactive120: usersRes.rows.filter((u) => u.role === "member" && Number(u.inactive_days) >= 120),
+        payments: paymentsRes.rows,
+        config: cfgRes.rows[0] || null,
+      });
     }
 
     if (req.method === "POST" && path === "/api/admin/pricing") {
       const user = await getSessionUser(req);
       if (!user || user.role !== "admin") return json(res, 403, { error: "Admin access required." });
-      const body = await readBody(req);
-      const qPrice = Number(body.quarterPassPriceUsd ?? 4);
-      const aList = Number(body.annualListPriceUsd ?? 16);
-      const aOffer = Number(body.annualOfferPriceUsd ?? 12);
-      if (qPrice <= 0 || aList <= 0 || aOffer <= 0) return json(res, 400, { error: "Invalid prices." });
-      const updated = await pool.query(
-        `UPDATE app_config SET quarter_pass_price_usd=$1, annual_list_price_usd=$2, annual_offer_price_usd=$3, updated_at=NOW() WHERE id=1 RETURNING *`,
-        [qPrice, aList, aOffer]
-      );
-      return json(res, 200, { config: updated.rows[0], annualDiscountPct: calcDiscountPct(aList, aOffer) });
+      const b = await readBody(req);
+      const q = Number(b.quarterPassPriceUsd ?? 4), al = Number(b.annualListPriceUsd ?? 16), ao = Number(b.annualOfferPriceUsd ?? 12);
+      const upd = await pool.query("UPDATE app_config SET quarter_pass_price_usd=$1, annual_list_price_usd=$2, annual_offer_price_usd=$3, updated_at=NOW() WHERE id=1 RETURNING *", [q, al, ao]);
+      return json(res, 200, { config: upd.rows[0], annualDiscountPct: calcDiscountPct(al, ao) });
     }
 
     if (req.method === "POST" && path === "/api/admin/payments/review") {
       const user = await getSessionUser(req);
       if (!user || user.role !== "admin") return json(res, 403, { error: "Admin access required." });
-      const body = await readBody(req);
-      const status = body.decision === "APPROVE" ? "APPROVED" : "REJECTED";
-      const updated = await pool.query("UPDATE payments SET status=$1, reviewed_by=$2, reviewed_at=NOW() WHERE id=$3 RETURNING *", [status, user.email, body.paymentId]);
-      if (updated.rowCount === 0) return json(res, 404, { error: "Payment not found." });
-      if (status === "APPROVED") {
-        await pool.query("UPDATE users SET plan=$1 WHERE email=$2", [updated.rows[0].plan_code, updated.rows[0].email]);
-      }
-      return json(res, 200, { payment: updated.rows[0] });
+      const b = await readBody(req);
+      const status = b.decision === "APPROVE" ? "APPROVED" : "REJECTED";
+      const upd = await pool.query("UPDATE payments SET status=$1, reviewed_by=$2, reviewed_at=NOW() WHERE id=$3 RETURNING *", [status, user.email, b.paymentId]);
+      if (upd.rowCount === 0) return json(res, 404, { error: "Payment not found." });
+      if (status === "APPROVED") await pool.query("UPDATE users SET plan=$1 WHERE email=$2", [upd.rows[0].plan_code, upd.rows[0].email]);
+      return json(res, 200, { payment: upd.rows[0] });
     }
 
     if (req.method === "POST" && path === "/api/admin/members/remove") {
       const user = await getSessionUser(req);
       if (!user || user.role !== "admin") return json(res, 403, { error: "Admin access required." });
-      const body = await readBody(req);
-      const email = String(body.email || "").trim().toLowerCase();
+      const email = String((await readBody(req)).email || "").trim().toLowerCase();
       if (!email || email === user.email) return json(res, 400, { error: "Invalid member email." });
       await pool.query("DELETE FROM users WHERE email=$1 AND role='member'", [email]);
       return json(res, 200, { ok: true });
