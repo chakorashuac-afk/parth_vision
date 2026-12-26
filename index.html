@@ -55,6 +55,7 @@
     .backdrop { position:fixed; inset:0; background:rgba(6,9,15,.80); display:none; place-items:center; padding:16px; z-index:60; }
     .backdrop.open { display:grid; }
     .modal { width:100%; max-width:560px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:24px; }
+    .link-btn { background:none; border:none; color:var(--gold); font:inherit; font-weight:600; cursor:pointer; padding:0; text-decoration:underline; text-underline-offset:3px; }
     footer { max-width:1260px; margin:28px auto 24px; padding:16px 24px 0; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
     @media (max-width:980px) { .hero-grid, .term-top, .term-bottom { grid-template-columns:1fr; } }
   </style>
@@ -224,7 +225,7 @@
         <div class="row">
           <div>
             <h3 style="margin:0;">Watchlist &amp; Live Market Feed</h3>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Live public stream from Binance (no API key needed). Click <strong>+ Add to Watchlist</strong> on any pair; alerts are optional.</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Live public stream from Binance (no API key needed). Click <strong>+ Add to Watchlist</strong> on any pair; click a saved pair to inspect Spot DCA holdings &amp; average price.</div>
           </div>
           <span class="pill mono" id="feedStatus">Live Feed: Connecting...</span>
         </div>
@@ -317,7 +318,7 @@
               </select>
             </div>
             <div><label>Total Capital ($)</label><input id="dpCap" type="number" value="2000" /></div>
-            <div><label>Entry Price ($)</label><input id="dpEntry" type="number" step="0.0001" value="60" /></div>
+            <div><label>Entry Price ($)</label><input id="dpEntry" type="number" step="0.0001" value="55" /></div>
             <div><label>Re-Buy Dip (%)</label><input id="dpDip" type="number" step="0.1" value="10" /></div>
             <div><label>Exit Gain (%)</label><input id="dpExit" type="number" step="0.1" value="5" /></div>
             <div><label>Tranches (1-5)</label><input id="dpTranches" type="number" min="1" max="5" value="4" /></div>
@@ -335,21 +336,61 @@
         </div>
       </div>
 
-      <!-- ADMIN -->
+      <!-- ADMIN COMMAND DASHBOARD -->
       <div id="view-admin" class="card hidden">
-        <h3>Pricing &amp; Auto Discount</h3>
-        <form id="pricingForm" class="row">
-          <input id="pQuarter" type="number" step="0.01" placeholder="Quarter Pass ($)" required style="max-width:160px;" />
-          <input id="pAnnualList" type="number" step="0.01" placeholder="Annual List ($)" required style="max-width:160px;" />
-          <input id="pAnnualOffer" type="number" step="0.01" placeholder="Annual Offer ($)" required style="max-width:160px;" />
-          <span class="pill mono" id="pDiscountPreview">25% OFF</span>
-          <button class="btn btn-gold" type="submit">Save Pricing</button>
-        </form>
-        <div id="pricingMsg" class="msg"></div>
-        <h3 style="margin-top:20px;">120-Day Inactivity Reminders</h3>
-        <table><thead><tr><th>Member</th><th>Email</th><th>Inactive Days</th><th>Action</th></tr></thead><tbody id="inactiveBody"></tbody></table>
-        <h3 style="margin-top:20px;">Manual Payment Approvals</h3>
-        <table><thead><tr><th>Member</th><th>Plan</th><th>Tx Hash</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminPayBody"></tbody></table>
+        <div class="row" style="margin-bottom:16px;">
+          <h3 style="margin:0;">Admin Command Dashboard</h3>
+          <div class="row">
+            <button class="btn btn-sm btn-gold" data-admintab="dash">Analytics</button>
+            <button class="btn btn-sm" data-admintab="members">Members</button>
+            <button class="btn btn-sm" data-admintab="payments">Payment Requests</button>
+            <button class="btn btn-sm" data-admintab="pricing">Pass Pricing</button>
+          </div>
+        </div>
+
+        <div id="admintab-dash">
+          <div class="calc-grid">
+            <div class="card" style="background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">TOTAL MEMBERS</div><div class="mono" style="font-size:26px;" id="stTotalUsers">0</div></div>
+            <div class="card" style="background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">NEW (7 DAYS)</div><div class="mono" style="font-size:26px;" id="stNewUsers">0</div></div>
+            <div class="card" style="background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">ACTIVE (30 DAYS)</div><div class="mono" style="font-size:26px;" id="stActiveUsers">0</div></div>
+            <div class="card" style="background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">PREMIUM MEMBERS</div><div class="mono" style="font-size:26px;color:var(--gold);" id="stPremium">0</div></div>
+            <div class="card" style="background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">VISITS TODAY / TOTAL</div><div class="mono" style="font-size:22px;" id="stVisits">0 / 0</div></div>
+          </div>
+          <div class="term-top" style="margin-top:16px;">
+            <div class="card" style="background:var(--surface-2);">
+              <div style="font-size:11px;color:var(--muted);">TRAFFIC BY HOUR (IST, LAST 7 DAYS)</div>
+              <div id="hourlyChart" style="display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:10px;"></div>
+            </div>
+            <div class="card" style="background:var(--surface-2);">
+              <div style="font-size:11px;color:var(--muted);">TRADER MINDSET BREAKDOWN</div>
+              <div id="mindsetChart" style="margin-top:10px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="admintab-members" class="hidden">
+          <h4>All Registered Members</h4>
+          <table><thead><tr><th>Member ID</th><th>Handle</th><th>Email</th><th>Plan</th><th>Inactive</th><th>Action</th></tr></thead><tbody id="allUsersBody"></tbody></table>
+          <h4 style="margin-top:18px;">120-Day Inactivity Reminders</h4>
+          <table><thead><tr><th>Member</th><th>Email</th><th>Inactive Days</th><th>Action</th></tr></thead><tbody id="inactiveBody"></tbody></table>
+        </div>
+
+        <div id="admintab-payments" class="hidden">
+          <h4>Manual BEP20 Payment Requests</h4>
+          <table><thead><tr><th>Member</th><th>Email</th><th>Plan</th><th>Amount</th><th>Tx Hash</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminPayBody"></tbody></table>
+        </div>
+
+        <div id="admintab-pricing" class="hidden">
+          <h4>Pass Pricing &amp; Auto Discount</h4>
+          <form id="pricingForm" class="row">
+            <input id="pQuarter" type="number" step="0.01" placeholder="Quarter Pass ($)" required style="max-width:160px;" />
+            <input id="pAnnualList" type="number" step="0.01" placeholder="Annual Real Price ($)" required style="max-width:170px;" />
+            <input id="pAnnualOffer" type="number" step="0.01" placeholder="Annual Offer Price ($)" required style="max-width:170px;" />
+            <span class="pill mono" id="pDiscountPreview">25% OFF</span>
+            <button class="btn btn-gold" type="submit">Save Pricing</button>
+          </form>
+          <div id="pricingMsg" class="msg"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -418,6 +459,39 @@
         <div id="fillMsg" class="msg"></div>
         <button class="btn btn-gold" style="width:100%;" type="submit">Confirm Bought &amp; Start Watch</button>
       </form>
+    </div>
+  </div>
+
+  <!-- SPOT HOLDING POP-UP MODAL -->
+  <div class="backdrop" id="holdingModal">
+    <div class="modal" style="max-width:540px;">
+      <div class="row" style="margin-bottom:12px;">
+        <h3 style="margin:0;" id="hmTitle">Spot Holding Details</h3>
+        <button class="btn" onclick="holdingModal.classList.remove('open')">X</button>
+      </div>
+      <div class="calc-grid" style="margin-bottom:12px;">
+        <div class="card" style="padding:12px;background:var(--surface-2);">
+          <div style="font-size:11px;color:var(--muted);">TOTAL TOKENS</div>
+          <div class="mono" style="font-size:20px;font-weight:600;" id="hmQty">0</div>
+        </div>
+        <div class="card" style="padding:12px;background:var(--surface-2);">
+          <div style="font-size:11px;color:var(--muted);">AVG BUY PRICE</div>
+          <div class="mono" style="font-size:20px;font-weight:600;" id="hmAvg">$0.00</div>
+        </div>
+        <div class="card" style="padding:12px;background:var(--surface-2);">
+          <div style="font-size:11px;color:var(--muted);">COST VALUE</div>
+          <div class="mono" style="font-size:20px;font-weight:600;" id="hmCost">$0.00</div>
+        </div>
+        <div class="card" style="padding:12px;background:var(--surface-2);">
+          <div style="font-size:11px;color:var(--muted);">CURRENT VALUE</div>
+          <div class="mono" style="font-size:20px;font-weight:600;" id="hmCurr">$0.00</div>
+        </div>
+      </div>
+      <div class="pill mono" id="hmPnl" style="margin-bottom:10px;">P/L: $0.00 (0.00%)</div>
+      <table>
+        <thead><tr><th>Tranche</th><th>Status</th><th>Buy Price</th><th>Qty</th><th>Exit Target</th></tr></thead>
+        <tbody id="hmRows"></tbody>
+      </table>
     </div>
   </div>
 
@@ -508,6 +582,12 @@
       return data;
     }
 
+    fetch(`${API}/visit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ path: location.pathname }),
+    }).catch(() => {});
+
     async function loadConfig() {
       let c = {};
       try { c = (await api("/config")).config || {}; } catch {}
@@ -546,6 +626,14 @@
     }
     document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => switchView(b.dataset.view)));
     window.openBilling = (plan) => { switchView("overview"); payPlan.value = plan; billingCard.classList.remove("hidden"); billingCard.scrollIntoView({ behavior: "smooth" }); };
+
+    document.querySelectorAll("[data-admintab]").forEach((btn) => {
+      btn.onclick = () => {
+        const t = btn.dataset.admintab;
+        ["dash", "members", "payments", "pricing"].forEach((id) => document.getElementById(`admintab-${id}`).classList.toggle("hidden", id !== t));
+        document.querySelectorAll("[data-admintab]").forEach((b) => b.classList.toggle("btn-gold", b.dataset.admintab === t));
+      };
+    });
 
     async function boot() {
       if (!token) return;
@@ -650,7 +738,7 @@
           }
         }
         return `<tr>
-          <td class="mono">${p.symbol} #${p.tranche_no}</td>
+          <td class="mono"><button class="link-btn" onclick="openHoldingModal('${p.symbol}')">${p.symbol} #${p.tranche_no}</button></td>
           <td class="mono">$${buyPx.toFixed(4)}</td>
           <td class="mono">${qty.toFixed(4)}</td>
           <td class="mono">${live ? "$" + live.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td>
@@ -663,6 +751,39 @@
         </tr>`;
       }).join("");
     }
+
+    window.openHoldingModal = (symbol) => {
+      const symPlans = dcaPlans.filter((p) => p.symbol === symbol);
+      const filled = symPlans.filter((p) => p.status === "WATCHING");
+      let totalQty = 0, totalCost = 0;
+      filled.forEach((p) => {
+        const q = Number(p.actual_qty || p.planned_qty || 0);
+        const px = Number(p.actual_buy_price || p.planned_buy_price || 0);
+        totalQty += q;
+        totalCost += q * px;
+      });
+      const avg = totalQty > 0 ? totalCost / totalQty : 0;
+      const live = priceMap[symbol] || 0;
+      const currVal = totalQty * live;
+      const pnl = currVal - totalCost;
+      const pnlPct = totalCost > 0 ? (pnl / totalCost) * 100 : 0;
+
+      hmTitle.textContent = `${symbol} — Spot DCA Holding`;
+      hmQty.textContent = totalQty.toFixed(4);
+      hmAvg.textContent = avg ? `$${avg.toFixed(4)}` : "$0.00";
+      hmCost.textContent = `$${totalCost.toFixed(2)}`;
+      hmCurr.textContent = live ? `$${currVal.toFixed(2)}` : "...";
+      hmPnl.textContent = `P/L: ${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)} (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(2)}%)`;
+      hmRows.innerHTML = symPlans.length ? symPlans.map((p) => `
+        <tr>
+          <td class="mono">#${p.tranche_no}</td>
+          <td><span class="pill">${p.status}</span></td>
+          <td class="mono">$${Number(p.status === "WATCHING" ? p.actual_buy_price : p.planned_buy_price).toFixed(4)}</td>
+          <td class="mono">${Number(p.status === "WATCHING" ? p.actual_qty : p.planned_qty).toFixed(4)}</td>
+          <td class="mono">$${Number(p.status === "WATCHING" ? p.actual_exit_target : p.target_exit_price).toFixed(4)}</td>
+        </tr>`).join("") : `<tr><td colspan="5" style="color:var(--muted);">No DCA tranches yet for ${symbol}.</td></tr>`;
+      holdingModal.classList.add("open");
+    };
 
     window.openFillModal = (id, buyPx, qty) => {
       fillPlanId.value = id;
@@ -729,12 +850,12 @@
           const px = priceMap[w.symbol];
           if (px && w.alert_above && px >= Number(w.alert_above) && !triggeredAlerts.has(`${w.id}-a`)) { triggeredAlerts.add(`${w.id}-a`); showPopupAlert(`${w.symbol} Alert`, `Price $${px} crossed above $${w.alert_above}`); }
           if (px && w.alert_below && px <= Number(w.alert_below) && !triggeredAlerts.has(`${w.id}-b`)) { triggeredAlerts.add(`${w.id}-b`); showPopupAlert(`${w.symbol} Alert`, `Price $${px} dropped below $${w.alert_below}`); }
-          return `<tr><td class="mono">${w.symbol}</td><td class="mono">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${w.alert_above || "Optional"}</td><td class="mono">${w.alert_below || "Optional"}</td></tr>`;
+          return `<tr><td class="mono"><button class="link-btn" onclick="openHoldingModal('${w.symbol}')">${w.symbol}</button></td><td class="mono">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${w.alert_above || "Optional"}</td><td class="mono">${w.alert_below || "Optional"}</td></tr>`;
         }).join("");
 
         miniWatchBody.innerHTML = watchItems.slice(0, 4).map((w) => {
           const px = priceMap[w.symbol];
-          return `<tr><td class="mono">${w.symbol}</td><td class="mono">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${w.alert_above || w.alert_below || "-"}</td></tr>`;
+          return `<tr><td class="mono"><button class="link-btn" onclick="openHoldingModal('${w.symbol}')">${w.symbol}</button></td><td class="mono">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${w.alert_above || w.alert_below || "-"}</td></tr>`;
         }).join("");
       }
       renderDcaPlansLive();
@@ -811,15 +932,46 @@
     lockUsernameForm.onsubmit = async (e) => { e.preventDefault(); try { await api("/account/lock-username", { method: "POST", body: JSON.stringify({ username: accUsername.value }) }); accMsg.className = "msg ok"; accMsg.textContent = "Username locked."; await boot(); } catch (err) { accMsg.className = "msg"; accMsg.textContent = err.message; } };
     passForm.onsubmit = async (e) => { e.preventDefault(); try { await api("/account/password", { method: "POST", body: JSON.stringify({ oldPassword: oldPass.value, newPassword: newPass.value }) }); accMsg.className = "msg ok"; accMsg.textContent = "Password updated."; oldPass.value = ""; newPass.value = ""; } catch (err) { accMsg.className = "msg"; accMsg.textContent = err.message; } };
 
+    function syncAdminDiscountPreview() {
+      const list = Number(pAnnualList.value || 0);
+      const offer = Number(pAnnualOffer.value || 0);
+      const pct = list > 0 && offer < list ? Math.round(((list - offer) / list) * 100) : 0;
+      pDiscountPreview.textContent = `${pct}% OFF`;
+    }
+    pAnnualList.oninput = syncAdminDiscountPreview;
+    pAnnualOffer.oninput = syncAdminDiscountPreview;
+
     async function loadAdmin() {
       const d = await api("/admin/overview");
       if (d.config) {
-        pQuarter.value = d.config.quarter_pass_price_usd; pAnnualList.value = d.config.annual_list_price_usd; pAnnualOffer.value = d.config.annual_offer_price_usd;
-        const pct = d.config.annual_list_price_usd > 0 ? Math.max(0, Math.round(((d.config.annual_list_price_usd - d.config.annual_offer_price_usd) / d.config.annual_list_price_usd) * 100)) : 0;
-        pDiscountPreview.textContent = `${pct}% OFF`;
+        pQuarter.value = d.config.quarter_pass_price_usd;
+        pAnnualList.value = d.config.annual_list_price_usd;
+        pAnnualOffer.value = d.config.annual_offer_price_usd;
+        syncAdminDiscountPreview();
+      }
+      if (d.stats) {
+        stTotalUsers.textContent = d.stats.totalUsers;
+        stNewUsers.textContent = d.stats.newLast7d;
+        stActiveUsers.textContent = d.stats.activeLast30d;
+        stPremium.textContent = d.stats.premiumCount;
+        stVisits.textContent = `${d.stats.visitsToday} / ${d.stats.visitsTotal}`;
+      }
+      if (d.hourlyTraffic) {
+        const maxC = Math.max(1, ...d.hourlyTraffic.map((x) => x.cnt));
+        hourlyChart.innerHTML = d.hourlyTraffic.length ? d.hourlyTraffic.map((h) =>
+          `<div title="${h.hr}:00 — ${h.cnt} visits" style="flex:1;background:var(--gold);height:${Math.max(8, (h.cnt / maxC) * 100)}%;border-radius:3px 3px 0 0;"></div>`
+        ).join("") : `<div style="color:var(--muted);font-size:12px;">No traffic recorded yet.</div>`;
+      }
+      if (d.mindsetStats) {
+        mindsetChart.innerHTML = d.mindsetStats.length ? d.mindsetStats.map((m) =>
+          `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);"><span>${m.mindset}</span><span class="pill mono">${m.cnt}</span></div>`
+        ).join("") : `<div style="color:var(--muted);font-size:12px;">No journal trades logged yet.</div>`;
+      }
+      if (d.users) {
+        allUsersBody.innerHTML = d.users.map((u) => `<tr><td class="mono">${u.member_id}</td><td class="mono">${u.handle}</td><td>${u.email}</td><td><span class="pill">${u.plan}</span></td><td class="mono">${u.inactive_days}d</td><td>${u.role === "member" ? `<button class="btn btn-sm" onclick="removeMember('${u.email}')">Remove</button>` : "-"}</td></tr>`).join("");
       }
       inactiveBody.innerHTML = d.inactive120.length ? d.inactive120.map((u) => `<tr><td>${u.member_id} (${u.handle})</td><td>${u.email}</td><td class="mono">${u.inactive_days} days</td><td><button class="btn" onclick="removeMember('${u.email}')">Remove</button></td></tr>`).join("") : `<tr><td colspan="4" style="color:var(--muted);">No members inactive for 120+ days.</td></tr>`;
-      adminPayBody.innerHTML = d.payments.map((p) => `<tr><td class="mono">${p.member_id}</td><td>${p.plan_code}</td><td class="mono">${p.tx_hash}</td><td>${p.status}</td><td>${p.status === "UNDER_MANUAL_REVIEW" ? `<button class="btn btn-gold" onclick="reviewPay('${p.id}','APPROVE')">Approve</button> <button class="btn" onclick="reviewPay('${p.id}','REJECT')">Reject</button>` : "-"}</td></tr>`).join("");
+      adminPayBody.innerHTML = d.payments.map((p) => `<tr><td class="mono">${p.member_id}</td><td>${p.email}</td><td>${p.plan_code}</td><td class="mono">$${p.amount_usd}</td><td class="mono">${p.tx_hash}</td><td>${p.status}</td><td>${p.status === "UNDER_MANUAL_REVIEW" ? `<button class="btn btn-gold" onclick="reviewPay('${p.id}','APPROVE')">Approve</button> <button class="btn" onclick="reviewPay('${p.id}','REJECT')">Reject</button>` : "-"}</td></tr>`).join("");
     }
     pricingForm.onsubmit = async (e) => { e.preventDefault(); try { await api("/admin/pricing", { method: "POST", body: JSON.stringify({ quarterPassPriceUsd: pQuarter.value, annualListPriceUsd: pAnnualList.value, annualOfferPriceUsd: pAnnualOffer.value }) }); pricingMsg.className = "msg ok"; pricingMsg.textContent = "Saved."; await loadConfig(); await loadAdmin(); } catch (err) { pricingMsg.className = "msg"; pricingMsg.textContent = err.message; } };
     window.removeMember = async (email) => { await api("/admin/members/remove", { method: "POST", body: JSON.stringify({ email }) }); await loadAdmin(); };
