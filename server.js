@@ -96,7 +96,6 @@ async function initDb() {
       last_active_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_handle_lower ON users (LOWER(handle));
 
     CREATE TABLE IF NOT EXISTS sessions (
       token TEXT PRIMARY KEY,
@@ -180,7 +179,6 @@ async function initDb() {
       reviewed_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_tx_hash_lower ON payments (LOWER(tx_hash));
 
     CREATE TABLE IF NOT EXISTS audit_logs (
       id UUID PRIMARY KEY,
@@ -243,7 +241,6 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, service: "parth-vision", features: ["watchlist", "dca-plans", "admin-analytics"] });
     }
 
-    // Track public & member visits for Admin traffic chart
     if (req.method === "POST" && path === "/api/visit") {
       const b = await readBody(req);
       const user = await getSessionUser(req).catch(() => null);
@@ -378,7 +375,6 @@ const server = http.createServer(async (req, res) => {
       return json(res, 201, { lot: ins.rows[0] });
     }
 
-    // WATCHLIST
     if (req.method === "GET" && path === "/api/watchlist") {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
@@ -397,7 +393,6 @@ const server = http.createServer(async (req, res) => {
       return json(res, 201, { item: ins.rows[0] });
     }
 
-    // DCA PLANS
     if (req.method === "GET" && path === "/api/dca-plans") {
       const user = await getSessionUser(req);
       if (!user) return json(res, 401, { error: "Unauthorized" });
@@ -480,7 +475,6 @@ const server = http.createServer(async (req, res) => {
       return json(res, 201, { payment: ins.rows[0] });
     }
 
-    // FULL ADMIN OVERVIEW + ANALYTICS
     if (req.method === "GET" && path === "/api/admin/overview") {
       const user = await getSessionUser(req);
       if (!user || user.role !== "admin") return json(res, 403, { error: "Admin access required." });
