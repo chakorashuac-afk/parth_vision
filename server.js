@@ -723,7 +723,7 @@ async function calendarPayload() {
     const events = (Array.isArray(rows) ? rows : []).map((e) => ({
       title: e.title || "", currency: e.country || "", date: e.date || null,
       impact: e.impact || "Low", forecast: e.forecast || "", previous: e.previous || "",
-      actual: e.actual || "",
+      actual: e.actual || e.actualValue || e.result || "",
     })).filter((e) => e.date);
     return { updatedAt: new Date().toISOString(), source: "Forex Factory weekly calendar feed", events };
   });
@@ -883,6 +883,10 @@ async function calculateTrade(b) {
     if (!rf || !rt) return null;
     return amountQuote / rf * rt;
   };
+  if ((spec.kind === "crypto" || spec.kind === "spot") && entry) {
+    spec.pip = entry >= 100 ? 1 : entry >= 10 ? 0.01 : entry >= 1 ? 0.001 : 0.0001;
+    spec.point = spec.pip / 10;
+  }
   const diff = entry !== null && exit !== null ? (exit - entry) * sign : null;
   const autoPnlQuote = diff === null ? null : diff * units;
   let autoPnl = conv(autoPnlQuote);
@@ -907,6 +911,30 @@ async function calculateTrade(b) {
   };
 }
 
+
+const STARTER_LESSONS = [
+  ["Crypto Basics — Coin, Wallet aur Risk Samjho","Crypto","Crypto kya hai, wallet kaise safe rakhein, aur bina risk plan ke trade kyun nahi karna chahiye. Hindi, zero hype.","https://www.youtube.com/@PARTHVISION-PC",1],
+  ["Spot, DCA aur Average Price","Crypto","Spot buy, DCA plan aur weighted average price ko simple example se samjho. Profit ki koi guarantee nahi.","https://www.youtube.com/@PARTHVISION-PC",2],
+  ["Forex aur Gold — Pip, Lot, Spread","Forex & Gold","Pip, lot size, spread aur Gold (XAUUSD) ki basic maths, taaki quantity galti se bada na ho jaye.","https://www.youtube.com/@PARTHVISION-PC",1],
+  ["News ke Time Trading Risk","Forex & Gold","CPI, NFP aur FOMC jaisi news par volatility kyun badhti hai aur plan ke bina entry kyun risky hai.","https://www.youtube.com/@PARTHVISION-PC",2],
+  ["Business Model ya MLM? Sach Kaise Pehchanein","Business Models","Return ke daave, joining fees aur income proof ko maths se check karna seekho. Koi fake screenshot nahi.","https://www.youtube.com/@PARTHVISION-PC",1],
+  ["Invoice, GST aur Cashflow Basics","Business Models","Chhote business ke liye invoice, GST aur cashflow tracking ki simple shuruaat.","https://www.instagram.com/parthvision.pv",2],
+  ["SIP, Step-Up aur Compounding","Financial Knowledge","SIP aur step-up SIP ka assumed-return maths, inflation ke saath. Return assumption hai, promise nahi.","https://www.youtube.com/@PARTHVISION-PC",1],
+  ["EMI Smart Plan — Extra EMI ka Fayda","Financial Knowledge","Saal me ek extra EMI se interest aur tenure par kya asar padta hai, table ke saath samjho.","https://www.youtube.com/@PARTHVISION-PC",2],
+];
+async function seedStarterLessons() {
+  if (!pool) return STARTER_LESSONS.map((l,i)=>({id:"starter-"+i,title:l[0],category:l[1],description:l[2],url:l[3],sort_order:l[4]}));
+  const c = await pool.query("SELECT COUNT(*)::int AS c FROM lessons");
+  if (c.rows[0].c === 0) {
+    for (const l of STARTER_LESSONS) {
+      await pool.query("INSERT INTO lessons (id,title,category,description,url,sort_order) VALUES ($1,$2,$3,$4,$5,$6)",
+        [crypto.randomUUID(),l[0],l[1],l[2],l[3],l[4]]);
+    }
+  }
+  const r = await pool.query("SELECT id,title,category,description,url,sort_order,created_at FROM lessons ORDER BY category,sort_order,created_at");
+  return r.rows;
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return sendJson(res, 204, {});
   const url = new URL(req.url, `http://localhost:${PORT}`);
@@ -917,7 +945,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.5.0",
+        ok: true, service: "parth-vision", version: "5.6.0",
         database: pool ? "connected" : "unavailable",
         features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","referral","help-assistant","schedule-planning"],
       });
@@ -947,9 +975,7 @@ const server = http.createServer(async (req, res) => {
       catch { return sendJson(res, 200, { available:false, value:null, label:"", note:"Fear & Greed data temporarily unavailable." }); }
     }
     if (req.method === "GET" && p === "/api/learn") {
-      if (!pool) return sendJson(res, 200, { lessons: [] });
-      const r = await pool.query("SELECT id,title,category,description,url,sort_order,created_at FROM lessons ORDER BY category,sort_order,created_at");
-      return sendJson(res, 200, { lessons: r.rows });
+      return sendJson(res, 200, { lessons: await seedStarterLessons() });
     }
 
     if (!pool && p.startsWith("/api/")) {
@@ -1171,11 +1197,16 @@ const server = http.createServer(async (req, res) => {
       if (!symbol) return sendJson(res, 400, { error: "Symbol or pair is required." });
       if (marketType === "futures" && user.role !== "admin") {
         const today = (await pool.query(
-          "SELECT COUNT(*)::int AS c FROM trades WHERE member_id=$1 AND market_type='futures' AND traded_at::date=timezone('UTC', NOW())::date",
-          [user.member_id])).rows[0].c;
+          "SELECT COUNT(*)::int AS c FROM trades WHERE member_id=$1 AND market_type='futures' AND traded_at::date=$2::date",
+          [user.member_id, new Date().toISOString().slice(0,10)])).rows[0].c;
         if (today >= 3) return sendJson(res, 429, { error: "Daily trade cap reached (3/3)." });
       }
       const calc = await calculateTrade({ ...b, symbol, marketType });
+      const lotKind = ["forex","gold","silver"].includes(calc.spec.kind);
+      if (lotKind && calc.quantity > 100 && !b.confirmLargeLot) {
+        return sendJson(res, 400, { code: "CONFIRM_LARGE_LOT",
+          error: `Quantity ${calc.quantity} is treated as ${calc.quantity} lots (= ${(calc.quantity*calc.spec.unitsPerLot).toLocaleString()} units), not units. Confirm if you really mean lots.` });
+      }
       const when = b.tradedAt ? new Date(b.tradedAt) : new Date();
       const ins = await pool.query(
         `INSERT INTO trades (id,member_id,symbol,side,mindset,entry_price,exit_price,sl_price,trailing_sl,tp_price,lot_size,pips,points,pnl,auto_pnl,pnl_manual,risk_amount,reward_amount,pct_move,result,risk_reward,notes,traded_at,market_type,currency,leverage,quantity,is_favourite)
@@ -1246,6 +1277,12 @@ const server = http.createServer(async (req, res) => {
       const dip = num(b.dipPct, 10), exit = num(b.exitGainPct, 5);
       const n = Math.min(5, Math.max(1, Math.round(num(b.tranches, 4))));
       if (!symbol || total <= 0 || entry <= 0) return sendJson(res, 400, { error: "Valid symbol, capital, and entry price required." });
+      const allocEach = Number((total / n).toFixed(2));
+      const dupe = await pool.query(
+        `SELECT * FROM dca_plans WHERE member_id=$1 AND symbol=$2 AND allocation_usd=$3
+         AND dip_pct=$4 AND exit_gain_pct=$5 AND created_at > NOW() - INTERVAL '10 minutes'
+         ORDER BY tranche_no ASC`, [user.member_id, symbol, allocEach, dip, exit]);
+      if (dupe.rowCount >= n) return sendJson(res, 200, { plans: dupe.rows.slice(0, n), deduped: true });
       await pool.query(
         "INSERT INTO watchlist (id,member_id,symbol) SELECT $1,$2,$3 WHERE NOT EXISTS (SELECT 1 FROM watchlist WHERE member_id=$2 AND symbol=$3)",
         [crypto.randomUUID(), user.member_id, symbol]);
@@ -1257,7 +1294,7 @@ const server = http.createServer(async (req, res) => {
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'PLANNED') RETURNING *`,
           [crypto.randomUUID(), user.member_id, symbol, i + 1, alloc, buy,
            Number((alloc / buy).toFixed(6)), dip, exit, Number((buy * (1 + exit / 100)).toFixed(4))]);
-        created.push(normTask(ins.rows[0]));
+        created.push(ins.rows[0]);
       }
       return sendJson(res, 201, { plans: created });
     }
@@ -1277,6 +1314,28 @@ const server = http.createServer(async (req, res) => {
     }
 
 
+    if (req.method === "DELETE" && p.startsWith("/api/dca-plans/")) {
+      const user = await requireUser(req, res); if (!user) return;
+      const del = await pool.query("DELETE FROM dca_plans WHERE id=$1 AND member_id=$2",[p.split("/").pop(),user.member_id]);
+      const r = await pool.query("SELECT * FROM dca_plans WHERE member_id=$1 ORDER BY created_at DESC, tranche_no ASC",[user.member_id]);
+      return sendJson(res, del.rowCount ? 200 : 404, del.rowCount ? { ok:true, plans:r.rows } : { error:"DCA plan not found." });
+    }
+    if (req.method === "POST" && p === "/api/bulk-delete") {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const scope = String(b.scope || "");
+      let del;
+      if (scope === "futures" || scope === "spot") {
+        del = await pool.query("DELETE FROM trades WHERE member_id=$1 AND market_type=$2",[user.member_id,scope]);
+      } else if (scope === "dca-plans") {
+        del = await pool.query("DELETE FROM dca_plans WHERE member_id=$1",[user.member_id]);
+      } else if (["job","business","sip","emi","money"].includes(scope)) {
+        del = await pool.query("DELETE FROM platform_entries WHERE member_id=$1 AND persona=$2",[user.member_id,scope]);
+      } else if (scope === "reminders") {
+        del = await pool.query("DELETE FROM reminders WHERE member_id=$1",[user.member_id]);
+      } else return sendJson(res, 400, { error: "Unknown section." });
+      return sendJson(res, 200, { ok:true, deleted: del.rowCount || 0 });
+    }
     if (req.method === "GET" && p === "/api/alerts") {
       const user = await requireUser(req, res); if (!user) return;
       return sendJson(res, 200, { alerts: await checkAlerts(user) });
@@ -1334,8 +1393,21 @@ const server = http.createServer(async (req, res) => {
       const user = await requireUser(req, res); if (!user) return;
       const b = await readBody(req);
       const status = b.status === "done" ? "done" : "active";
-      const upd = await pool.query("UPDATE reminders SET status=$1 WHERE id=$2 AND member_id=$3 RETURNING *",[status,p.split("/").pop(),user.member_id]);
-      if (!upd.rowCount) return sendJson(res, 404, { error: "Reminder not found." });
+      const cur = await pool.query("SELECT * FROM reminders WHERE id=$1 AND member_id=$2",[p.split("/").pop(),user.member_id]);
+      if (!cur.rowCount) return sendJson(res, 404, { error: "Reminder not found." });
+      const row = cur.rows[0];
+      if (status === "done" && (row.repeat_rule === "monthly" || row.repeat_rule === "yearly")) {
+        const dueStr = row.due_date instanceof Date ? row.due_date.toISOString().slice(0,10) : String(row.due_date).slice(0,10);
+        const due = new Date(dueStr + "T12:00:00Z");
+        const day = due.getUTCDate();
+        if (row.repeat_rule === "monthly") due.setUTCMonth(due.getUTCMonth() + 1);
+        else due.setUTCFullYear(due.getUTCFullYear() + 1);
+        if (due.getUTCDate() !== day) due.setUTCDate(0); /* clamp month-end */
+        const next = due.toISOString().slice(0,10);
+        const upd = await pool.query("UPDATE reminders SET status='active',due_date=$1 WHERE id=$2 AND member_id=$3 RETURNING *",[next,row.id,user.member_id]);
+        return sendJson(res, 200, { reminder: upd.rows[0], advancedTo: next });
+      }
+      const upd = await pool.query("UPDATE reminders SET status=$1 WHERE id=$2 AND member_id=$3 RETURNING *",[status,row.id,user.member_id]);
       return sendJson(res, 200, { reminder: upd.rows[0] });
     }
     if (req.method === "DELETE" && p.startsWith("/api/reminders/")) {

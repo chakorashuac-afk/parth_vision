@@ -7,6 +7,8 @@
 <meta name="description" content="Parth Vision is a trading education, technology and financial intelligence ecosystem. Track trading, salary, business, SIP and EMI in one smart dashboard. Education and risk awareness only.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://s3.tradingview.com">
+<link rel="dns-prefetch" href="https://www.tradingview.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -259,6 +261,28 @@ details.optional summary{cursor:pointer;color:var(--muted);font-weight:700}
 .appMain{overflow-x:hidden;min-width:0}.card{min-width:0}.grid>*{min-width:0}
 
 /* Help Assistant */
+
+/* v5.6 mobile + formatting fixes */
+body{overflow-x:hidden}
+.tableWrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.stat .v{font-size:clamp(19px,2.4vw,26px);overflow-wrap:anywhere;word-break:normal}
+input[type="date"],input[type="datetime-local"]{min-width:0;max-width:100%}
+.tickerTrack{padding-right:150px}
+.pvHelpBtn{z-index:300!important}.pvHelpPanel{z-index:301!important}
+.chartLoading{display:grid;place-items:center;height:100%;color:var(--muted);text-align:center;padding:24px}
+.chartLoading .spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(103,199,255,.25);border-top-color:var(--gold);animation:pvSpin .8s linear infinite;margin:0 auto 14px}
+@keyframes pvSpin{to{transform:rotate(360deg)}}
+.bulkBar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+@media(max-width:880px){
+  header{background:#04070f}
+  .sidebar{z-index:60;background:#04070f}
+  .appMain{padding-bottom:110px}
+  .card{padding:18px}
+  table{min-width:560px}
+  .tickerUpdated{font-size:10px;right:6px;padding:2px 7px}
+  .tickerTrack{padding-right:118px}
+  .sideNav button.active{scroll-margin-inline:16px}
+}
 .pvHelpBtn{position:fixed;right:18px;bottom:18px;z-index:150;display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#e8b64c,#f6cf7d);color:#14100a;border:none;border-radius:999px;padding:12px 18px;font-family:Sora,sans-serif;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(232,182,76,.5)}
 .pvHelpBtn:hover{filter:brightness(1.06)}
 .pvHelpPanel{position:fixed;right:18px;bottom:78px;z-index:151;width:min(400px,calc(100vw - 24px));height:min(600px,calc(100dvh - 110px));display:none;flex-direction:column;background:#081126;border:1px solid rgba(103,199,255,.35);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.65);overflow:hidden}
@@ -551,8 +575,7 @@ function setSectionCurrency(section, code) {
   if (!CUR[code]) return;
   sectionCurrencies[section] = code;
   localStorage.setItem("pv_section_currency", JSON.stringify(sectionCurrencies));
-  displayCurrency = code;
-  localStorage.setItem("pv_currency", code);
+  displayCurrency = code; /* current section only; other sections keep their own */
 }
 function sectionCurrencyBar(section, label) {
   return `<div class="sectionBar"><span style="color:var(--muted);font-weight:700">${esc(label || "Section currency")} — set once, remembered</span><span class="spacer"></span>
@@ -563,7 +586,6 @@ function bindSectionCurrency() {
     sel.addEventListener("change", () => {
       setSectionCurrency(sel.dataset.sectionCurrency, sel.value);
       renderApp();
-      apiFetch("/api/account/settings", { method:"POST", body: JSON.stringify({ baseCurrency: displayCurrency }) }).catch(() => {});
     });
   });
 }
@@ -579,7 +601,19 @@ function fmtMoney(amount, currency) {
   const locale = cur === "INR" ? "en-IN" : "en-US";
   const abs = Math.abs(amount);
   const digits = abs !== 0 && abs < 1 ? 4 : abs < 100 ? 2 : 0;
-  return CUR[cur].symbol + Number(amount).toLocaleString(locale,{minimumFractionDigits:digits,maximumFractionDigits:digits});
+  const body = CUR[cur].symbol + Math.abs(Number(amount)).toLocaleString(locale,{minimumFractionDigits:digits,maximumFractionDigits:digits});
+  return Number(amount) < 0 ? "-" + body : body;
+}
+function plural(n, one, many) { return n + " " + (n === 1 ? one : (many || one + "s")); }
+function confirmDelete(what) { return window.confirm("Delete " + what + "? This cannot be undone."); }
+async function bulkDelete(scope, label) {
+  const typed = window.prompt("This will delete ALL " + label + " in your account. Type DELETE to confirm:");
+  if (typed !== "DELETE") return false;
+  const { res, data } = await apiFetch("/api/bulk-delete", { method:"POST", body: JSON.stringify({ scope }) });
+  if (!res.ok) { window.alert(data.error || "Could not delete. Please try again."); return false; }
+  await loadUserData(); await loadFreeData(); renderApp();
+  pvShowToast("Deleted", plural(data.deleted || 0, "entry", "entries") + " deleted from " + label + ".", "success");
+  return true;
 }
 function convert(amount, from, to) {
   if (from === to) return amount;
@@ -674,7 +708,8 @@ function tickIcon(sym) {
 }
 function fmtPrice(p) {
   if (p === null || p === undefined) return "—";
-  const digits = p >= 1000 ? 2 : p >= 10 ? 2 : p >= 1 ? 4 : 5;
+  const ap = Math.abs(p);
+  const digits = ap >= 100 ? 2 : ap >= 10 ? 3 : ap >= 1 ? 4 : ap >= 0.1 ? 5 : 6;
   return Number(p).toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
 }
 let tickerUpdatedAt = null;
@@ -738,6 +773,8 @@ async function loadTicker() {
     const data = await res.json().catch(() => ({}));
     if (Array.isArray(data.items) && data.items.length) {
       marketItems = data.items;
+      const usdinr = marketItems.find((i) => i.symbol === "USD/INR");
+      if (usdinr && usdinr.price > 0) FX.rates.INR = usdinr.price; /* dashboard FX = ticker USD/INR */
       tickerUpdatedAt = data.updatedAt ? new Date(data.updatedAt) : new Date(); marketsUpdatedAt = tickerUpdatedAt;
     }
   } catch { /* keep last prices */ }
@@ -807,15 +844,29 @@ async function loadTicker() {
     if (bar && !bar.contains(e.relatedTarget) && !drag) scheduleResume(bar);
   });
 })();
-function pairForCurrency(code) {
-  const map = {USD:"EUR/USD",EUR:"EUR/USD",GBP:"GBP/USD",JPY:"USD/JPY",CHF:"USD/CHF",
+function pairForCurrency(code, title) {
+  const t = String(title || "").toLowerCase();
+  if (code === "USD" || /fomc|federal reserve|fed |powell/.test(t)) return "XAU/USD";
+  const map = {EUR:"EUR/USD",GBP:"GBP/USD",JPY:"USD/JPY",CHF:"USD/CHF",
     AUD:"AUD/USD",CAD:"USD/CAD",NZD:"NZD/USD",INR:"USD/INR",CNY:"USD/INR"};
-  return map[code] || "EUR/USD";
+  return map[code] || "DXY";
+}
+function countdownText(dateStr) {
+  const diff = new Date(dateStr).getTime() - Date.now();
+  if (diff <= 0) return "News time — check the release";
+  if (diff > 5*60000) {
+    const mins = Math.floor(diff/60000);
+    return mins >= 60 ? Math.floor(mins/60) + "h " + (mins%60) + "m to news" : mins + "m to news";
+  }
+  const sec = Math.floor(diff/1000);
+  return String(Math.floor(sec/60)).padStart(2,"0") + ":" + String(sec%60).padStart(2,"0");
 }
 function nextHighImpact() {
   const now = Date.now();
-  return calendarEvents.filter((e) => (e.impact === "High" || e.impact === "Medium") && new Date(e.date).getTime() > now - 30*60000)
-    .sort((a,b) => new Date(a.date) - new Date(b.date))[0] || null;
+  const sorted = calendarEvents.filter((e) => e.impact === "High" || e.impact === "Medium")
+    .sort((a,b) => new Date(a.date) - new Date(b.date));
+  return sorted.find((e) => new Date(e.date).getTime() > now) ||
+    sorted.filter((e) => new Date(e.date).getTime() > now - 30*60000).pop() || null;
 }
 let calImpact = "All", calCurrency = "All";
 let marketsUpdatedAt = null, calendarUpdatedAt = null, strengthUpdatedAt = null;
@@ -825,13 +876,13 @@ function calendarHtml() {
   const next = nextHighImpact();
   let nextCard = `<div class="card"><h3>Next high / medium-impact news</h3><p>No high or medium-impact event in the current calendar feed. The calendar updates automatically.</p></div>`;
   if (next) {
-    const pair = pairForCurrency(next.currency);
+    const pair = pairForCurrency(next.currency, next.title);
     const item = marketItems.find((i) => i.symbol === pair);
     nextCard = `<div class="card proCard"><span class="badge ${next.impact === "High" ? "red" : ""}">${esc(next.impact)} impact · ${esc(next.currency)}</span>
       <h3 style="margin-top:12px">${esc(next.title)}</h3>
       <p>${new Date(next.date).toLocaleString([], {weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
       · Affected pair ${esc(pair)} live price <b class="tickPrice" data-price-for="${esc(pair)}">${item ? fmtPrice(item.price) : "—"}</b></p>
-      <div class="countdown" data-countdown="${esc(next.date)}">--:--</div>
+      <div class="countdown" data-countdown="${esc(next.date)}">${esc(countdownText(next.date))}</div>
       <p style="font-size:13.5px">Countdown activates 5 minutes before the release. Avoid fresh entries into high-impact news unless it is your plan.</p></div>`;
   }
   const currencies = ["All", ...new Set(calendarEvents.map((e) => e.currency).filter(Boolean))];
@@ -1213,7 +1264,7 @@ function openChart(sym) {
       <button class="btn small tvBtn" id="chartFull" title="Full screen">&#x26F6; Full Screen</button>
       <button class="btn small tvBtn" id="chartClose">Close</button></div>
 
-    <div id="tvChart" class="tvChart"><p style="padding:18px">Loading chart from TradingView...</p></div>
+    <div id="tvChart" class="tvChart"><div class="chartLoading"><div><div class="spin"></div>Loading chart from TradingView...<br><small>Drawing tools load inside the chart.</small></div></div></div>
     <p class="tvNote">Drawing tools are inside the
     TradingView widget (left toolbar). Saving drawings and layouts needs a TradingView account.
     If the chart does not load, <a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tv)}"
@@ -1257,8 +1308,17 @@ function openChart(sym) {
     script.src = "https://s3.tradingview.com/tv.js";
     script.onload = draw; script.onerror = draw;
     document.head.appendChild(script);
-    setTimeout(() => { if (!window.TradingView) draw(); }, 6000);
+    setTimeout(() => { if (!window.TradingView) draw(); }, 8000);
   }
+  setTimeout(() => {
+    const box = $("tvChart");
+    if (box && modal.classList.contains("open") && !box.querySelector("iframe")) {
+      const note = document.createElement("p");
+      note.style.cssText = "position:absolute;left:14px;bottom:12px;z-index:3;background:rgba(4,7,15,.9);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px";
+      note.innerHTML = `Chart is taking long. <a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tv)}" target="_blank" rel="noopener" style="color:var(--gold2);font-weight:800">Open ${esc(sym)} on TradingView</a>`;
+      box.appendChild(note);
+    }
+  }, 9000);
 }
 document.addEventListener("click", (e) => {
   const tick = e.target.closest("[data-tick],[data-chart]");
@@ -1282,7 +1342,7 @@ function calculatorsHtml(prefix) {
       <div><label>Entry price</label><input id="${prefix}-psEntry" type="number" value="2400"></div>
       <div><label>Stop loss price</label><input id="${prefix}-psStop" type="number" value="2388"></div>
     </div>
-    <div class="result"><div class="k" style="color:var(--muted)">Amount at risk</div>
+    <div class="result"><div class="k" style="color:var(--muted)">Position size (units)</div>
       <div class="v" id="${prefix}-psOut">—</div><p id="${prefix}-psDetail" style="color:var(--muted)"></p></div>
   </div>
   <div class="card calcPane hidden" id="${prefix}-sip">
@@ -1326,9 +1386,9 @@ function bindCalculators(prefix) {
     const riskAmt = val("psBalance") * val("psRisk") / 100;
     const dist = Math.abs(val("psEntry") - val("psStop"));
     const units = dist > 0 ? riskAmt / dist : 0;
-    $(prefix+"-psOut").textContent = money(riskAmt);
+    $(prefix+"-psOut").textContent = dist > 0 ? units.toLocaleString("en-IN",{maximumFractionDigits:2}) + " units" : "—";
     $(prefix+"-psDetail").textContent = dist > 0
-      ? "Stop distance " + dist.toFixed(2) + " → position size about " + units.toFixed(2) + " units, so a stop-out loses only your planned risk."
+      ? "Amount at risk " + money(riskAmt) + ". Stop distance " + dist.toFixed(2) + " → position size about " + units.toFixed(2) + " units, so a stop-out loses only your planned risk."
       : "Entry and stop loss cannot be the same price.";
   }
   function calcSip() {
@@ -1522,9 +1582,9 @@ async function enterApp() {
   window.scrollTo({ top:0 });
 }
 function renderApp() {
-  if (["journal","job","business","sip","emi","money"].includes(activePage)) {
-    displayCurrency = getSectionCurrency(activePage === "money" ? "goals" : activePage);
-  }
+  const sectionKey = {dashboard:"dashboard",journal:"journal",job:"job",business:"business",sip:"sip",emi:"emi",goals:"goals",calculators:"calculators"}[activePage];
+  if (sectionKey) displayCurrency = getSectionCurrency(sectionKey);
+  if (typeof pvInitHelp === "function") pvInitHelp();
   const admin = currentUser.role === "admin";
   const pages = [...APP_PAGES];
   if (admin) pages.push(["admin","Admin Panel"]);
@@ -1533,6 +1593,7 @@ function renderApp() {
       <a class="brand" href="#" id="appBrand"><span class="logoMark"></span>PARTH&nbsp;VISION</a>
       <nav class="sideNav">
         ${pages.map(([k,t])=>`<button data-page="${k}" class="${k===activePage?"active":""}">${t}${k==="admin"?' <span class="badge">Admin Only</span>':""}</button>`).join("")}
+        <button id="homeBtn">⌂ Public Home</button>
         <button id="logoutBtn">Log Out</button>
       </nav>
     </aside>
@@ -1553,6 +1614,9 @@ function renderApp() {
   document.querySelectorAll(".sideNav [data-page]").forEach((b) =>
     b.addEventListener("click", () => { activePage = b.dataset.page; renderApp(); }));
   $("logoutBtn").addEventListener("click", logout);
+  $("homeBtn").addEventListener("click", () => { $("appView").classList.add("hidden"); $("publicView").classList.remove("hidden"); renderAuthButtons(); renderMarketsMount(); window.scrollTo({top:0}); });
+  const actBtn = document.querySelector(".sideNav button.active");
+  if (actBtn) actBtn.scrollIntoView({ block:"nearest", inline:"center" });
   $("appBrand").addEventListener("click", (e) => { e.preventDefault(); activePage = "dashboard"; renderApp(); });
   const titles = Object.fromEntries([...APP_PAGES, ["admin","Admin Panel"]]);
   $("appPageTitle").textContent = titles[activePage] || "Dashboard";
@@ -1569,7 +1633,7 @@ function totalOf(list) { return sumConverted(list, "amount", "currency").total; 
 function healthScore() {
   const income = totalOf(personaEntries("job","income"));
   const expenses = totalOf(personaEntries("job","expense")) + totalOf(personaEntries("job","bill"));
-  const sip = totalOf(personaEntries("sip"));
+  const sip = totalOf(personaEntries("sip","sip")) + totalOf(personaEntries("sip","investment"));
   const emi = totalOf(personaEntries("emi","payment"));
   if (!income && !expenses && !sip && !emi) return null;
   let score = 50; const reasons = [];
@@ -1590,14 +1654,14 @@ function dashboardHtml() {
   const pnl = sumConverted(fut, "pnl", "currency").total;
   const health = healthScore();
   const cards = [
-    ["Trading (Futures)", fut.length ? fmtMoney(pnl, displayCurrency) : "—", fut.length + " journal trades · capital kept separate"],
-    ["Spot & DCA", spot.length ? fmtMoney(totalOf(spot.map((t)=>({amount:num(t.entry_price)*num(t.quantity||t.lot_size),currency:t.currency}))), displayCurrency) : "—", spot.length + " spot buys recorded"],
+    ["Trading (Futures)", fut.length ? fmtMoney(pnl, displayCurrency) : "—", plural(fut.length,"journal trade") + " · capital kept separate"],
+    ["Spot & DCA", spot.length ? fmtMoney(totalOf(spot.map((t)=>({amount:num(t.entry_price)*num(t.quantity||t.lot_size),currency:instrumentSpec(t.symbol,"spot").quote}))), displayCurrency) : "—", plural(spot.length,"spot buy","spot buys") + " recorded"],
     ["Job & Salary", personaEntries("job").length ? fmtMoney(totalOf(personaEntries("job","income"))-totalOf(personaEntries("job","expense")), displayCurrency) : "—", "Income minus expenses"],
     ["Business", personaEntries("business").length ? fmtMoney(totalOf(personaEntries("business","sale"))-totalOf(personaEntries("business","expense")), displayCurrency) : "—", "Sales minus expenses"],
-    ["SIP & Investment", personaEntries("sip").length ? fmtMoney(totalOf(personaEntries("sip")), displayCurrency) : "—", personaEntries("sip").length + " SIP / investment entries"],
+    ["SIP & Investment", personaEntries("sip").length ? fmtMoney(totalOf(personaEntries("sip","sip"))+totalOf(personaEntries("sip","investment")), displayCurrency) : "—", plural(personaEntries("sip","sip").length+personaEntries("sip","investment").length,"SIP / investment entry","SIP / investment entries")],
     ["EMI & Loans", personaEntries("emi").length ? fmtMoney(totalOf(personaEntries("emi","loan")), displayCurrency) : "—", "Total loan balance recorded"],
   ];
-  return `<div class="card" style="margin-bottom:18px">
+  return `${sectionCurrencyBar("dashboard", "Dashboard currency")}<div class="card" style="margin-bottom:18px">
       <div class="dashHead"><h3>Money Command Center</h3><span class="badge">${isPro()?"Pro Member":"Free Starter"}</span></div>
       ${health ? `<div class="grid g2"><div>${statCard("Money Health Score", health.score + " / 100", health.reasons.join(" · "))}
         <div class="meter"><i style="width:${health.score}%"></i></div></div>
@@ -1652,7 +1716,7 @@ function personaPageHtml(persona) {
       statCard("Net Profit", list.length?fmtMoney(sale-exp,displayCurrency):"—", sale?Math.round((sale-exp)/sale*100)+"% net margin":"Add sales to see margin")].join("");
   } else if (persona === "sip") {
     stats = [statCard("Monthly SIP", personaEntries("sip","sip").length?fmtMoney(totalOf(personaEntries("sip","sip")),displayCurrency):"—","Sum of SIP entries"),
-      statCard("Total Invested", list.length?fmtMoney(totalOf(list),displayCurrency):"—","All SIP and investments"),
+      statCard("Total Invested", list.length?fmtMoney(totalOf(personaEntries("sip","sip"))+totalOf(personaEntries("sip","investment")),displayCurrency):"—","SIP + investments only (goal excluded)"),
       statCard("Plans", String(personaEntries("sip","sip").length),"Active SIP entries")].join("");
   } else if (persona === "emi") {
     stats = [statCard("Loan Balance", personaEntries("emi","loan").length?fmtMoney(totalOf(personaEntries("emi","loan")),displayCurrency):"—","Total recorded balance"),
@@ -1660,10 +1724,10 @@ function personaPageHtml(persona) {
       statCard("Loans", String(personaEntries("emi","loan").length),"Loans tracked")].join("");
   } else {
     stats = [statCard("Goals", String(personaEntries("money","goal").length),"Goals set"),
-      statCard("Reminders", String(personaEntries("money","reminder").length),"Reminders set"),
-      statCard("Goal Amount", list.length?fmtMoney(totalOf(list),displayCurrency):"—","Total goal value")].join("");
+      statCard("Reminders", String((typeof reminders !== "undefined" ? reminders.length : 0) + personaEntries("money","reminder").length),"Reminders set"),
+      statCard("Goal Amount", personaEntries("money","goal").length?fmtMoney(totalOf(personaEntries("money","goal")),displayCurrency):"—","Total goal value")].join("");
   }
-  return `${sectionCurrencyBar(persona, PERSONA_FORMS[persona].title + " currency")}<div class="grid g3" style="margin-bottom:18px">${stats}</div>
+  return `${sectionCurrencyBar(persona === "money" ? "goals" : persona, PERSONA_FORMS[persona].title + " currency")}<div class="bulkBar"><button class="btn small danger" data-bulk="${persona}">Clear all ${esc(PERSONA_FORMS[persona].title)} entries</button></div><div class="grid g3" style="margin-bottom:18px">${stats}</div>
     <div class="card"><h3>${esc(PERSONA_FORMS[persona].title)} entries</h3>
     ${entryTable(list)}${entryFormHtml(persona)}</div>
     ${persona === "emi" ? smartEmiHtml() : persona === "sip" ? smartSipHtml() : ""}`;
@@ -1679,7 +1743,7 @@ function bindEntryForms() {
       const { res, data } = await apiFetch("/api/entries", { method:"POST", body: JSON.stringify({
         persona: form.dataset.entryForm, kind: fd.get("kind"), title: fd.get("title"),
         amount: fd.get("amount") === "" ? null : Number(fd.get("amount")),
-        currency: getSectionCurrency(form.dataset.entryForm), dueDate: fd.get("dueDate") || null,
+        currency: getSectionCurrency(form.dataset.entryForm === "money" ? "goals" : form.dataset.entryForm), dueDate: fd.get("dueDate") || null,
         data: { note: fd.get("note") || "" } }) });
       if (res.ok) { await loadUserData(); renderApp(); }
       else msg.textContent = data.error || "Could not save. Please try again.";
@@ -1687,9 +1751,12 @@ function bindEntryForms() {
   });
   document.querySelectorAll("[data-del-entry]").forEach((b) =>
     b.addEventListener("click", async () => {
+      if (!confirmDelete("this entry")) return;
       await apiFetch("/api/entries/" + b.dataset.delEntry, { method:"DELETE" });
       await loadUserData(); renderApp();
     }));
+  document.querySelectorAll("[data-bulk]").forEach((b) =>
+    b.addEventListener("click", () => bulkDelete(b.dataset.bulk, b.textContent.replace("Clear all ","").replace(" entries",""))));
 }
 
 
@@ -1739,6 +1806,10 @@ function calculateTradeClient(v) {
   const units = spec.unitsPerLot * quantity;
   const selected = CUR[v.currency] ? v.currency : "USD";
   const conv = (amountQuote) => amountQuote === null ? null : convert(amountQuote, spec.quote, selected);
+  if ((spec.kind === "crypto" || spec.kind === "spot") && entry) {
+    spec.pip = entry >= 100 ? 1 : entry >= 10 ? 0.01 : entry >= 1 ? 0.001 : 0.0001;
+    spec.point = spec.pip / 10;
+  }
   const diff = entry !== null && exit !== null ? (exit - entry) * sign : null;
   const autoPnlQuote = diff === null ? null : diff * units;
   let autoPnl = conv(autoPnlQuote), currency = selected;
@@ -1806,7 +1877,7 @@ function tradeFormHtml(marketType) {
       <div><label>Take profit (TP)</label><input name="tpPrice" type="number" step="any"></div>
       <div><label>Trailing SL</label><input name="trailingSl" type="number" step="any" placeholder="Optional"></div>
       <div><label>${spot ? "Sell / current price" : "Exit price"}</label><input name="exitPrice" type="number" step="any" placeholder="Exit price"></div>
-      <div><label>${spot ? "Quantity" : "Quantity / lot"}</label><input name="quantity" type="number" step="any" placeholder="${spot ? "0.01" : "0.10"}" required></div>
+      <div><label data-qty-label>${spot ? "Quantity (units / coins)" : "Lot size"}</label><input name="quantity" type="number" step="any" placeholder="${spot ? "0.01" : "0.10"}" required><div class="hint" data-qty-hint style="font-size:12px;color:var(--muted);margin-top:5px"></div></div>
       <div><label>P&L (auto)</label><input name="pnlAuto" class="pnlField" type="text" readonly placeholder="Auto P&L">
         <div class="pipsLine" data-pips-line>Enter entry, exit and lot</div></div>
       <div><label>Exit reason</label><select name="exitReason">
@@ -1864,8 +1935,8 @@ function journalHtml() {
     const trailingExits = fut.filter((t)=>t.result==="Trailing SL").length;
     const avgPips = fut.length ? fut.reduce((a,t)=>a+num(t.pips),0)/fut.length : 0;
     body = `<div class="grid g4" style="margin-bottom:14px">
-      ${statCard("Net P&L", fut.length?fmtMoney(net,displayCurrency):"—", fut.length+" futures trades")}
-      ${statCard("Win Rate", fut.length?Math.round(wins.length/fut.length*100)+"%":"—", wins.length+" wins · "+losses.length+" losses")}
+      ${statCard("Net P&L", fut.length?fmtMoney(net,displayCurrency):"—", plural(fut.length,"futures trade"))}
+      ${statCard("Win Rate", fut.length?Math.round(wins.length/fut.length*100)+"%":"—", plural(wins.length,"win")+" · "+plural(losses.length,"loss","losses"))}
       ${statCard("Profit Factor", grossLoss? (grossWin/grossLoss).toFixed(2) : "—", "Gross win ÷ gross loss")}
       ${statCard("Long / Short", fut.length? fut.filter((t)=>t.side==="BUY").length+" / "+fut.filter((t)=>t.side==="SELL").length : "—", "Your direction split")}
     </div>
@@ -1875,7 +1946,7 @@ function journalHtml() {
       ${statCard("Trailing SL", fut.length?String(trailingExits):"—", "Trailing exits")}
       ${statCard("Average Pips", fut.length?avgPips.toFixed(1):"—", "Per futures trade")}
     </div>
-    <div class="card"><div class="dashHead"><h3>Futures trades</h3><button class="btn gold" data-add-trade="futures">＋ Add Trade</button></div>
+    <div class="card"><div class="dashHead"><h3>Futures trades</h3><span class="rowBtns" style="margin:0"><button class="btn small danger" data-bulk-trades="futures">Clear all futures trades</button><button class="btn gold" data-add-trade="futures">＋ Add Trade</button></span></div>
       ${fut.length ? `<div class="tableWrap"><table><thead><tr><th>Pair</th><th>Side</th><th>Entry</th><th>Exit</th><th>SL</th><th>TP</th><th>Trailing</th><th>Pips / Points</th><th>P&L</th><th>Result</th><th>Date</th><th></th></tr></thead>
       <tbody>${fut.map((t)=>`<tr><td><b>${esc(t.symbol)}</b><div style="color:var(--muted);font-size:12px">Qty ${t.quantity??t.lot_size??"—"}</div></td>
         <td><span class="badge ${t.side==="BUY"?"green":"red"}">${t.side==="BUY"?"Long":"Short"}</span></td>
@@ -1895,8 +1966,9 @@ function journalHtml() {
       const current = num(t.exit_price || t.entry_price) * qty;
       byCoin[t.symbol] = byCoin[t.symbol] || { qty:0, invested:0, current:0, favourite:false, buys:0 };
       byCoin[t.symbol].qty += t.side === "SELL" ? -qty : qty;
-      const convI = convert(invested, t.currency || "USD", displayCurrency);
-      const convC = convert(current, t.currency || "USD", displayCurrency);
+      const quoteCur = instrumentSpec(t.symbol, "spot").quote;
+      const convI = convert(invested, quoteCur, displayCurrency);
+      const convC = convert(current, quoteCur, displayCurrency);
       byCoin[t.symbol].invested += convI === null ? 0 : convI;
       byCoin[t.symbol].current += convC === null ? 0 : convC;
       byCoin[t.symbol].favourite = byCoin[t.symbol].favourite || Boolean(t.is_favourite);
@@ -1907,7 +1979,7 @@ function journalHtml() {
     const totalCurrent = holdings.reduce((a,[,h])=>a+h.current,0);
     const spotPnl = sumConverted(spot,"pnl","currency").total;
     body = `<div class="grid g4" style="margin-bottom:18px">
-      ${statCard("Total Invested", spot.length?fmtMoney(totalInvested,displayCurrency):"—", spot.length+" spot trades")}
+      ${statCard("Total Invested", spot.length?fmtMoney(totalInvested,displayCurrency):"—", plural(spot.length,"spot trade"))}
       ${statCard("Current Value", spot.length?fmtMoney(totalCurrent,displayCurrency):"—", "At sell/current price entered")}
       ${statCard("Spot P&L", spot.length?fmtMoney(spotPnl,displayCurrency):"—", totalInvested?((spotPnl/totalInvested)*100).toFixed(2)+"% on invested":"Auto from entry to exit")}
       ${statCard("Coins / DCA Plans", String(holdings.length)+" / "+String(dcaPlans.length), dcaPlans.filter((p)=>p.status==="WATCHING").length+" DCA filled / watching")}
@@ -1921,7 +1993,7 @@ function journalHtml() {
         <td>${h.favourite?"★ Favourite":"—"}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="empty">No spot holdings yet — tap ＋ Add Spot Buy in Spot trades.</div>`}
     </div>
-    <div class="card"><div class="dashHead"><h3>Spot trades</h3><button class="btn gold" data-add-trade="spot">＋ Add Spot Buy</button></div>
+    <div class="card"><div class="dashHead"><h3>Spot trades</h3><span class="rowBtns" style="margin:0"><button class="btn small danger" data-bulk-trades="spot">Clear all spot trades</button><button class="btn gold" data-add-trade="spot">＋ Add Spot Buy</button></span></div>
       ${spot.length ? `<div class="tableWrap"><table><thead><tr><th>Coin</th><th>Side</th><th>Buy</th><th>Sell / Current</th><th>SL</th><th>TP</th><th>Trailing</th><th>Qty</th><th>P&L</th><th>Result</th><th>Date</th><th></th><th></th></tr></thead>
       <tbody>${spot.map((t)=>`<tr><td><b>${esc(t.symbol)}</b></td>
         <td><span class="badge ${t.side==="BUY"?"green":"red"}">${t.side==="BUY"?"Buy":"Sell"}</span></td>
@@ -1945,9 +2017,11 @@ function journalHtml() {
         </div>
         <div class="rowBtns"><button class="btn" type="submit">Create DCA Plan</button></div>
         <p class="msg" data-form-msg></p>
-        ${dcaPlans.length ? `<div class="tableWrap" style="margin-top:14px"><table><thead><tr><th>Symbol</th><th>Tranche</th><th>Planned Buy</th><th>Allocation</th><th>Status</th></tr></thead>
+        ${dcaPlans.length ? `<div class="tableWrap" style="margin-top:14px"><table><thead><tr><th>Symbol</th><th>Tranche</th><th>Planned Buy</th><th>Allocation</th><th>Status</th><th></th></tr></thead>
         <tbody>${dcaPlans.map((p)=>`<tr><td><b>${esc(p.symbol)}</b></td><td>${p.tranche_no}</td><td>${p.planned_buy_price}</td>
-          <td>$${p.allocation_usd}</td><td>${esc(p.status)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+          <td>$${p.allocation_usd}</td><td>${esc(p.status)}</td>
+          <td><button class="btn small danger" type="button" data-del-dca="${p.id}">Delete</button></td></tr>`).join("")}</tbody></table></div>
+        <div class="rowBtns"><button class="btn small danger" type="button" data-bulk-trades="dca-plans">Clear all DCA plans</button></div>` : ""}
       </form>
     </div>`;
   }
@@ -2004,6 +2078,12 @@ function bindJournal() {
     const pipsLine = form.querySelector("[data-pips-line]");
     const update = () => {
       const calc = calculateTradeClient(formValues(form, marketType));
+      const ql = form.querySelector("[data-qty-label]"), qh = form.querySelector("[data-qty-hint]");
+      const lotKind = ["forex","gold","silver"].includes(calc.spec.kind);
+      if (ql) ql.textContent = lotKind ? "Lot size (1 lot = " + calc.spec.unitsPerLot.toLocaleString() + " units)" : "Quantity (units / coins)";
+      if (qh) qh.textContent = lotKind
+        ? "Forex/Gold/Silver me quantity LOT hoti hai, units nahi. Example: 0.10 lot = " + (0.1*calc.spec.unitsPerLot).toLocaleString() + " units."
+        : "Crypto/index me quantity units/coins hoti hai.";
       box.innerHTML = autoCalcHtml(calc);
       if (calc.autoPnl === null || calc.entry === null || calc.exit === null) {
         pnlInput.value = "";
@@ -2030,6 +2110,14 @@ function bindJournal() {
       msg.textContent = "Saving..."; if (btn) btn.disabled = true;
       const payload = formValues(form, marketType);
       const calc = calculateTradeClient(payload);
+      const lotKind2 = ["forex","gold","silver"].includes(calc.spec.kind);
+      if (lotKind2 && calc.quantity > 100) {
+        const ok = window.confirm("Quantity " + calc.quantity + " is treated as " + calc.quantity + " LOTS (= " +
+          (calc.quantity*calc.spec.unitsPerLot).toLocaleString() + " units), not units. P&L will be " +
+          fmtMoney(calc.pnl, calc.currency) + ". Save anyway?");
+        if (!ok) { msg.textContent = "Not saved. For units, divide by " + calc.spec.unitsPerLot.toLocaleString() + " to get lot size."; if (btn) btn.disabled = false; return; }
+        payload.confirmLargeLot = true;
+      }
       const { res, data } = await apiFetch("/api/trades", { method:"POST", body: JSON.stringify(payload) });
       if (!res.ok) {
         msg.textContent = data.error || "Could not save. Please check the values and try again.";
@@ -2074,8 +2162,17 @@ function bindJournal() {
     if (res.ok) { await loadUserData(); renderApp(); }
     else msg.textContent = data.error || "Could not create plan. Please check the values and try again.";
   });
+  document.querySelectorAll("[data-bulk-trades]").forEach((b) =>
+    b.addEventListener("click", () => bulkDelete(b.dataset.bulkTrades, b.textContent.replace("Clear all ",""))));
+  document.querySelectorAll("[data-del-dca]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      if (!confirmDelete("this DCA plan")) return;
+      const { res, data } = await apiFetch("/api/dca-plans/" + b.dataset.delDca, { method:"DELETE" });
+      if (res.ok) { dcaPlans = data.plans || dcaPlans; await loadUserData(); renderApp(); }
+    }));
   document.querySelectorAll("[data-del-trade]").forEach((b) =>
     b.addEventListener("click", async () => {
+      if (!confirmDelete("this trade")) return;
       await apiFetch("/api/trades/" + b.dataset.delTrade, { method:"DELETE" });
       await loadUserData(); renderApp();
     }));
@@ -2332,18 +2429,18 @@ function weeklyReportHtml() {
   if (!wk.length) return `<div class="card" style="margin-top:18px"><h3>Weekly Report Card</h3>
     <div class="empty">No futures trades in the last 7 days. Your weekly report appears here automatically from your journal.</div></div>`;
   const wins = wk.filter(t=>num(t.pnl)>0), losses = wk.filter(t=>num(t.pnl)<0);
-  const net = sumConverted(wk,"pnl","currency").total;
+  const netConv = sumConverted(wk,"pnl","currency"); const net = netConv.ok ? netConv.total : wk.reduce((a,t)=>a+num(t.pnl),0);
   const byPair = {}; wk.forEach(t=>{ byPair[t.symbol]=(byPair[t.symbol]||0)+1; });
   const bestPair = Object.entries(byPair).sort((a,b)=>b[1]-a[1])[0];
   const biggestLoss = losses.sort((a,b)=>num(a.pnl)-num(b.pnl))[0];
   return `<div class="card" style="margin-top:18px"><h3>Weekly Report Card — last 7 days</h3>
     <div class="grid g4">
-      ${statCard("Trades", String(wk.length), wins.length+" wins · "+losses.length+" losses")}
+      ${statCard("Trades", String(wk.length), plural(wins.length,"win")+" · "+plural(losses.length,"loss","losses"))}
       ${statCard("Win Rate", Math.round(wins.length/wk.length*100)+"%", "TP hits "+wk.filter(t=>t.result==="TP Hit").length+" · SL hits "+wk.filter(t=>t.result==="SL Hit").length)}
       ${statCard("Net P&L", fmtMoney(net,displayCurrency), "In "+displayCurrency)}
-      ${statCard("Most Traded", bestPair?bestPair[0]:"—", bestPair?bestPair[1]+" trades":"")}
+      ${statCard("Most Traded", bestPair?bestPair[0]:"—", bestPair?plural(bestPair[1],"trade"):"")}
     </div>
-    <p style="margin-top:14px">${biggestLoss?`Biggest loss: <b>${esc(biggestLoss.symbol)}</b> ${moneyIn(biggestLoss.pnl,biggestLoss.currency)} — mindset: ${esc(biggestLoss.mindset||"—")}. Note: ${esc(biggestLoss.notes||"No note recorded — add notes to learn from losses.")}`:"No losing trade this week. Keep the same risk rules."}</p>
+    <p style="margin-top:14px">${biggestLoss?`Biggest loss: <b>${esc(biggestLoss.symbol)}</b> ${moneyIn(biggestLoss.pnl,biggestLoss.currency)} — mindset: ${esc(biggestLoss.mindset||"—")}. Note: <span style="white-space:pre-wrap">${esc(biggestLoss.notes||"No note recorded — add notes to learn from losses.")}`:"No losing trade this week. Keep the same risk rules."}</p>
   </div>`;
 }
 function alertsHtml() {
@@ -2383,6 +2480,7 @@ function bindAlerts() {
     else msg.textContent=data.error||"Could not create alert.";
   });
   document.querySelectorAll("[data-del-alert]").forEach(b=>b.addEventListener("click",async()=>{
+    if (!confirmDelete("this price alert")) return;
     const {data}=await apiFetch("/api/alerts/"+b.dataset.delAlert,{method:"DELETE"});
     priceAlerts=data.alerts||[]; await loadFreeData(); renderApp();
   }));
@@ -2404,9 +2502,11 @@ function gainersHtml() {
   const row = i=>`<tr><td data-chart="${esc(i.symbol)}">${tickIcon(i.symbol)} <b>${esc(i.symbol)}</b></td>
     <td class="tickPrice" data-price-for="${esc(i.symbol)}">${fmtPrice(i.price)}</td>
     <td class="${i.changePct>=0?"up":"down"}">${i.changePct>=0?"▲ +":"▼ "}${i.changePct.toFixed(2)}%</td></tr>`;
+  const gainers = crypto.filter(i=>i.changePct>0).slice(0,5);
+  const losers = crypto.filter(i=>i.changePct<0).slice(-5).reverse();
   return `<div class="grid g2">
-    <div class="card"><h3>Top Gainers (crypto)</h3><div class="tableWrap"><table><tbody>${crypto.slice(0,5).map(row).join("")}</tbody></table></div></div>
-    <div class="card"><h3>Top Losers (crypto)</h3><div class="tableWrap"><table><tbody>${crypto.slice(-5).reverse().map(row).join("")}</tbody></table></div></div>
+    <div class="card"><h3>Top Gainers (crypto)</h3>${gainers.length?`<div class="tableWrap"><table><tbody>${gainers.map(row).join("")}</tbody></table></div>`:`<div class="empty">No crypto is up in the last 24h right now.</div>`}</div>
+    <div class="card"><h3>Top Losers (crypto)</h3>${losers.length?`<div class="tableWrap"><table><tbody>${losers.map(row).join("")}</tbody></table></div>`:`<div class="empty">No crypto is down in the last 24h right now.</div>`}</div>
   </div>`;
 }
 function watchlistHtml() {
@@ -2437,6 +2537,7 @@ function bindWatchlist() {
     else f.querySelector("[data-form-msg]").textContent=data.error||"Could not add symbol.";
   });
   document.querySelectorAll("[data-del-watch]").forEach(b=>b.addEventListener("click",async()=>{
+    if (!confirmDelete("this watchlist symbol")) return;
     const {data}=await apiFetch("/api/watchlist/"+b.dataset.delWatch,{method:"DELETE"});
     watchItems=data.items||[];renderApp();
   }));
@@ -2451,7 +2552,7 @@ function budgetHtml() {
   const sym=CUR[displayCurrency].symbol;
   return `<div class="card" style="margin-top:18px"><h3>Budget Planner — 50 / 30 / 20 rule</h3>
     <p>Needs 50%, wants 30%, savings and investing 20%. Compare the plan with your actual recorded expenses.</p>
-    <div class="formGrid"><div><label>Monthly salary / income (${sym})</label><input id="bpSalary" type="number" value="50000"></div></div>
+    <div class="formGrid"><div><label>Monthly salary / income (${sym})</label><input id="bpSalary" type="number" value="${Math.round(convert(50000,"INR",displayCurrency) ?? 50000)}"></div></div>
     <div id="bpOut" style="margin-top:16px"></div></div>`;
 }
 function calcBudget(){
@@ -2497,13 +2598,16 @@ function bindGst(prefix){
 }
 function invoiceHtml(){
   const sym=CUR[displayCurrency].symbol;
+  const todayLocal = new Date(); const dateStr = todayLocal.getFullYear()+"-"+String(todayLocal.getMonth()+1).padStart(2,"0")+"-"+String(todayLocal.getDate()).padStart(2,"0");
+  const invCount = personaEntries("business","invoice").length + 1;
+  const invNo = "INV-" + dateStr.replace(/-/g,"") + "-" + String(invCount).padStart(3,"0");
   return `<div class="card" style="margin-top:18px"><h3>Invoice Generator — print or save as PDF</h3>
   <p style="color:var(--muted)">Text only. Nothing is uploaded; use your browser Print → Save as PDF.</p>
   <form id="invoiceForm"><div class="formGrid">
     <div><label>Your business name</label><input name="business" required placeholder="Your business"></div>
     <div><label>Client name</label><input name="client" required placeholder="Client name"></div>
-    <div><label>Invoice number</label><input name="number" value="INV-001"></div>
-    <div><label>Date</label><input name="date" type="date"></div>
+    <div><label>Invoice number</label><input name="number" value="${invNo}"></div>
+    <div><label>Date</label><input name="date" type="date" value="${dateStr}"></div>
     <div><label>Item / service</label><input name="item" required placeholder="Consulting service"></div>
     <div><label>Quantity</label><input name="qty" type="number" step="any" value="1"></div>
     <div><label>Rate (${sym})</label><input name="rate" type="number" step="any" value="10000"></div>
@@ -2520,7 +2624,7 @@ function invoiceData(){
   const qty=num(fd.get("qty")),rate=num(fd.get("rate")),gstRate=num(fd.get("gst"));
   const base=qty*rate,gst=base*gstRate/100;
   return {business:fd.get("business"),client:fd.get("client"),number:fd.get("number"),
-    date:fd.get("date")||new Date().toISOString().slice(0,10),item:fd.get("item"),qty,rate,gstRate,base,gst,total:base+gst};
+    date:fd.get("date")||new Date().toLocaleDateString("en-CA"),item:fd.get("item"),qty,rate,gstRate,base,gst,total:base+gst};
 }
 function bindInvoice(){
   const f=$("invoiceForm");if(!f)return;
@@ -2874,10 +2978,12 @@ function bindReminders(){
     else f.querySelector("[data-form-msg]").textContent=data.error||"Could not save reminder.";
   });
   document.querySelectorAll("[data-rem-done]").forEach(b=>b.addEventListener("click",async()=>{
-    await apiFetch("/api/reminders/"+b.dataset.remDone,{method:"PATCH",body:JSON.stringify({status:"done"})});
+    const {data} = await apiFetch("/api/reminders/"+b.dataset.remDone,{method:"PATCH",body:JSON.stringify({status:"done"})});
+    if (data.advancedTo) pvShowToast("Reminder done", "Next due date: " + data.advancedTo, "success");
     await loadFreeData();renderApp();
   }));
   document.querySelectorAll("[data-rem-del]").forEach(b=>b.addEventListener("click",async()=>{
+    if (!confirmDelete("this reminder")) return;
     await apiFetch("/api/reminders/"+b.dataset.remDel,{method:"DELETE"});
     await loadFreeData();renderApp();
   }));
@@ -2946,6 +3052,7 @@ function bindAdminLessons(){
     else f.querySelector("[data-form-msg]").textContent=data.error||"Could not add lesson.";
   });
   document.querySelectorAll("[data-del-lesson]").forEach(b=>b.addEventListener("click",async()=>{
+    if (!confirmDelete("this lesson")) return;
     await apiFetch("/api/admin/lessons/"+b.dataset.delLesson,{method:"DELETE"});
     await loadLessons();renderApp();
   }));
@@ -3159,6 +3266,10 @@ function renderAppPage() {
   if (activePage === "dashboard") { mount.innerHTML = dashboardHtml();
     const osb = $("openScheduleBtn");
     if (osb) osb.addEventListener("click", () => { activePage = "schedule"; renderApp(); });
+    document.querySelectorAll("[data-del-entry]").forEach(b=>b.addEventListener("click",async()=>{
+      if (!confirmDelete("this goal / reminder entry")) return;
+      await apiFetch("/api/entries/" + b.dataset.delEntry, { method:"DELETE" });
+      await loadUserData(); renderApp(); }));
     document.querySelectorAll("[data-sched-done]").forEach(cb=>cb.addEventListener("change",async()=>{
       await apiFetch("/api/schedule/done",{method:"POST",body:JSON.stringify({
         taskId:cb.dataset.schedDone,occurrenceDate:cb.dataset.schedDate,done:cb.checked})});
@@ -3184,7 +3295,7 @@ function renderAppPage() {
   else if (activePage === "schedule") { mount.innerHTML = scheduleHtml(); bindSchedule(); }
   else if (activePage === "calculators") {
     mount.innerHTML = featureOn("calculators")
-      ? `<p style="color:var(--muted);margin-bottom:18px">Calculators follow your display currency (${esc(displayCurrency)}).</p>` + calculatorsHtml("app")
+      ? sectionCurrencyBar("calculators", "Calculators currency") + calculatorsHtml("app")
         + riskProHtml() + gstHtml("tool") + converterHtml() + loanInvestHtml() + goalHtml()
       : `<div class="empty">Calculators are temporarily unavailable.</div>`;
     if (featureOn("calculators")) { bindCalculators("app"); bindFreeCalcs(); }
@@ -3882,6 +3993,7 @@ pvInitHelp();
   const refParam = new URLSearchParams(location.search).get("ref");
   if (refParam) localStorage.setItem("pv_ref", refParam);
   setInterval(loadTicker, 1000);
+  setInterval(loadFx, 300000);
   setInterval(() => { if (currentUser) loadFreeData(); }, 30000);
   setInterval(loadStrength, 60000);
   let calPollTick = 0;

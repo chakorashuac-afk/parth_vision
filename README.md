@@ -231,3 +231,14 @@ templates (Content Creator Day, Trader Day, Office Day). Dashboard shows
 today's schedule and the next upcoming task. Data is per-user text only
 (`schedule_tasks`, `schedule_done`); Help Assistant knows how to use it in
 English, Hindi and Hinglish.
+
+## v5.6.0 glitch-fix release
+
+Fixes from the 30 Dec 2026 live testing report: lot-vs-units labels with a
+large-lot confirmation guard; DCA plan create fixed, idempotent and
+deletable; spot P&L converted once; SIP invested total excludes goals;
+starter Learn lessons for the four pillars; calendar countdown and
+event-pair mapping; gainers/losers sign filter; invoice auto number and
+today's date; monthly reminders advance on Done; delete confirmations and
+per-section bulk delete (type DELETE); truly per-section currency;
+formatting and mobile layout fixes.
