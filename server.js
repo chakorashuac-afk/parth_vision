@@ -409,6 +409,30 @@ async function initDb() {
     ALTER TABLE app_config ADD COLUMN IF NOT EXISTS referral_reward_days INT NOT NULL DEFAULT 7;
     ALTER TABLE price_alerts ADD COLUMN IF NOT EXISTS baseline_price NUMERIC(24,10);
     ALTER TABLE price_alerts ADD COLUMN IF NOT EXISTS armed BOOLEAN NOT NULL DEFAULT TRUE;
+    CREATE TABLE IF NOT EXISTS schedule_tasks (
+      id UUID PRIMARY KEY, member_id TEXT NOT NULL, title TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'Personal', start_date DATE NOT NULL,
+      start_time TEXT NOT NULL DEFAULT '09:00', end_time TEXT,
+      repeat_rule TEXT NOT NULL DEFAULT 'once', weekdays JSONB NOT NULL DEFAULT '[]'::jsonb,
+      month_day INT, reminder_minutes INT NOT NULL DEFAULT 15, notes TEXT DEFAULT '',
+      active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS schedule_done (
+      id UUID PRIMARY KEY, member_id TEXT NOT NULL, task_id UUID NOT NULL,
+      occurrence_date DATE NOT NULL, done_at TIMESTAMPTZ DEFAULT NOW(),
+      UNIQUE (member_id, task_id, occurrence_date)
+    );
+    ALTER TABLE schedule_tasks ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'Personal';
+    ALTER TABLE schedule_tasks ADD COLUMN IF NOT EXISTS end_time TEXT;
+    ALTER TABLE schedule_tasks ADD COLUMN IF NOT EXISTS weekdays JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE schedule_tasks ADD COLUMN IF NOT EXISTS month_day INT;
+    ALTER TABLE schedule_tasks ADD COLUMN IF NOT EXISTS reminder_minutes INT NOT NULL DEFAULT 15;
+    ALTER TABLE schedule_tasks ADD COLUMN IF NOT EXISTS notes TEXT DEFAULT '';
+    ALTER TABLE schedule_tasks ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE;
+    ALTER TABLE schedule_tasks ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+    CREATE INDEX IF NOT EXISTS idx_schedule_member ON schedule_tasks (member_id, active, start_date);
+    CREATE INDEX IF NOT EXISTS idx_schedule_done_member ON schedule_done (member_id, occurrence_date);
     CREATE INDEX IF NOT EXISTS idx_alerts_member ON price_alerts (member_id, status);
     CREATE INDEX IF NOT EXISTS idx_reminders_member ON reminders (member_id, due_date);
     CREATE INDEX IF NOT EXISTS idx_lessons_category ON lessons (category, sort_order);
@@ -893,9 +917,9 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.4.0",
+        ok: true, service: "parth-vision", version: "5.5.0",
         database: pool ? "connected" : "unavailable",
-        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","referral","help-assistant"],
+        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","referral","help-assistant","schedule-planning"],
       });
     }
     if (req.method === "GET" && p === "/api/config") return sendJson(res, 200, { config: await configPayload() });
@@ -1233,7 +1257,7 @@ const server = http.createServer(async (req, res) => {
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'PLANNED') RETURNING *`,
           [crypto.randomUUID(), user.member_id, symbol, i + 1, alloc, buy,
            Number((alloc / buy).toFixed(6)), dip, exit, Number((buy * (1 + exit / 100)).toFixed(4))]);
-        created.push(ins.rows[0]);
+        created.push(normTask(ins.rows[0]));
       }
       return sendJson(res, 201, { plans: created });
     }
@@ -1325,14 +1349,161 @@ const server = http.createServer(async (req, res) => {
       const r = await pool.query("SELECT * FROM watchlist WHERE member_id=$1 ORDER BY created_at DESC",[user.member_id]);
       return sendJson(res, 200, { ok:true, items:r.rows });
     }
+
+    /* Schedule Planning: per-user tasks with repeat rules + done ticks. */
+    const SCHED_CATS = ["Work","Trading","Family","Health","Content","Personal"];
+    const validDateStr = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v||"")) && !Number.isNaN(new Date(v+"T00:00:00Z").getTime());
+    const validTimeStr = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v||""));
+    const schedDateStr = (v) => v instanceof Date ? v.toISOString().slice(0,10) : String(v||"").slice(0,10);
+    const normTask = (t) => t ? { ...t, start_date: schedDateStr(t.start_date) } : t;
+    function cleanScheduleTask(b) {
+      const title = String(b.title||"").trim().slice(0,140);
+      const startDate = String(b.startDate||b.start_date||"").slice(0,10);
+      const startTime = String(b.startTime||b.start_time||"09:00").slice(0,5);
+      const endTime = b.endTime||b.end_time ? String(b.endTime||b.end_time).slice(0,5) : null;
+      const repeat = ["once","daily","weekly","monthly"].includes(b.repeatRule||b.repeat_rule) ? (b.repeatRule||b.repeat_rule) : "once";
+      let weekdays = Array.isArray(b.weekdays) ? [...new Set(b.weekdays.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))] : [];
+      if (repeat==="weekly" && !weekdays.length && validDateStr(startDate))
+        weekdays = [new Date(startDate+"T00:00:00Z").getUTCDay()];
+      const monthDay = repeat==="monthly"
+        ? Math.min(31, Math.max(1, Math.round(num(b.monthDay||b.month_day, validDateStr(startDate)?Number(startDate.slice(8,10)):1)))) : null;
+      const reminder = [0,5,15,30,60].includes(Number(b.reminderMinutes??b.reminder_minutes))
+        ? Number(b.reminderMinutes??b.reminder_minutes) : 15;
+      if (!title || !validDateStr(startDate) || !validTimeStr(startTime)) return null;
+      if (endTime && !validTimeStr(endTime)) return null;
+      return { title, category: SCHED_CATS.includes(b.category)?b.category:"Personal",
+        startDate, startTime, endTime, repeat, weekdays, monthDay, reminder,
+        notes: String(b.notes||"").slice(0,400) };
+    }
+    function expandSchedule(tasks, doneSet, fromStr, toStr) {
+      const out = [];
+      const from = new Date(fromStr+"T00:00:00Z"), to = new Date(toStr+"T00:00:00Z");
+      if (Number.isNaN(from.getTime())||Number.isNaN(to.getTime())||to<from) return out;
+      const span = Math.min(366, Math.round((to-from)/86400000)+1);
+      for (const t of tasks) {
+        if (t.active === false) continue;
+        const start = new Date(schedDateStr(t.start_date)+"T00:00:00Z");
+        const weekdays = Array.isArray(t.weekdays) ? t.weekdays.map(Number) : [];
+        for (let i=0;i<span;i++) {
+          const d = new Date(from.getTime()+i*86400000);
+          if (d < start) continue;
+          const ds = d.toISOString().slice(0,10);
+          let hit = false;
+          if (t.repeat_rule==="once") hit = ds === schedDateStr(t.start_date);
+          else if (t.repeat_rule==="daily") hit = true;
+          else if (t.repeat_rule==="weekly") hit = weekdays.includes(d.getUTCDay());
+          else if (t.repeat_rule==="monthly") {
+            const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 0)).getUTCDate();
+            hit = d.getUTCDate() === Math.min(Number(t.month_day||start.getUTCDate()), lastDay);
+          }
+          if (!hit) continue;
+          out.push({ taskId:t.id, title:t.title, category:t.category, date:ds,
+            startTime:t.start_time, endTime:t.end_time, repeatRule:t.repeat_rule,
+            reminderMinutes:Number(t.reminder_minutes||0), notes:t.notes||"",
+            done: doneSet.has(t.id+"|"+ds) });
+        }
+      }
+      return out.sort((a,b)=>(a.date+a.startTime).localeCompare(b.date+b.startTime));
+    }
+    async function schedulePayload(user, fromStr, toStr) {
+      const tasks = (await pool.query(
+        "SELECT * FROM schedule_tasks WHERE member_id=$1 AND active=TRUE ORDER BY start_time ASC, created_at ASC LIMIT 500",
+        [user.member_id])).rows;
+      const done = (await pool.query(
+        "SELECT task_id, occurrence_date FROM schedule_done WHERE member_id=$1 AND occurrence_date BETWEEN $2 AND $3",
+        [user.member_id, fromStr, toStr])).rows;
+      const doneSet = new Set(done.map(d=>d.task_id+"|"+schedDateStr(d.occurrence_date)));
+      return { tasks: tasks.map(normTask), occurrences: expandSchedule(tasks, doneSet, fromStr, toStr) };
+    }
+    if (req.method === "GET" && p === "/api/schedule") {
+      const user = await requireUser(req, res); if (!user) return;
+      const today = new Date().toISOString().slice(0,10);
+      const from = validDateStr(url.searchParams.get("from")) ? url.searchParams.get("from") : today;
+      const to = validDateStr(url.searchParams.get("to")) ? url.searchParams.get("to") : from;
+      return sendJson(res, 200, await schedulePayload(user, from, to));
+    }
+    if (req.method === "POST" && p === "/api/schedule/tasks") {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const list = Array.isArray(b.tasks) ? b.tasks.slice(0,30) : [b];
+      const created = [];
+      for (const item of list) {
+        const c = cleanScheduleTask(item);
+        if (!c) return sendJson(res, 400, { error: "Task title, valid date and start time (HH:MM) are required." });
+        const ins = await pool.query(
+          `INSERT INTO schedule_tasks (id,member_id,title,category,start_date,start_time,end_time,repeat_rule,weekdays,month_day,reminder_minutes,notes)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+          [crypto.randomUUID(),user.member_id,c.title,c.category,c.startDate,c.startTime,c.endTime,
+           c.repeat,JSON.stringify(c.weekdays),c.monthDay,c.reminder,c.notes]);
+        created.push(normTask(ins.rows[0]));
+      }
+      return sendJson(res, 201, { tasks: created, task: created[0] });
+    }
+    const schedMatch = p.match(/^\/api\/schedule\/tasks\/([0-9a-f-]{36})$/i);
+    if (schedMatch && req.method === "PATCH") {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const existing = await pool.query("SELECT * FROM schedule_tasks WHERE id=$1 AND member_id=$2",[schedMatch[1],user.member_id]);
+      if (!existing.rowCount) return sendJson(res, 404, { error: "Schedule task not found." });
+      const cur = existing.rows[0];
+      const c = cleanScheduleTask({ title:b.title??cur.title, category:b.category??cur.category,
+        startDate:b.startDate??schedDateStr(cur.start_date), startTime:b.startTime??cur.start_time,
+        endTime:b.endTime!==undefined?b.endTime:cur.end_time, repeatRule:b.repeatRule??cur.repeat_rule,
+        weekdays:b.weekdays??cur.weekdays, monthDay:b.monthDay??cur.month_day,
+        reminderMinutes:b.reminderMinutes??cur.reminder_minutes, notes:b.notes??cur.notes });
+      if (!c) return sendJson(res, 400, { error: "Task title, valid date and start time (HH:MM) are required." });
+      const upd = await pool.query(
+        `UPDATE schedule_tasks SET title=$3,category=$4,start_date=$5,start_time=$6,end_time=$7,
+         repeat_rule=$8,weekdays=$9,month_day=$10,reminder_minutes=$11,notes=$12,updated_at=NOW()
+         WHERE id=$1 AND member_id=$2 RETURNING *`,
+        [schedMatch[1],user.member_id,c.title,c.category,c.startDate,c.startTime,c.endTime,
+         c.repeat,JSON.stringify(c.weekdays),c.monthDay,c.reminder,c.notes]);
+      return sendJson(res, 200, { task: normTask(upd.rows[0]) });
+    }
+    if (schedMatch && req.method === "DELETE") {
+      const user = await requireUser(req, res); if (!user) return;
+      await pool.query("DELETE FROM schedule_done WHERE task_id=$1 AND member_id=$2",[schedMatch[1],user.member_id]);
+      const del = await pool.query("DELETE FROM schedule_tasks WHERE id=$1 AND member_id=$2",[schedMatch[1],user.member_id]);
+      return del.rowCount ? sendJson(res, 200, { ok:true }) : sendJson(res, 404, { error: "Schedule task not found." });
+    }
+    if (req.method === "POST" && p === "/api/schedule/done") {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const date = String(b.occurrenceDate||"").slice(0,10);
+      if (!b.taskId || !validDateStr(date)) return sendJson(res, 400, { error: "Task and occurrence date are required." });
+      const own = await pool.query("SELECT id FROM schedule_tasks WHERE id=$1 AND member_id=$2",[b.taskId,user.member_id]);
+      if (!own.rowCount) return sendJson(res, 404, { error: "Schedule task not found." });
+      if (b.done === false) {
+        await pool.query("DELETE FROM schedule_done WHERE member_id=$1 AND task_id=$2 AND occurrence_date=$3",
+          [user.member_id,b.taskId,date]);
+        return sendJson(res, 200, { ok:true, done:false });
+      }
+      await pool.query(
+        `INSERT INTO schedule_done (id,member_id,task_id,occurrence_date) VALUES ($1,$2,$3,$4)
+         ON CONFLICT (member_id,task_id,occurrence_date) DO NOTHING`,
+        [crypto.randomUUID(),user.member_id,b.taskId,date]);
+      return sendJson(res, 200, { ok:true, done:true });
+    }
     if (req.method === "GET" && p === "/api/notifications") {
       const user = await requireUser(req, res); if (!user) return;
       const alerts = await checkAlerts(user);
       const rem = await pool.query(
         "SELECT * FROM reminders WHERE member_id=$1 AND status='active' AND due_date <= CURRENT_DATE + INTERVAL '7 days' ORDER BY due_date ASC LIMIT 50",[user.member_id]);
       const triggered = alerts.filter(a=>a.status==="triggered");
-      return sendJson(res, 200, { count: triggered.length + rem.rows.length,
-        triggeredAlerts: triggered, dueReminders: rem.rows });
+      const todayStr = new Date().toISOString().slice(0,10);
+      const tomorrowStr = new Date(Date.now()+86400000).toISOString().slice(0,10);
+      let scheduleDue = [];
+      try {
+        const sp = await schedulePayload(user, todayStr, tomorrowStr);
+        const nowMs = Date.now();
+        scheduleDue = sp.occurrences.filter(o=>{
+          if (o.done) return false;
+          const startMs = new Date(o.date+"T"+o.startTime+":00").getTime();
+          return startMs - (o.reminderMinutes||0)*60000 <= nowMs && startMs + 3600000 >= nowMs;
+        });
+      } catch { scheduleDue = []; }
+      return sendJson(res, 200, { count: triggered.length + rem.rows.length + scheduleDue.length,
+        triggeredAlerts: triggered, dueReminders: rem.rows, scheduleDue });
     }
     if (req.method === "GET" && p === "/api/referral") {
       const user = await requireUser(req, res); if (!user) return;

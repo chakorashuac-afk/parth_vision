@@ -289,6 +289,22 @@ details.optional summary{cursor:pointer;color:var(--muted);font-weight:700}
 @keyframes pvBlink{0%,100%{opacity:.25}50%{opacity:1}}
 @media(max-width:640px){.pvHelpPanel{right:0;left:0;bottom:0;width:100vw;height:100dvh;border-radius:0}.pvHelpBtn{right:14px;bottom:14px;padding:11px 15px}}
 
+
+/* Schedule Planning */
+.schedCats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.schedItem{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;background:rgba(255,255,255,.02)}
+.schedItem.done{opacity:.55}.schedItem.done .schedTitle{text-decoration:line-through}
+.schedItem.dueSoon{border-color:rgba(232,182,76,.75);box-shadow:0 0 0 1px rgba(232,182,76,.35)}
+.schedTime{font-family:"IBM Plex Mono",monospace;color:var(--gold);font-weight:700;white-space:nowrap;font-size:13px;padding-top:2px}
+.schedTitle{font-weight:700}.schedMeta{color:var(--muted);font-size:12.5px;margin-top:3px}
+.catBadge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;color:#04070f}
+.schedWeek{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.schedDay{border:1px solid var(--line);border-radius:14px;padding:11px;min-height:110px;background:rgba(255,255,255,.02)}
+.schedDay.today{border-color:rgba(103,199,255,.7)}
+.schedDay h4{margin:0 0 8px;font-size:13px}.schedDay .mini{font-size:12px;margin-bottom:7px;line-height:1.35}
+.weekdayPick{display:flex;gap:6px;flex-wrap:wrap}.weekdayPick label{display:flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 10px;cursor:pointer}
+.viewToggle{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:880px){.schedWeek{grid-template-columns:1fr}.schedDay{min-height:0}.schedItem{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -1470,7 +1486,7 @@ function logout() {
 const APP_PAGES = [
   ["dashboard","Dashboard"],["journal","Trading Journal"],["job","Job & Salary"],
   ["business","Business"],["sip","SIP & Investment"],["emi","EMI & Loans"],
-  ["calculators","Calculators"],["goals","Goals & Reminders"],["markets","Markets"],
+  ["calculators","Calculators"],["goals","Goals & Reminders"],["schedule","Schedule Planning"],["markets","Markets"],
   ["learn","Learn"],["membership","Membership"],["settings","Settings"],
 ];
 let activePage = "dashboard", journalTab = "futures";
@@ -1589,6 +1605,7 @@ function dashboardHtml() {
       : `<div class="empty">Your Money Health Score appears here once you add income, expenses, SIP or EMI entries.<br>Start with Job &amp; Salary or Trading Journal from the menu.</div>`}
     </div>
     <div class="grid g3">${cards.map(([k,v,d])=>statCard(k,v,d)).join("")}</div>
+    ${scheduleWidgetHtml()}
     <div class="card" style="margin-top:18px"><h3>Goals &amp; reminders</h3>
       ${personaEntries("money").length ? entryTable(personaEntries("money"))
         : `<div class="empty">No goals or reminders yet — add your first in Goals &amp; Reminders.</div>`}
@@ -2257,19 +2274,25 @@ function pvCheckNotifications() {
 
 /* ---------- Free features v5.3 (text-only, free APIs) ---------- */
 let priceAlerts = [], reminders = [], watchItems = [], lessons = [], fearGreed = null;
+let scheduleTasks = [], scheduleOccurrences = [], scheduleView = "today", scheduleWeekOffset = 0, editingScheduleId = null;
+const pvSeenSchedule = new Set(); let pvScheduleSeeded = false;
 let notifications = { count: 0, triggeredAlerts: [], dueReminders: [] };
 let referralInfo = null;
 async function loadFreeData() {
   if (!currentUser) return;
-  const [a, r, w, n, ref] = await Promise.all([
+  const schedRange = scheduleRange();
+  const [a, r, w, n, ref, sch] = await Promise.all([
     apiFetch("/api/alerts").catch(()=>null), apiFetch("/api/reminders").catch(()=>null),
     apiFetch("/api/watchlist").catch(()=>null), apiFetch("/api/notifications").catch(()=>null),
-    apiFetch("/api/referral").catch(()=>null)]);
+    apiFetch("/api/referral").catch(()=>null),
+    apiFetch("/api/schedule?from="+schedRange.from+"&to="+schedRange.to).catch(()=>null)]);
   if (a && a.res.ok) priceAlerts = a.data.alerts || [];
   if (r && r.res.ok) reminders = r.data.reminders || [];
   if (w && w.res.ok) watchItems = w.data.items || [];
   if (n && n.res.ok) { notifications = n.data; pvCheckNotifications(); }
   if (ref && ref.res.ok) referralInfo = ref.data;
+  if (sch && sch.res.ok) { scheduleTasks = sch.data.tasks || []; scheduleOccurrences = sch.data.occurrences || []; }
+  checkScheduleReminders();
 }
 async function loadLessons() {
   try { const res = await fetch("/api/learn"); const d = await res.json().catch(()=>({}));
@@ -2291,6 +2314,8 @@ function bellHtml() {
     ${(notifications.dueReminders||[]).length ? notifications.dueReminders.map(r=>
       `<p><b>${esc(r.title)}</b> due ${esc(String(r.due_date).slice(0,10))}${r.amount?` · ${fmtMoney(r.amount,r.currency)}`:""}</p>`).join("")
       : `<p style="color:var(--muted)">No reminders due in the next 7 days.</p>`}
+    ${(notifications.scheduleDue||[]).length ? notifications.scheduleDue.map(o=>
+      `<p><b>${esc(o.title)}</b> at ${esc(o.startTime)} (${esc(o.date)})</p>`).join("") : ""}
   </div>`;
 }
 function bindBell() {
@@ -2298,7 +2323,7 @@ function bindBell() {
   b.addEventListener("click", async () => {
     const p = $("bellPanel"); if (p) p.classList.toggle("hidden");
     await loadFreeData();
-    if (activePage === "journal" || activePage === "goals" || activePage === "markets") renderApp();
+    if (["journal","goals","markets","schedule","dashboard"].includes(activePage)) renderApp();
   });
 }
 function weeklyReportHtml() {
@@ -2624,6 +2649,193 @@ function bindFreeCalcs(){
   ["ccAmount","ccFrom","ccTo"].forEach(id=>{const el=$(id);if(el)el.addEventListener("input",calcConverter);});calcConverter();
   ["rpAccount","rpRisk","rpSymbol","rpEntry","rpStop"].forEach(id=>{const el=$(id);if(el)el.addEventListener("input",calcRiskPro);});calcRiskPro();
 }
+
+/* ---------- Schedule Planning (day/week planner for everyone) ---------- */
+const SCHED_CATS = {Work:"#67c7ff",Trading:"#e8b64c",Family:"#ff9ecb",Health:"#5ee0a0",Content:"#b79cff",Personal:"#ffd166"};
+function schedDateStr(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function schedToday(){ return schedDateStr(new Date()); }
+function schedAddDays(ds,n){ const d=new Date(ds+"T12:00:00"); d.setDate(d.getDate()+n); return schedDateStr(d); }
+function scheduleRange(){
+  const today = schedToday();
+  const dow = (new Date(today+"T12:00:00").getDay()+6)%7; // Monday=0
+  const monday = schedAddDays(today, -dow + scheduleWeekOffset*7);
+  const from = monday < today && scheduleWeekOffset===0 ? monday : monday;
+  return { from, to: schedAddDays(monday,6), monday, today };
+}
+function schedOccOn(ds){ return scheduleOccurrences.filter(o=>o.date===ds); }
+function schedFmtTime(t){
+  if(!t) return "";
+  const [hh,mm]=t.split(":").map(Number);
+  const fmt = localStorage.getItem("pv_clock_format")||"12";
+  if(fmt==="24") return t;
+  const ap = hh>=12?"PM":"AM"; const h12 = hh%12===0?12:hh%12;
+  return h12+":"+String(mm).padStart(2,"0")+" "+ap;
+}
+function schedItemHtml(o){
+  const now = new Date();
+  const startMs = new Date(o.date+"T"+o.startTime+":00").getTime();
+  const dueSoon = !o.done && startMs - (o.reminderMinutes||0)*60000 <= now.getTime() && startMs + 3600000 >= now.getTime();
+  return `<div class="schedItem ${o.done?"done":""} ${dueSoon?"dueSoon":""}">
+    <input type="checkbox" data-sched-done="${o.taskId}" data-sched-date="${o.date}" ${o.done?"checked":""} title="Mark done" style="width:20px;height:20px;margin-top:2px">
+    <div class="schedTime">${schedFmtTime(o.startTime)}${o.endTime?" – "+schedFmtTime(o.endTime):""}</div>
+    <div style="flex:1;min-width:180px"><div class="schedTitle">${esc(o.title)}</div>
+      <div class="schedMeta"><span class="catBadge" style="background:${SCHED_CATS[o.category]||"#ffd166"}">${esc(o.category)}</span>
+      ${o.repeatRule!=="once"?" · repeats "+esc(o.repeatRule):""}${o.reminderMinutes?" · reminder "+o.reminderMinutes+" min before":""}
+      ${dueSoon?" · <b style='color:var(--gold)'>due soon</b>":""}${o.notes?"<br>"+esc(o.notes):""}</div></div>
+    <div class="rowBtns" style="margin:0"><button class="btn small" data-sched-edit="${o.taskId}">Edit</button>
+    <button class="btn small danger" data-sched-del="${o.taskId}">Delete</button></div>
+  </div>`;
+}
+function scheduleWidgetHtml(){
+  const today = schedToday();
+  const todays = schedOccOn(today);
+  const nowMs = Date.now();
+  const next = scheduleOccurrences.filter(o=>!o.done && new Date(o.date+"T"+o.startTime+":00").getTime()>=nowMs)
+    .sort((a,b)=>(a.date+a.startTime).localeCompare(b.date+b.startTime))[0];
+  const done = todays.filter(o=>o.done).length;
+  return `<div class="card" style="margin-top:18px"><div class="dashHead"><h3>Today's Schedule</h3>
+    <button class="btn small gold" id="openScheduleBtn">Open Schedule Planning</button></div>
+    ${todays.length?`<p style="color:var(--muted)">${done}/${todays.length} done today${next?` · Next: <b style="color:var(--text)">${esc(next.title)}</b> at ${schedFmtTime(next.startTime)}${next.date!==today?" ("+esc(next.date)+")":""}`:""}</p>
+    ${todays.slice(0,5).map(o=>`<div class="mini" style="margin-bottom:6px"><span class="schedTime">${schedFmtTime(o.startTime)}</span> ${o.done?"✓":"○"} <b>${esc(o.title)}</b> <span class="catBadge" style="background:${SCHED_CATS[o.category]||"#ffd166"}">${esc(o.category)}</span></div>`).join("")}`
+    :`<div class="empty">No tasks scheduled today. Plan your day in Schedule Planning — work, trading, family, health, content, everything in one place.</div>`}
+  </div>`;
+}
+const SCHED_TEMPLATES = {
+  creator:{label:"Content Creator Day", tasks:[
+    {title:"Plan today's content",category:"Content",startTime:"09:00",endTime:"09:30",repeatRule:"daily",reminderMinutes:15},
+    {title:"Shoot / edit reel",category:"Content",startTime:"17:00",endTime:"18:30",repeatRule:"daily",reminderMinutes:30},
+    {title:"Upload reel",category:"Content",startTime:"19:30",endTime:"20:00",repeatRule:"daily",reminderMinutes:15},
+    {title:"Reply to comments & check insights",category:"Content",startTime:"21:00",endTime:"21:30",repeatRule:"daily",reminderMinutes:5}]},
+  trader:{label:"Trader Day", tasks:[
+    {title:"Market plan & levels",category:"Trading",startTime:"08:30",endTime:"09:00",repeatRule:"weekly",weekdays:[1,2,3,4,5],reminderMinutes:15},
+    {title:"Check economic calendar news",category:"Trading",startTime:"17:30",endTime:"17:45",repeatRule:"weekly",weekdays:[1,2,3,4,5],reminderMinutes:15},
+    {title:"Journal review — record every trade",category:"Trading",startTime:"22:00",endTime:"22:30",repeatRule:"daily",reminderMinutes:15}]},
+  office:{label:"Office Day", tasks:[
+    {title:"Exercise / walk",category:"Health",startTime:"07:00",endTime:"07:30",repeatRule:"daily",reminderMinutes:5},
+    {title:"Office work starts",category:"Work",startTime:"09:00",endTime:"13:00",repeatRule:"weekly",weekdays:[1,2,3,4,5],reminderMinutes:30},
+    {title:"Family time",category:"Family",startTime:"20:00",endTime:"21:00",repeatRule:"daily",reminderMinutes:15},
+    {title:"Plan tomorrow",category:"Personal",startTime:"22:30",endTime:"22:45",repeatRule:"daily",reminderMinutes:5}]}
+};
+function scheduleHtml(){
+  const range = scheduleRange(); const today = range.today;
+  const todays = schedOccOn(today);
+  const done = todays.filter(o=>o.done).length;
+  const pct = todays.length?Math.round(done/todays.length*100):0;
+  // simple streak: consecutive past days in loaded range with at least one done and all done
+  let streak = 0;
+  for(let i=1;i<=7;i++){ const ds=schedAddDays(today,-i); const occ=schedOccOn(ds);
+    if(occ.length && occ.every(o=>o.done)) streak++; else break; }
+  const editing = editingScheduleId ? scheduleTasks.find(t=>t.id===editingScheduleId) : null;
+  const wdNames=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const weekHtml = `<div class="rowBtns" style="justify-content:space-between">
+      <button class="btn small" id="schedPrevWeek">← Previous week</button>
+      <b>Week of ${esc(range.monday)}</b>
+      <button class="btn small" id="schedNextWeek">Next week →</button></div>
+    <div class="schedWeek">${[0,1,2,3,4,5,6].map(i=>{
+      const ds=schedAddDays(range.monday,i); const occ=schedOccOn(ds);
+      const dname=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][i];
+      return `<div class="schedDay ${ds===today?"today":""}"><h4>${dname}<br><span style="color:var(--muted);font-size:11px">${esc(ds)}</span></h4>
+      ${occ.length?occ.map(o=>`<div class="mini"><span class="schedTime">${schedFmtTime(o.startTime)}</span> ${o.done?"✓":"○"} <b>${esc(o.title)}</b><br><span class="catBadge" style="background:${SCHED_CATS[o.category]||"#ffd166"}">${esc(o.category)}</span></div>`).join("")
+      :`<div class="mini" style="color:var(--muted)">Nothing planned</div>`}</div>`;}).join("")}</div>`;
+  return `<div class="card" style="margin-bottom:18px"><div class="dashHead"><h3>Schedule Planning</h3>
+    <span class="badge">${done}/${todays.length} done today${streak?" · "+streak+" day streak":""}</span></div>
+    <p style="color:var(--muted)">Plan your day and week — work, trading, family, health, content and personal tasks, with reminders that ring before each task. Text-only, saved to your account.</p>
+    <div class="meter"><i style="width:${pct}%"></i></div>
+    <div class="viewToggle" style="margin-top:14px">
+      <button class="btn small ${scheduleView==="today"?"gold":""}" data-sched-view="today">Today</button>
+      <button class="btn small ${scheduleView==="week"?"gold":""}" data-sched-view="week">Week View</button>
+    </div>
+    <div class="schedCats">${Object.entries(SCHED_TEMPLATES).map(([k,t])=>
+      `<button class="btn small" data-sched-template="${k}">＋ ${t.label} template</button>`).join("")}</div>
+    <p style="color:var(--muted);font-size:12.5px">Templates add editable starter tasks for today onwards — change or delete any of them.</p>
+  </div>
+  <div class="card" style="margin-bottom:18px"><h3>${scheduleView==="week"?"Your week":"Today — "+esc(today)}</h3>
+    ${scheduleView==="week"?weekHtml:(todays.length?todays.map(schedItemHtml).join("")
+      :`<div class="empty">Nothing scheduled today yet — add your first task below or use a template above.</div>`)}
+  </div>
+  <div class="card"><h3>${editing?"Edit task (whole series)":"Add task"}</h3>
+    <form id="scheduleForm"><div class="formGrid">
+      <div><label>Task title</label><input name="title" placeholder="e.g. Upload reel" required value="${editing?esc(editing.title):""}"></div>
+      <div><label>Category</label><select name="category">${Object.keys(SCHED_CATS).map(c=>
+        `<option ${editing&&editing.category===c?"selected":""}>${c}</option>`).join("")}</select></div>
+      <div><label>Date</label><input name="startDate" type="date" required value="${editing?esc(String(editing.start_date).slice(0,10)):today}"></div>
+      <div><label>Start time</label><input name="startTime" type="time" required value="${editing?esc(editing.start_time):"09:00"}"></div>
+      <div><label>End time (optional)</label><input name="endTime" type="time" value="${editing&&editing.end_time?esc(editing.end_time):""}"></div>
+      <div><label>Repeat</label><select name="repeatRule" id="schedRepeat">
+        ${[["once","Once"],["daily","Daily"],["weekly","Weekly (choose days)"],["monthly","Monthly"]].map(([v,t])=>
+        `<option value="${v}" ${editing&&editing.repeat_rule===v?"selected":""}>${t}</option>`).join("")}</select></div>
+      <div><label>Reminder</label><select name="reminderMinutes">
+        ${[[0,"No reminder"],[5,"5 min before"],[15,"15 min before"],[30,"30 min before"],[60,"1 hour before"]].map(([v,t])=>
+        `<option value="${v}" ${editing&&Number(editing.reminder_minutes)===v?"selected":""}>${t}</option>`).join("")}</select></div>
+      <div><label>Note</label><input name="notes" placeholder="Optional note" value="${editing?esc(editing.notes||""):""}"></div>
+    </div>
+    <div id="schedWeekdays" style="margin-top:10px"><label>Repeat on days (weekly)</label>
+      <div class="weekdayPick">${wdNames.map((n,i)=>`<label><input type="checkbox" name="weekday" value="${i}"
+        ${editing&&Array.isArray(editing.weekdays)&&editing.weekdays.map(Number).includes(i)?"checked":""}> ${n}</label>`).join("")}</div></div>
+    <div class="rowBtns"><button class="btn gold" type="submit">${editing?"Save Changes":"Add Task"}</button>
+    ${editing?`<button class="btn" type="button" id="schedCancelEdit">Cancel edit</button>`:""}</div>
+    <p class="msg" data-form-msg></p></form>
+  </div>`;
+}
+function bindSchedule(){
+  document.querySelectorAll("[data-sched-view]").forEach(b=>b.addEventListener("click",()=>{
+    scheduleView=b.dataset.schedView; renderApp(); }));
+  const prev=$("schedPrevWeek"), next=$("schedNextWeek");
+  if(prev) prev.addEventListener("click",async()=>{ scheduleWeekOffset--; await loadFreeData(); renderApp(); });
+  if(next) next.addEventListener("click",async()=>{ scheduleWeekOffset++; await loadFreeData(); renderApp(); });
+  document.querySelectorAll("[data-sched-template]").forEach(b=>b.addEventListener("click",async()=>{
+    const tpl=SCHED_TEMPLATES[b.dataset.schedTemplate]; if(!tpl) return;
+    const tasks=tpl.tasks.map(t=>({...t,startDate:schedToday()}));
+    const {res,data}=await apiFetch("/api/schedule/tasks",{method:"POST",body:JSON.stringify({tasks})});
+    if(res.ok){ pvShowToast("Template added",tpl.label+" tasks added. Edit or delete any of them.","success");
+      await loadFreeData(); renderApp(); }
+    else pvShowToast("Could not add template",data.error||"Please try again.","alert");
+  }));
+  document.querySelectorAll("[data-sched-done]").forEach(cb=>cb.addEventListener("change",async()=>{
+    const {res}=await apiFetch("/api/schedule/done",{method:"POST",body:JSON.stringify({
+      taskId:cb.dataset.schedDone,occurrenceDate:cb.dataset.schedDate,done:cb.checked})});
+    if(res.ok){ if(cb.checked) pvNotify("Task Done","Great — one more task completed today.","trade",false);
+      await loadFreeData(); renderApp(); }
+  }));
+  document.querySelectorAll("[data-sched-edit]").forEach(b=>b.addEventListener("click",()=>{
+    editingScheduleId=b.dataset.schedEdit; scheduleView="today"; renderApp();
+    const f=$("scheduleForm"); if(f) f.scrollIntoView({behavior:"smooth"}); }));
+  document.querySelectorAll("[data-sched-del]").forEach(b=>b.addEventListener("click",async()=>{
+    if(!confirm("Delete this task series? All its repeats will be removed.")) return;
+    await apiFetch("/api/schedule/tasks/"+b.dataset.schedDel,{method:"DELETE"});
+    if(editingScheduleId===b.dataset.schedDel) editingScheduleId=null;
+    await loadFreeData(); renderApp(); }));
+  const cancel=$("schedCancelEdit");
+  if(cancel) cancel.addEventListener("click",()=>{ editingScheduleId=null; renderApp(); });
+  const form=$("scheduleForm");
+  if(form) form.addEventListener("submit",async e=>{ e.preventDefault();
+    const fd=new FormData(form); const msg=form.querySelector("[data-form-msg]");
+    const body={ title:fd.get("title"), category:fd.get("category"), startDate:fd.get("startDate"),
+      startTime:fd.get("startTime"), endTime:fd.get("endTime")||null, repeatRule:fd.get("repeatRule"),
+      weekdays:fd.getAll("weekday").map(Number), reminderMinutes:Number(fd.get("reminderMinutes")),
+      notes:fd.get("notes")||"" };
+    const url = editingScheduleId?"/api/schedule/tasks/"+editingScheduleId:"/api/schedule/tasks";
+    const {res,data}=await apiFetch(url,{method:editingScheduleId?"PATCH":"POST",body:JSON.stringify(body)});
+    if(res.ok){ const wasEdit=!!editingScheduleId; editingScheduleId=null;
+      pvShowToast(wasEdit?"Task updated":"Task added","Reminder will ring before the task time.","success");
+      await loadFreeData(); renderApp(); }
+    else msg.textContent=data.error||"Could not save task. Please check date and time.";
+  });
+}
+function checkScheduleReminders(){
+  const nowMs=Date.now();
+  const due=scheduleOccurrences.filter(o=>!o.done && o.reminderMinutes>0 &&
+    new Date(o.date+"T"+o.startTime+":00").getTime()-(o.reminderMinutes)*60000<=nowMs &&
+    new Date(o.date+"T"+o.startTime+":00").getTime()>=nowMs-60000);
+  if(!pvScheduleSeeded){ due.forEach(o=>pvSeenSchedule.add(o.taskId+"|"+o.date)); pvScheduleSeeded=true; return; }
+  due.forEach(o=>{
+    const key=o.taskId+"|"+o.date;
+    if(pvSeenSchedule.has(key)) return;
+    pvSeenSchedule.add(key);
+    pvNotify("Schedule Reminder", o.title+" at "+schedFmtTime(o.startTime)+" ("+o.category+")","reminder",true);
+  });
+}
+
 function remindersHtml(){
   const today=new Date();today.setHours(0,0,0,0);
   const row=r=>{
@@ -2944,7 +3156,14 @@ function bindAdmin() {
 /* ---------- App page router ---------- */
 function renderAppPage() {
   const mount = $("appPageMount");
-  if (activePage === "dashboard") mount.innerHTML = dashboardHtml();
+  if (activePage === "dashboard") { mount.innerHTML = dashboardHtml();
+    const osb = $("openScheduleBtn");
+    if (osb) osb.addEventListener("click", () => { activePage = "schedule"; renderApp(); });
+    document.querySelectorAll("[data-sched-done]").forEach(cb=>cb.addEventListener("change",async()=>{
+      await apiFetch("/api/schedule/done",{method:"POST",body:JSON.stringify({
+        taskId:cb.dataset.schedDone,occurrenceDate:cb.dataset.schedDate,done:cb.checked})});
+      await loadFreeData(); renderApp(); }));
+  }
   else if (activePage === "journal") {
     mount.innerHTML = featureOn("journal") ? journalHtml()
       : `<div class="empty">Trading Journal is temporarily unavailable.</div>`;
@@ -2962,6 +3181,7 @@ function renderAppPage() {
   }
   else if (activePage === "goals") { mount.innerHTML = personaPageHtml("money"); bindEntryForms();
     mount.insertAdjacentHTML("beforeend", remindersHtml()); bindReminders(); }
+  else if (activePage === "schedule") { mount.innerHTML = scheduleHtml(); bindSchedule(); }
   else if (activePage === "calculators") {
     mount.innerHTML = featureOn("calculators")
       ? `<p style="color:var(--muted);margin-bottom:18px">Calculators follow your display currency (${esc(displayCurrency)}).</p>` + calculatorsHtml("app")
@@ -3358,16 +3578,24 @@ hg:"BTC risk appetite, Dollar aur rates ke saath chalta hai, crypto news bhi asa
 en:"Why journal + mindset: most losses repeat from the same few mistakes — oversizing, no stop loss, revenge trades, trading news without a plan. Recording mindset with every trade and reviewing the Weekly Report shows your pattern with proof, so you fix behaviour, not just strategy. Discipline over emotion is the Parth Vision way.",
 hi:"Journal + mindset क्यों: ज़्यादातर loss उन्हीं कुछ गलतियों से दोहराते हैं — oversizing, stop loss नहीं, revenge trade, बिना plan news trading। हर trade के साथ mindset लिखने और Weekly Report review करने से आपका pattern सबूत के साथ दिखता है, ताकि आप behaviour ठीक करें, सिर्फ़ strategy नहीं। Discipline over emotion ही Parth Vision का तरीका है।",
 hg:"Journal kyun: zyadatar loss wahi galtiyon se dohrate hain — oversizing, stop loss nahi, revenge trade. Mindset likhne aur Weekly Report dekhne se pattern saaf dikhta hai. Discipline over emotion."},
+{id:"schedule-plan",page:"schedule",k:["schedule","planning","plan my day","din plan","schedule kaise","शेड्यूल","योजना","task add","routine"],
+en:"Schedule Planning — plan your day and week:\n1) Open Schedule Planning from the menu.\n2) Add task: title, category (Work, Trading, Family, Health, Content, Personal), date, start/end time.\n3) Repeat: once, daily, weekly on chosen days, or monthly.\n4) Choose a reminder (5/15/30/60 min before) — sound + popup ring before the task (Settings controls sound/popup).\n5) Tick Done when finished; today's progress and streak show at the top. Week View shows Monday to Sunday. Templates (Content Creator, Trader, Office day) add editable starter tasks in one tap.",
+hi:"Schedule Planning — अपना दिन और हफ़्ता plan करें:\n1) Menu से Schedule Planning खोलें।\n2) Task जोड़ें: title, category (Work, Trading, Family, Health, Content, Personal), date, start/end time।\n3) Repeat चुनें: एक बार, रोज़, हफ़्ते में तय दिन, या महीने में।\n4) Reminder चुनें (5/15/30/60 minute पहले) — task से पहले sound + popup बजेगा (Settings से control होता है)।\n5) काम पूरा होने पर Done tick करें; आज का progress और streak ऊपर दिखेगा। Week View में सोमवार से रविवार तक पूरा schedule दिखता है। Template से एक tap में तैयार tasks जुड़ जाते हैं, बाद में edit कर सकते हैं।",
+hg:"Schedule Planning — apna din aur hafta plan karo:\n1) Menu se Schedule Planning kholo.\n2) Task add karo: title, category (Work, Trading, Family, Health, Content, Personal), date, start/end time.\n3) Repeat chuno: once, daily, weekly tay din, ya monthly.\n4) Reminder chuno (5/15/30/60 min pehle) — task se pehle sound + popup bajega.\n5) Kaam pura hone par Done tick karo; aaj ka progress upar dikhega. Week View me Monday se Sunday tak pura schedule. Template se ek tap me ready tasks jud jayenge."},
+{id:"schedule-reminder",page:"schedule",k:["schedule reminder","task reminder","reminder sound schedule","टास्क रिमाइंडर"],
+en:"Schedule reminders ring before your task time (you choose 5/15/30/60 minutes before) with sound + popup + browser notification, using the same Settings toggles as price alerts. First enable sound once from Price Alerts → Enable Alert Sound & Notifications so the browser allows audio. Due-soon tasks are highlighted in gold.",
+hi:"Schedule reminder आपके task time से पहले बजता है (5/15/30/60 minute पहले, आप चुनते हैं) — sound + popup + browser notification के साथ, Settings के वही toggles लागू होते हैं। Sound के लिए एक बार Price Alerts → Enable Alert Sound & Notifications से permission दें। Due-soon task gold रंग में highlight होगा।",
+hg:"Schedule reminder task time se pehle bajta hai (5/15/30/60 min pehle) sound + popup ke saath. Sound ke liye ek baar Price Alerts se Enable Alert Sound permission do. Due-soon task gold highlight hoga."},
 );
 
-const PV_PAGE_LABEL = {dashboard:"Dashboard",journal:"Trading Journal",job:"Job & Salary",business:"Business",sip:"SIP & Investment",emi:"EMI & Loans",calculators:"Calculators",goals:"Goals & Reminders",markets:"Markets",learn:"Learn",membership:"Membership",settings:"Settings",admin:"Admin Panel"};
+const PV_PAGE_LABEL = {dashboard:"Dashboard",journal:"Trading Journal",job:"Job & Salary",business:"Business",sip:"SIP & Investment",emi:"EMI & Loans",calculators:"Calculators",goals:"Goals & Reminders",schedule:"Schedule Planning",markets:"Markets",learn:"Learn",membership:"Membership",settings:"Settings",admin:"Admin Panel"};
 const PV_TXT = {
   hello:{en:"Namaste! I am your Parth Vision Help Assistant. Ask me anything about using this platform — journal, alerts, EMI/SIP planners, charts, news — or trading education like candlestick patterns. Hindi ya English, dono chalega.",
     hi:"नमस्ते! मैं आपका Parth Vision Help Assistant हूँ। इस platform को इस्तेमाल करने के बारे में कुछ भी पूछिए — journal, alerts, EMI/SIP planner, chart, news — या candlestick patterns जैसी trading education। हिंदी या English, दोनों चलेगा।",
     hg:"Namaste! Main aapka Parth Vision Help Assistant hoon. Platform use karne ke baare me kuch bhi puchho — journal, alerts, EMI/SIP planner, chart, news — ya candlestick patterns. Hindi ya English, dono chalega."},
-  fallback:{en:"I could not match that exactly. I can help with: adding trades, spot/DCA, price alerts, watchlist, charts & drawing, economic calendar/news, currency strength, Smart EMI, Smart SIP, budget, invoice/GST, goal tracker, reminders, referral, membership payment, settings, and trading education (candlesticks, trend, reversal, risk). Try one of the questions below, or rephrase in Hindi/English.",
-    hi:"यह सवाल ठीक से match नहीं हुआ। मैं इनमें मदद कर सकता हूँ: trade जोड़ना, spot/DCA, price alerts, watchlist, chart और drawing, economic calendar/news, currency strength, Smart EMI, Smart SIP, budget, invoice/GST, goal tracker, reminders, referral, membership payment, settings, और trading education (candlestick, trend, reversal, risk)। नीचे के सवालों में से चुनिए या Hindi/English में दूसरे शब्दों में पूछिए।",
-    hg:"Ye sawal exact match nahi hua. Main inme madad kar sakta hoon: trade add, spot/DCA, alerts, watchlist, chart/drawing, news calendar, strength meter, Smart EMI/SIP, budget, invoice/GST, goal, reminders, referral, membership payment, settings, aur trading education. Neeche ke sawalon me se chuno ya dusre shabdon me puchho."},
+  fallback:{en:"I could not match that exactly. I can help with: adding trades, spot/DCA, price alerts, watchlist, charts & drawing, economic calendar/news, currency strength, Smart EMI, Smart SIP, budget, invoice/GST, goal tracker, reminders, schedule planning, referral, membership payment, settings, and trading education (candlesticks, trend, reversal, risk). Try one of the questions below, or rephrase in Hindi/English.",
+    hi:"यह सवाल ठीक से match नहीं हुआ। मैं इनमें मदद कर सकता हूँ: trade जोड़ना, spot/DCA, price alerts, watchlist, chart और drawing, economic calendar/news, currency strength, Smart EMI, Smart SIP, budget, invoice/GST, goal tracker, reminders, schedule planning, referral, membership payment, settings, और trading education (candlestick, trend, reversal, risk)। नीचे के सवालों में से चुनिए या Hindi/English में दूसरे शब्दों में पूछिए।",
+    hg:"Ye sawal exact match nahi hua. Main inme madad kar sakta hoon: trade add, spot/DCA, alerts, watchlist, chart/drawing, news calendar, strength meter, Smart EMI/SIP, budget, invoice/GST, goal, reminders, schedule planning, referral, membership payment, settings, aur trading education. Neeche ke sawalon me se chuno ya dusre shabdon me puchho."},
   signal:{en:"I cannot give buy/sell signals, entry calls or price predictions — Parth Vision is education and risk awareness only, and nobody can guarantee market direction. What I can do: explain the live context (price, news result, currency strength), candlestick/trend concepts, and help you plan risk with the Risk Calculator and journal. Ask me “news ka matlab kya hai?” or “risk kaise manage karein?”",
     hi:"मैं buy/sell signal, entry call या price prediction नहीं दे सकता — Parth Vision सिर्फ़ education और risk awareness है, और market की direction की guarantee कोई नहीं दे सकता। मैं यह कर सकता हूँ: live context समझाना (price, news result, currency strength), candlestick/trend concepts, और Risk Calculator व journal से risk plan में मदद। पूछिए “news ka matlab kya hai?” या “risk kaise manage karein?”",
     hg:"Main buy/sell signal ya price prediction nahi de sakta — Parth Vision sirf education aur risk awareness hai, guarantee koi nahi de sakta. Main live context (price, news, strength), candlestick/trend aur risk planning samjha sakta hoon. Puchho “news ka matlab kya hai?”"},

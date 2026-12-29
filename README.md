@@ -218,3 +218,16 @@ and live context from the platform's own ticker, economic calendar and
 currency strength data. Education only: it refuses buy/sell signals and price
 predictions and never invents live values. Architecture allows an admin to
 connect their own free API key later; nothing is required.
+
+## Schedule Planning (v5.5.0)
+
+Member-app **Schedule Planning** section for everyone: Today view and
+Monday–Sunday Week view, tasks with start/end time, category colours
+(Work, Trading, Family, Health, Content, Personal), notes, repeat rules
+(once / daily / weekly on chosen days / monthly), reminder minutes before
+(sound + toast + browser notification via the existing Settings toggles),
+done tick per occurrence, day progress and streak, and one-tap editable
+templates (Content Creator Day, Trader Day, Office Day). Dashboard shows
+today's schedule and the next upcoming task. Data is per-user text only
+(`schedule_tasks`, `schedule_done`); Help Assistant knows how to use it in
+English, Hindi and Hinglish.
