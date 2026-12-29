@@ -194,6 +194,14 @@ There are no default or hardcoded admin credentials in this repository.
 - Calculator and market data are education tools, not financial advice.
 
 
-## v5.2.0 journal UX
+## v5.3.0 journal UX
 - Add Trade / Add Spot Buy button opens a popup; entry, SL, TP, trailing SL, exit and lot auto-fill P&L in the P&L field with pips/points directly below it. No leverage field. Currency is set once at the top of each section and remembered.
 - Saving shows a 10-second overview report (entry, SL, TP, trailing, exit, pips/points, total P&L, Win/Loss) with a Done button, then the trade is in the journal and summaries/dashboard update automatically.
+
+## Free features (v5.3.0)
+Price alerts with in-app notification bell, Risk Calculator Pro, Weekly Report Card,
+Fear & Greed (Alternative.me free API), Top Gainers/Losers, live Watchlist, Budget
+Planner (50/30/20), Reminders, Invoice Generator (browser print/PDF), GST Calculator,
+Goal Tracker, Loan vs Invest compare, Currency Converter (ECB/Frankfurter), admin-managed
+Learn lessons (text/link only), and referral codes rewarding free Pro days. All free,
+text-only, no uploads.

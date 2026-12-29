@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Parth Vision platform server (v5.1)
+ * Parth Vision platform server (v5.3)
  * - Serves the English-only frontend (index.html, sw.js)
  * - Preserves the v3 API contracts: auth, trades, DCA, watchlist,
  *   DCA plans, manual payments, admin overview/pricing/review
@@ -44,7 +44,7 @@ const PERSONAS = ["trader", "job", "business", "sip", "emi", "money"];
 const ENTRY_KINDS = {
   trader: ["journal", "withdrawal", "level", "note"],
   job: ["income", "expense", "bill", "goal", "note"],
-  business: ["sale", "expense", "receivable", "payable", "note"],
+  business: ["sale", "expense", "receivable", "payable", "invoice", "note"],
   sip: ["sip", "investment", "goal", "note"],
   emi: ["loan", "payment", "note"],
   money: ["goal", "reminder", "note"],
@@ -385,6 +385,31 @@ async function initDb() {
     ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS data JSONB NOT NULL DEFAULT '{}'::jsonb;
     ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
     ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
+    CREATE TABLE IF NOT EXISTS price_alerts (
+      id UUID PRIMARY KEY, member_id TEXT NOT NULL, symbol TEXT NOT NULL,
+      direction TEXT NOT NULL DEFAULT 'above', target_price NUMERIC(24,10) NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active', triggered_price NUMERIC(24,10),
+      triggered_at TIMESTAMPTZ, created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS reminders (
+      id UUID PRIMARY KEY, member_id TEXT NOT NULL, title TEXT NOT NULL,
+      kind TEXT NOT NULL DEFAULT 'custom', amount NUMERIC(18,4), currency TEXT NOT NULL DEFAULT 'INR',
+      due_date DATE NOT NULL, repeat_rule TEXT NOT NULL DEFAULT 'none',
+      status TEXT NOT NULL DEFAULT 'active', note TEXT DEFAULT '',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS lessons (
+      id UUID PRIMARY KEY, title TEXT NOT NULL, category TEXT NOT NULL,
+      description TEXT DEFAULT '', url TEXT DEFAULT '', sort_order INT NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by TEXT;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS referral_reward_days INT NOT NULL DEFAULT 7;
+    CREATE INDEX IF NOT EXISTS idx_alerts_member ON price_alerts (member_id, status);
+    CREATE INDEX IF NOT EXISTS idx_reminders_member ON reminders (member_id, due_date);
+    CREATE INDEX IF NOT EXISTS idx_lessons_category ON lessons (category, sort_order);
     CREATE INDEX IF NOT EXISTS idx_visits_time ON page_visits (visited_at DESC);
     CREATE INDEX IF NOT EXISTS idx_trades_market ON trades (market_type, symbol);
     CREATE INDEX IF NOT EXISTS idx_entries_member ON platform_entries (member_id, persona, kind);
@@ -417,6 +442,19 @@ async function initDb() {
       await pool.query("UPDATE users SET role='admin' WHERE email=$1", [ADMIN_EMAIL]);
     }
   }
+
+  try {
+    const noCode = await pool.query("SELECT email,handle,member_id FROM users WHERE referral_code IS NULL OR referral_code=''");
+    for (const u of noCode.rows) {
+      const base = String(u.handle||u.member_id||"PV").replace(/[^a-zA-Z0-9]/g,"").toUpperCase().slice(0,12) || "PV";
+      let code = base, n = 1;
+      while (true) {
+        try { await pool.query("UPDATE users SET referral_code=$1 WHERE email=$2",[code,u.email]); break; }
+        catch(e){ if(e.code!=="23505") throw e; n++; code = base+n; }
+      }
+    }
+    await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code)");
+  } catch(err){ console.warn("Referral code backfill skipped:",err.message); }
   console.log("PostgreSQL schema verified.");
 }
 
@@ -440,7 +478,7 @@ async function authUser(req) {
   if (!token) return { user: null, reason: "MISSING_TOKEN" };
   const r = await pool.query(
     `SELECT u.email,u.member_id,u.username,u.username_locked,u.handle,u.role,u.plan,
-            u.starting_equity,u.last_active_at,u.created_at,u.base_currency,u.country,u.plan_expires_at
+            u.starting_equity,u.last_active_at,u.created_at,u.base_currency,u.country,u.plan_expires_at,u.referral_code,u.referred_by
      FROM sessions s JOIN users u ON u.email=s.email WHERE s.token=$1`, [token]);
   if (!r.rows[0]) return { user: null, reason: "SESSION_NOT_FOUND" };
   pool.query("UPDATE users SET last_active_at=NOW() WHERE email=$1", [r.rows[0].email]).catch(() => {});
@@ -493,7 +531,7 @@ function siteSettings(cfg) {
     tickerDisabled: Array.isArray(cfg.ticker_disabled) ? cfg.ticker_disabled : [] };
 }
 async function configPayload() {
-  if (!pool) return { ...DEFAULT_CONFIG, payment: paymentConfig(ENV_PAYMENT_AMOUNT, null), site: DEFAULT_SITE };
+  if (!pool) return { ...DEFAULT_CONFIG, payment: paymentConfig(ENV_PAYMENT_AMOUNT, null), site: DEFAULT_SITE, referralRewardDays: 7 };
   const cfg = (await pool.query("SELECT * FROM app_config WHERE id=1")).rows[0] || {};
   const q = num(cfg.quarter_pass_price_usd, 4), al = num(cfg.annual_list_price_usd, 16), ao = num(cfg.annual_offer_price_usd, 12);
   return {
@@ -502,7 +540,7 @@ async function configPayload() {
     quarterPassPriceUsd: q, annualListPriceUsd: al, annualOfferPriceUsd: ao,
     annualDiscountPct: discountPct(al, ao),
     network: cfg.network || DEFAULT_CONFIG.network, token: cfg.token || "USDT",
-    payment: paymentConfig(ao, cfg.payment_address), site: siteSettings(cfg),
+    payment: paymentConfig(ao, cfg.payment_address), site: siteSettings(cfg), referralRewardDays: Number(cfg.referral_reward_days ?? 7),
   };
 }
 
@@ -688,6 +726,49 @@ async function strengthPayload() {
 }
 
 
+
+/* ---------- Free features v5.3: alerts, reminders, learn, referral ---------- */
+async function fearGreedPayload() {
+  return cachedFetch("fear-greed", 30*60*1000, async () => {
+    const r = await fetchJson("https://api.alternative.me/fng/?limit=1", 8000);
+    const d = r && Array.isArray(r.data) ? r.data[0] : null;
+    if (!d || !Number.isFinite(Number(d.value))) throw new Error("Fear and greed unavailable");
+    return { available:true, value:Number(d.value), label:d.value_classification||"",
+      updatedAt:new Date().toISOString(), source:"Alternative.me (free)" };
+  });
+}
+function displaySafeCurrency(b){ return /^[A-Z]{3}$/.test(String(b.currency||"").toUpperCase()) ? String(b.currency).toUpperCase() : "INR"; }
+function cleanSymbol(v){ return String(v||"").trim().toUpperCase().replace(/[^A-Z0-9\/]/g,"").slice(0,20); }
+async function checkAlerts(user) {
+  const r = await pool.query("SELECT * FROM price_alerts WHERE member_id=$1 ORDER BY created_at DESC LIMIT 100",[user.member_id]);
+  const active = r.rows.filter(a=>a.status==="active");
+  if (active.length) {
+    try {
+      const tick = await tickerPayload();
+      const bySym = Object.fromEntries((tick.items||[]).map(i=>[i.symbol,i]));
+      for (const a of active) {
+        const item = bySym[a.symbol] || bySym[a.symbol.replace("USDT","")] || bySym[a.symbol.replace("USD","/USD")];
+        if (!item || item.price===null || item.price===undefined) continue;
+        const hit = a.direction==="below" ? item.price <= Number(a.target_price) : item.price >= Number(a.target_price);
+        if (hit) {
+          await pool.query("UPDATE price_alerts SET status='triggered',triggered_price=$1,triggered_at=NOW() WHERE id=$2",[item.price,a.id]);
+          a.status="triggered"; a.triggered_price=item.price; a.triggered_at=new Date().toISOString();
+        }
+      }
+    } catch { /* alerts stay active; never invent a trigger */ }
+  }
+  return r.rows;
+}
+async function grantProDays(email, days) {
+  const d = Math.max(0, Math.min(365, Math.round(Number(days)||0)));
+  if (!d) return;
+  const cur = await pool.query("SELECT plan_expires_at FROM users WHERE email=$1",[email]);
+  if (!cur.rowCount) return;
+  const base = Math.max(Date.now(), cur.rows[0].plan_expires_at ? new Date(cur.rows[0].plan_expires_at).getTime() : 0);
+  const expiry = new Date(base + d*86400000).toISOString();
+  await pool.query("UPDATE users SET plan='ANNUAL_VISION',plan_expires_at=$2 WHERE email=$1",[email,expiry]);
+}
+
 /* ---------- Trade auto-calculation (futures + spot) ----------
    Instrument conventions (shown to the user in the form):
    - Forex majors: pip 0.0001 (JPY pairs 0.01), point = pip/10,
@@ -786,9 +867,9 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.2.0",
+        ok: true, service: "parth-vision", version: "5.3.0",
         database: pool ? "connected" : "unavailable",
-        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel"],
+        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","referral"],
       });
     }
     if (req.method === "GET" && p === "/api/config") return sendJson(res, 200, { config: await configPayload() });
@@ -808,6 +889,17 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && p === "/api/fx") {
       try { const fx = await fxRates(); return sendJson(res, 200, { base: fx.base, date: fx.date, rates: fx.rates }); }
       catch { return sendJson(res, 200, { base: "USD", date: null, rates: { USD: 1 }, note: "Exchange rates temporarily unavailable." }); }
+    }
+
+
+    if (req.method === "GET" && p === "/api/market/fear-greed") {
+      try { return sendJson(res, 200, await fearGreedPayload()); }
+      catch { return sendJson(res, 200, { available:false, value:null, label:"", note:"Fear & Greed data temporarily unavailable." }); }
+    }
+    if (req.method === "GET" && p === "/api/learn") {
+      if (!pool) return sendJson(res, 200, { lessons: [] });
+      const r = await pool.query("SELECT id,title,category,description,url,sort_order,created_at FROM lessons ORDER BY category,sort_order,created_at");
+      return sendJson(res, 200, { lessons: r.rows });
     }
 
     if (!pool && p.startsWith("/api/")) {
@@ -835,15 +927,23 @@ const server = http.createServer(async (req, res) => {
       const conflict = await pool.query("SELECT 1 FROM users WHERE email=$1 OR LOWER(handle)=LOWER($2) LIMIT 1", [email, handle]);
       if (conflict.rowCount) return sendJson(res, 409, { error: "Email or handle already registered." });
       const isAdmin = Boolean(ADMIN_EMAIL && email === ADMIN_EMAIL);
+      const refCodeInput = String(b.ref || b.referralCode || "").trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,24);
+      let referrer = null;
+      if (refCodeInput) {
+        const rr = await pool.query("SELECT email,referral_code FROM users WHERE referral_code=$1 LIMIT 1",[refCodeInput]);
+        if (rr.rowCount && rr.rows[0].email !== email) referrer = rr.rows[0];
+      }
+      const myRefBase = handle.replace(/[^a-z0-9]/g,"").toUpperCase().slice(0,12) || "PV";
       let ins = null;
       for (let attempt = 0; attempt < 6 && !ins; attempt++) {
         try {
           ins = await pool.query(
-            `INSERT INTO users (email,member_id,username,username_locked,handle,password_hash,role,plan)
-             VALUES ($1,$2,$3,FALSE,$4,$5,$6,$7)
-             RETURNING email,member_id,username,username_locked,handle,role,plan,starting_equity,last_active_at`,
+            `INSERT INTO users (email,member_id,username,username_locked,handle,password_hash,role,plan,referral_code,referred_by)
+             VALUES ($1,$2,$3,FALSE,$4,$5,$6,$7,$8,$9)
+             RETURNING email,member_id,username,username_locked,handle,role,plan,starting_equity,last_active_at,referral_code,referred_by`,
             [email, isAdmin ? "PV-ADMIN" : await nextMemberId(), handle.slice(1), handle, hashPassword(password),
-             isAdmin ? "admin" : "member", isAdmin ? "ANNUAL_VISION" : "PENDING_PLAN"]);
+             isAdmin ? "admin" : "member", isAdmin ? "ANNUAL_VISION" : "PENDING_PLAN",
+             attempt === 0 ? myRefBase : myRefBase + (attempt + 1), referrer ? referrer.referral_code : null]);
         } catch (err) {
           if (!err || err.code !== "23505") throw err;
           const again = await pool.query("SELECT 1 FROM users WHERE email=$1 OR LOWER(handle)=LOWER($2) LIMIT 1", [email, handle]);
@@ -852,6 +952,15 @@ const server = http.createServer(async (req, res) => {
         }
       }
       if (!ins) return sendJson(res, 500, { error: "Could not create your account right now. Please try again in a moment." });
+      if (referrer && !isAdmin) {
+        try {
+          const cfg = await configPayload();
+          const days = Number(cfg.referralRewardDays ?? 7);
+          if (days > 0) { await grantProDays(email, days); await grantProDays(referrer.email, days);
+            const fresh = await pool.query("SELECT plan,plan_expires_at FROM users WHERE email=$1",[email]);
+            if (fresh.rows[0]) { ins.rows[0].plan = fresh.rows[0].plan; ins.rows[0].plan_expires_at = fresh.rows[0].plan_expires_at; } }
+        } catch(err){ console.warn("Referral reward skipped:",err.message); }
+      }
       const token = crypto.randomBytes(32).toString("hex");
       await pool.query("INSERT INTO sessions (token,email) VALUES ($1,$2)", [token, email]);
       return sendJson(res, 201, { token, user: ins.rows[0] });
@@ -1115,6 +1224,112 @@ const server = http.createServer(async (req, res) => {
          WHERE id=$5 AND member_id=$6 RETURNING *`,
         [actualBuy, actualQty, num(b.slippagePct, 0), target, b.planId, user.member_id]);
       return sendJson(res, 200, { plan: upd.rows[0] });
+    }
+
+
+    if (req.method === "GET" && p === "/api/alerts") {
+      const user = await requireUser(req, res); if (!user) return;
+      return sendJson(res, 200, { alerts: await checkAlerts(user) });
+    }
+    if (req.method === "POST" && p === "/api/alerts") {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const symbol = cleanSymbol(b.symbol), target = num(b.targetPrice, 0);
+      const direction = b.direction === "below" ? "below" : "above";
+      if (!symbol || !(target > 0)) return sendJson(res, 400, { error: "Choose a symbol and a target price above zero." });
+      const ins = await pool.query(
+        "INSERT INTO price_alerts (id,member_id,symbol,direction,target_price) VALUES ($1,$2,$3,$4,$5) RETURNING *",
+        [crypto.randomUUID(), user.member_id, symbol, direction, target]);
+      return sendJson(res, 201, { alert: ins.rows[0], alerts: await checkAlerts(user) });
+    }
+    if (req.method === "DELETE" && p.startsWith("/api/alerts/")) {
+      const user = await requireUser(req, res); if (!user) return;
+      await pool.query("DELETE FROM price_alerts WHERE id=$1 AND member_id=$2",[p.split("/").pop(),user.member_id]);
+      return sendJson(res, 200, { ok:true, alerts: await checkAlerts(user) });
+    }
+    if (req.method === "GET" && p === "/api/reminders") {
+      const user = await requireUser(req, res); if (!user) return;
+      const r = await pool.query("SELECT * FROM reminders WHERE member_id=$1 ORDER BY due_date ASC, created_at DESC LIMIT 200",[user.member_id]);
+      return sendJson(res, 200, { reminders: r.rows });
+    }
+    if (req.method === "POST" && p === "/api/reminders") {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const title = String(b.title||"").trim().slice(0,120);
+      const kind = ["bill","emi","sip","custom"].includes(b.kind) ? b.kind : "custom";
+      const due = String(b.dueDate||"").slice(0,10);
+      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return sendJson(res, 400, { error: "Reminder title and due date are required." });
+      const ins = await pool.query(
+        `INSERT INTO reminders (id,member_id,title,kind,amount,currency,due_date,repeat_rule,note)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+        [crypto.randomUUID(),user.member_id,title,kind,num(b.amount),String(b.currency||displaySafeCurrency(b)).toUpperCase().slice(0,3),due,
+         ["none","monthly","yearly"].includes(b.repeatRule)?b.repeatRule:"none",String(b.note||"").slice(0,300)]);
+      return sendJson(res, 201, { reminder: ins.rows[0] });
+    }
+    if (req.method === "PATCH" && p.startsWith("/api/reminders/")) {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const status = b.status === "done" ? "done" : "active";
+      const upd = await pool.query("UPDATE reminders SET status=$1 WHERE id=$2 AND member_id=$3 RETURNING *",[status,p.split("/").pop(),user.member_id]);
+      if (!upd.rowCount) return sendJson(res, 404, { error: "Reminder not found." });
+      return sendJson(res, 200, { reminder: upd.rows[0] });
+    }
+    if (req.method === "DELETE" && p.startsWith("/api/reminders/")) {
+      const user = await requireUser(req, res); if (!user) return;
+      await pool.query("DELETE FROM reminders WHERE id=$1 AND member_id=$2",[p.split("/").pop(),user.member_id]);
+      return sendJson(res, 200, { ok:true });
+    }
+    if (req.method === "DELETE" && p.startsWith("/api/watchlist/")) {
+      const user = await requireUser(req, res); if (!user) return;
+      await pool.query("DELETE FROM watchlist WHERE id=$1 AND member_id=$2",[p.split("/").pop(),user.member_id]);
+      const r = await pool.query("SELECT * FROM watchlist WHERE member_id=$1 ORDER BY created_at DESC",[user.member_id]);
+      return sendJson(res, 200, { ok:true, items:r.rows });
+    }
+    if (req.method === "GET" && p === "/api/notifications") {
+      const user = await requireUser(req, res); if (!user) return;
+      const alerts = await checkAlerts(user);
+      const rem = await pool.query(
+        "SELECT * FROM reminders WHERE member_id=$1 AND status='active' AND due_date <= CURRENT_DATE + INTERVAL '7 days' ORDER BY due_date ASC LIMIT 50",[user.member_id]);
+      const triggered = alerts.filter(a=>a.status==="triggered");
+      return sendJson(res, 200, { count: triggered.length + rem.rows.length,
+        triggeredAlerts: triggered, dueReminders: rem.rows });
+    }
+    if (req.method === "GET" && p === "/api/referral") {
+      const user = await requireUser(req, res); if (!user) return;
+      let code = user.referral_code;
+      if (!code) {
+        code = String(user.handle||user.member_id||"PV").replace(/[^a-zA-Z0-9]/g,"").toUpperCase().slice(0,12)||"PV";
+        try { await pool.query("UPDATE users SET referral_code=$1 WHERE email=$2",[code,user.email]); }
+        catch { code = code + Math.floor(100+Math.random()*900);
+          await pool.query("UPDATE users SET referral_code=$1 WHERE email=$2",[code,user.email]).catch(()=>{}); }
+      }
+      const invited = await pool.query("SELECT COUNT(*)::int AS cnt FROM users WHERE referred_by=$1",[code]);
+      const cfg = await configPayload();
+      return sendJson(res, 200, { code, invited: invited.rows[0].cnt, rewardDays: cfg.referralRewardDays });
+    }
+    if (req.method === "POST" && p === "/api/admin/lessons") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const b = await readBody(req);
+      const title = String(b.title||"").trim().slice(0,160);
+      const category = ["Crypto","Forex & Gold","Business Models","Financial Knowledge"].includes(b.category) ? b.category : "Financial Knowledge";
+      if (!title) return sendJson(res, 400, { error: "Lesson title is required." });
+      const ins = await pool.query(
+        "INSERT INTO lessons (id,title,category,description,url,sort_order) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *",
+        [crypto.randomUUID(),title,category,String(b.description||"").slice(0,600),
+         String(b.url||"").trim().slice(0,500),Math.round(num(b.sortOrder,0))]);
+      return sendJson(res, 201, { lesson: ins.rows[0] });
+    }
+    if (req.method === "DELETE" && p.startsWith("/api/admin/lessons/")) {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      await pool.query("DELETE FROM lessons WHERE id=$1",[p.split("/").pop()]);
+      return sendJson(res, 200, { ok:true });
+    }
+    if (req.method === "POST" && p === "/api/admin/referral-settings") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const b = await readBody(req);
+      const days = Math.max(0, Math.min(365, Math.round(num(b.rewardDays, 7))));
+      await pool.query("UPDATE app_config SET referral_reward_days=$1,updated_at=NOW() WHERE id=1",[days]);
+      return sendJson(res, 200, { referralRewardDays: days });
     }
 
     if (req.method === "POST" && p === "/api/payments") {

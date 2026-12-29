@@ -218,6 +218,16 @@ details.optional summary{cursor:pointer;color:var(--muted);font-weight:700}
 .tickItem{cursor:pointer}
 [data-chart]{cursor:pointer}
 @media(max-width:640px){.chartModal{padding:0}.chartBox{border-radius:0;max-width:none}.tvChart{min-height:60vh}}
+
+.badge.red{background:rgba(255,107,122,.18);color:#ff9aa6}
+.bellBtn{position:relative}
+.bellPanel{position:absolute;right:22px;top:150px;z-index:60;width:min(360px,calc(100vw - 32px));background:#081126;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.bellPanel p{font-size:14px}
+.invoicePreview{margin-top:16px}
+.invoiceBox{background:#fff;color:#111;border-radius:14px;padding:22px}
+.invoiceBox h3{color:#111}.invoiceBox p{color:#333}
+@media print{body *{visibility:hidden}.invoicePreview,.invoicePreview *{visibility:visible}.invoicePreview{position:absolute;inset:0;margin:0}.invoiceBox{box-shadow:none}}
+.appMain{overflow-x:hidden;min-width:0}.card{min-width:0}.grid>*{min-width:0}
 </style>
 </head>
 <body>
@@ -811,6 +821,8 @@ function marketsHtml() {
     <button class="btn small" data-refresh="markets">Refresh</button></div>
   <div class="tickerBar" style="border:1px solid var(--line);border-radius:14px;margin-bottom:18px">
     <div class="tickerTrack appTickerTrack">${tickerHtml()}</div><span class="tickerUpdated">Updating prices...</span></div>
+  <div class="grid g2" style="margin-bottom:18px">${fearGreedHtml()}${watchlistHtml()}</div>
+  <div style="margin-bottom:18px">${gainersHtml()}</div>
   ${groups.map(([g,title]) => `<div class="card" style="margin-bottom:18px"><h3>${title}</h3>
     <div class="tableWrap"><table><thead><tr><th>Instrument</th><th>Price</th><th>24h / Daily Change</th><th>Source</th></tr></thead>
     <tbody>${items.filter((i)=>i.group===g).map((i)=>`<tr>
@@ -826,6 +838,8 @@ function marketsHtml() {
   <p style="color:var(--muted);font-size:13.5px;margin-top:16px">Free for everyone — no login needed. Crypto live via Kraken/Binance; forex uses ECB daily reference rates; metals, oil and indices via Stooq when available. A dash means that source is temporarily unavailable — prices are never invented.</p>`;
 }
 function bindMarkets() {
+  bindWatchlist();
+  document.querySelectorAll('[data-refresh="fear"]').forEach((b)=>b.addEventListener("click",loadFearGreed));
   document.querySelectorAll("[data-refresh]").forEach((b) => b.addEventListener("click", async () => {
     b.textContent = "Refreshing...";
     if (b.dataset.refresh === "markets") { await loadTicker(); renderMarketsMount(); }
@@ -1270,8 +1284,7 @@ $("signupForm").addEventListener("submit", async (e) => {
   $("loginMsg").textContent = "Creating your account...";
   try {
     const res = await fetch("/api/auth/signup", { method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({ email: $("signupEmail").value.trim(), handle: $("signupHandle").value.trim(),
-        password: $("signupPassword").value }) });
+      body: JSON.stringify({ email: $("signupEmail").value.trim(), handle: $("signupHandle").value.trim(), password: $("signupPassword").value, ref: new URLSearchParams(location.search).get("ref") || localStorage.getItem("pv_ref") || "" }) });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.token) return finishAuth(data);
     $("loginMsg").textContent = authError(data, "Could not create your account. Please try again.");
@@ -1331,7 +1344,7 @@ async function enterApp() {
   currentUser = me.data.user;
   localStorage.setItem("pv_user", JSON.stringify(currentUser));
   if (currentUser.base_currency && CUR[currentUser.base_currency]) displayCurrency = currentUser.base_currency;
-  await loadUserData();
+  await loadUserData(); await loadFreeData(); await loadLessons();
   $("publicView").classList.add("hidden");
   $("appView").classList.remove("hidden");
   renderApp();
@@ -1359,6 +1372,7 @@ function renderApp() {
         <h2 id="appPageTitle"></h2>
         <div class="topRight">
           <span class="userChip">${esc(currentUser.handle)}${admin?" · Admin":""} · ${isPro()?"Pro":"Free"}</span>
+          ${bellHtml()}
         </div>
       </div>
       <p style="color:var(--muted);margin-bottom:24px">Totals show in ${esc(displayCurrency)}. Set your currency once at the top of each section — it is remembered.</p>
@@ -1372,7 +1386,7 @@ function renderApp() {
   const titles = Object.fromEntries([...APP_PAGES, ["admin","Admin Panel"]]);
   $("appPageTitle").textContent = titles[activePage] || "Dashboard";
   renderAppPage();
-  bindSectionCurrency();
+  bindSectionCurrency(); bindBell();
 }
 function statCard(k, v, d) {
   return `<div class="stat"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="d">${esc(d||"")}</div></div>`;
@@ -1889,18 +1903,7 @@ function bindJournal() {
 }
 
 /* ---------- Other app pages ---------- */
-function learnHtml() {
-  return `<div class="grid g2">
-    ${[["Crypto","Custody, stablecoins, market structure and risk — before money goes in."],
-       ["Forex & Gold","Pairs, lot size, pip value, news risk and position sizing with dollar examples."],
-       ["Business Models","MLM and business-model maths, judged with numbers not promises."],
-       ["Financial Knowledge","Salary, SIP, loans and budgeting in rupees for Indian households."]]
-      .map(([t,d])=>`<div class="card"><h3>${t}</h3><p>${d}</p>
-        <p style="margin-top:12px"><span class="badge">Hindi videos · Zero hype</span></p></div>`).join("")}
-  </div>
-  <div class="card" style="margin-top:18px"><h3>Zero-hype standard</h3>
-  <p>No signals, no guaranteed returns, no fake income screenshots. Education and risk awareness only — your decisions remain yours.</p></div>`;
-}
+function learnHtml() { return lessonsHtml(); }
 function membershipHtml() {
   const expiry = currentUser.plan_expires_at
     ? new Date(currentUser.plan_expires_at).toLocaleDateString() : null;
@@ -1967,6 +1970,488 @@ function bindSettings() {
   });
 }
 
+
+
+/* ---------- Free features v5.3 (text-only, free APIs) ---------- */
+let priceAlerts = [], reminders = [], watchItems = [], lessons = [], fearGreed = null;
+let notifications = { count: 0, triggeredAlerts: [], dueReminders: [] };
+let referralInfo = null;
+async function loadFreeData() {
+  if (!currentUser) return;
+  const [a, r, w, n, ref] = await Promise.all([
+    apiFetch("/api/alerts").catch(()=>null), apiFetch("/api/reminders").catch(()=>null),
+    apiFetch("/api/watchlist").catch(()=>null), apiFetch("/api/notifications").catch(()=>null),
+    apiFetch("/api/referral").catch(()=>null)]);
+  if (a && a.res.ok) priceAlerts = a.data.alerts || [];
+  if (r && r.res.ok) reminders = r.data.reminders || [];
+  if (w && w.res.ok) watchItems = w.data.items || [];
+  if (n && n.res.ok) notifications = n.data;
+  if (ref && ref.res.ok) referralInfo = ref.data;
+}
+async function loadLessons() {
+  try { const res = await fetch("/api/learn"); const d = await res.json().catch(()=>({}));
+    lessons = Array.isArray(d.lessons) ? d.lessons : []; } catch { lessons = []; }
+}
+async function loadFearGreed() {
+  try { const res = await fetch("/api/market/fear-greed"); fearGreed = await res.json().catch(()=>null); }
+  catch { fearGreed = { available:false }; }
+  renderMarketsMount();
+}
+function bellHtml() {
+  const c = notifications.count || 0;
+  return `<button class="btn small bellBtn" id="bellBtn" title="Notifications">Alerts${c?` <span class="badge red">${c}</span>`:""}</button>
+  <div id="bellPanel" class="bellPanel hidden">
+    <h3>Notifications</h3>
+    ${(notifications.triggeredAlerts||[]).length ? notifications.triggeredAlerts.map(a=>
+      `<p><b>${esc(a.symbol)}</b> ${esc(a.direction)} ${a.target_price} triggered at ${a.triggered_price ?? "—"}</p>`).join("")
+      : `<p style="color:var(--muted)">No triggered price alerts.</p>`}
+    ${(notifications.dueReminders||[]).length ? notifications.dueReminders.map(r=>
+      `<p><b>${esc(r.title)}</b> due ${esc(String(r.due_date).slice(0,10))}${r.amount?` · ${fmtMoney(r.amount,r.currency)}`:""}</p>`).join("")
+      : `<p style="color:var(--muted)">No reminders due in the next 7 days.</p>`}
+  </div>`;
+}
+function bindBell() {
+  const b = $("bellBtn"); if (!b) return;
+  b.addEventListener("click", async () => {
+    const p = $("bellPanel"); if (p) p.classList.toggle("hidden");
+    await loadFreeData();
+    if (activePage === "journal" || activePage === "goals" || activePage === "markets") renderApp();
+  });
+}
+function weeklyReportHtml() {
+  const since = Date.now() - 7*86400000;
+  const wk = trades.filter(t=>t.market_type!=="spot" && new Date(t.traded_at||t.created_at).getTime()>=since);
+  if (!wk.length) return `<div class="card" style="margin-top:18px"><h3>Weekly Report Card</h3>
+    <div class="empty">No futures trades in the last 7 days. Your weekly report appears here automatically from your journal.</div></div>`;
+  const wins = wk.filter(t=>num(t.pnl)>0), losses = wk.filter(t=>num(t.pnl)<0);
+  const net = sumConverted(wk,"pnl","currency").total;
+  const byPair = {}; wk.forEach(t=>{ byPair[t.symbol]=(byPair[t.symbol]||0)+1; });
+  const bestPair = Object.entries(byPair).sort((a,b)=>b[1]-a[1])[0];
+  const biggestLoss = losses.sort((a,b)=>num(a.pnl)-num(b.pnl))[0];
+  return `<div class="card" style="margin-top:18px"><h3>Weekly Report Card — last 7 days</h3>
+    <div class="grid g4">
+      ${statCard("Trades", String(wk.length), wins.length+" wins · "+losses.length+" losses")}
+      ${statCard("Win Rate", Math.round(wins.length/wk.length*100)+"%", "TP hits "+wk.filter(t=>t.result==="TP Hit").length+" · SL hits "+wk.filter(t=>t.result==="SL Hit").length)}
+      ${statCard("Net P&L", fmtMoney(net,displayCurrency), "In "+displayCurrency)}
+      ${statCard("Most Traded", bestPair?bestPair[0]:"—", bestPair?bestPair[1]+" trades":"")}
+    </div>
+    <p style="margin-top:14px">${biggestLoss?`Biggest loss: <b>${esc(biggestLoss.symbol)}</b> ${moneyIn(biggestLoss.pnl,biggestLoss.currency)} — mindset: ${esc(biggestLoss.mindset||"—")}. Note: ${esc(biggestLoss.notes||"No note recorded — add notes to learn from losses.")}`:"No losing trade this week. Keep the same risk rules."}</p>
+  </div>`;
+}
+function alertsHtml() {
+  return `<div class="card" style="margin-top:18px"><h3>Price Alerts</h3>
+    <p style="color:var(--muted)">Set a target. When the live price crosses it, the alert triggers here and in your Alerts bell. Free, in-app only.</p>
+    <form id="alertForm"><div class="formGrid">
+      <div><label>Symbol</label><input name="symbol" list="symbolPresets" placeholder="BTC / XAU/USD / EUR/USD" required></div>
+      <div><label>Condition</label><select name="direction"><option value="above">Price goes above</option><option value="below">Price goes below</option></select></div>
+      <div><label>Target price</label><input name="targetPrice" type="number" step="any" required></div>
+    </div><div class="rowBtns"><button class="btn gold" type="submit">Create Alert</button></div>
+    <p class="msg" data-form-msg></p></form>
+    ${priceAlerts.length?`<div class="tableWrap"><table><thead><tr><th>Symbol</th><th>Condition</th><th>Target</th><th>Status</th><th>Triggered At</th><th></th></tr></thead>
+    <tbody>${priceAlerts.map(a=>`<tr><td><b>${esc(a.symbol)}</b></td><td>${esc(a.direction)}</td><td>${a.target_price}</td>
+      <td><span class="badge ${a.status==="triggered"?"green":"grey"}">${esc(a.status)}</span></td>
+      <td>${a.triggered_price??"—"}</td>
+      <td><button class="btn small danger" data-del-alert="${a.id}">Delete</button></td></tr>`).join("")}</tbody></table></div>`
+    :`<div class="empty">No price alerts yet — create your first above.</div>`}
+  </div>`;
+}
+function bindAlerts() {
+  const f = $("alertForm");
+  if (f) f.addEventListener("submit", async e => { e.preventDefault();
+    const fd = new FormData(f); const msg = f.querySelector("[data-form-msg]");
+    const {res,data} = await apiFetch("/api/alerts",{method:"POST",body:JSON.stringify({
+      symbol:fd.get("symbol"),direction:fd.get("direction"),targetPrice:Number(fd.get("targetPrice"))})});
+    if (res.ok){ priceAlerts=data.alerts||priceAlerts; await loadFreeData(); renderApp(); }
+    else msg.textContent=data.error||"Could not create alert.";
+  });
+  document.querySelectorAll("[data-del-alert]").forEach(b=>b.addEventListener("click",async()=>{
+    const {data}=await apiFetch("/api/alerts/"+b.dataset.delAlert,{method:"DELETE"});
+    priceAlerts=data.alerts||[]; await loadFreeData(); renderApp();
+  }));
+}
+function fearGreedHtml() {
+  if (!fearGreed || !fearGreed.available) return `<div class="card"><h3>Crypto Fear &amp; Greed Index</h3>
+    <p>Index data is temporarily unavailable. It refreshes automatically — no value is shown until real data arrives.</p>
+    <div class="rowBtns"><button class="btn small" data-refresh="fear">Refresh</button></div></div>`;
+  const v = fearGreed.value;
+  return `<div class="card"><div class="dashHead"><h3>Crypto Fear &amp; Greed Index</h3><button class="btn small" data-refresh="fear">Refresh</button></div>
+    <div class="price" style="font-size:44px">${v} <small>/ 100 · ${esc(fearGreed.label)}</small></div>
+    <div class="meter"><i style="width:${v}%;background:linear-gradient(90deg,var(--red),var(--gold),var(--green))"></i></div>
+    <p style="font-size:13.5px;margin-top:10px">Source: Alternative.me (free). Market mood only — not a buy or sell signal.</p></div>`;
+}
+function gainersHtml() {
+  const crypto = marketItems.filter(i=>i.group==="crypto" && i.changePct!==null && i.changePct!==undefined)
+    .sort((a,b)=>b.changePct-a.changePct);
+  if (!crypto.length) return `<div class="card"><h3>Top Gainers / Losers</h3><p>Crypto change data is connecting...</p></div>`;
+  const row = i=>`<tr><td data-chart="${esc(i.symbol)}">${tickIcon(i.symbol)} <b>${esc(i.symbol)}</b></td>
+    <td class="tickPrice" data-price-for="${esc(i.symbol)}">${fmtPrice(i.price)}</td>
+    <td class="${i.changePct>=0?"up":"down"}">${i.changePct>=0?"▲ +":"▼ "}${i.changePct.toFixed(2)}%</td></tr>`;
+  return `<div class="grid g2">
+    <div class="card"><h3>Top Gainers (crypto)</h3><div class="tableWrap"><table><tbody>${crypto.slice(0,5).map(row).join("")}</tbody></table></div></div>
+    <div class="card"><h3>Top Losers (crypto)</h3><div class="tableWrap"><table><tbody>${crypto.slice(-5).reverse().map(row).join("")}</tbody></table></div></div>
+  </div>`;
+}
+function watchlistHtml() {
+  if (!currentUser) return `<div class="card"><h3>Watchlist</h3><p>Log in to build your watchlist with live prices and quick alerts.</p>
+    <div class="rowBtns"><button class="btn gold" data-auth="signup">Create Free Account</button></div></div>`;
+  const priceOf = sym => { const i = marketItems.find(x=>x.symbol===sym||x.symbol===sym.replace("USDT","")||x.symbol===sym.replace("USD","/USD")); return i?i:null; };
+  return `<div class="card"><h3>My Watchlist</h3>
+    <form id="watchForm"><div class="formGrid">
+      <div><label>Symbol</label><input name="symbol" placeholder="BTC / ETH / XAUUSD" required></div>
+    </div><div class="rowBtns"><button class="btn gold" type="submit">Add to Watchlist</button></div>
+    <p class="msg" data-form-msg></p></form>
+    ${watchItems.length?`<div class="tableWrap"><table><thead><tr><th>Symbol</th><th>Live Price</th><th>Change</th><th></th><th></th></tr></thead>
+    <tbody>${watchItems.map(w=>{const i=priceOf(w.symbol);return `<tr>
+      <td data-chart="${esc(i?i.symbol:w.symbol)}"><b>${esc(w.symbol)}</b></td>
+      <td class="tickPrice">${i?fmtPrice(i.price):"—"}</td>
+      <td class="${i&&i.changePct>=0?"up":"down"}">${i&&i.changePct!==null&&i.changePct!==undefined?i.changePct.toFixed(2)+"%":"—"}</td>
+      <td><button class="btn small" data-watch-alert="${esc(i?i.symbol:w.symbol)}">Set Alert</button></td>
+      <td><button class="btn small danger" data-del-watch="${w.id}">Remove</button></td></tr>`;}).join("")}</tbody></table></div>`
+    :`<div class="empty">Watchlist is empty — add BTC, ETH, XAUUSD or any symbol.</div>`}
+  </div>`;
+}
+function bindWatchlist() {
+  const f=$("watchForm");
+  if(f) f.addEventListener("submit",async e=>{e.preventDefault();
+    const fd=new FormData(f);
+    const {res,data}=await apiFetch("/api/watchlist",{method:"POST",body:JSON.stringify({symbol:fd.get("symbol")})});
+    if(res.ok){await loadFreeData();renderApp();}
+    else f.querySelector("[data-form-msg]").textContent=data.error||"Could not add symbol.";
+  });
+  document.querySelectorAll("[data-del-watch]").forEach(b=>b.addEventListener("click",async()=>{
+    const {data}=await apiFetch("/api/watchlist/"+b.dataset.delWatch,{method:"DELETE"});
+    watchItems=data.items||[];renderApp();
+  }));
+  document.querySelectorAll("[data-watch-alert]").forEach(b=>b.addEventListener("click",()=>{
+    activePage="journal";renderApp();
+    setTimeout(()=>{const i=document.querySelector('#alertForm [name="symbol"]');if(i){i.value=b.dataset.watchAlert;i.scrollIntoView({behavior:"smooth"});}},80);
+  }));
+  document.querySelectorAll('#marketsMount [data-auth], #appMarketsMount [data-auth]').forEach(b=>
+    b.addEventListener("click",()=>openAuth(b.dataset.auth)));
+}
+function budgetHtml() {
+  const sym=CUR[displayCurrency].symbol;
+  return `<div class="card" style="margin-top:18px"><h3>Budget Planner — 50 / 30 / 20 rule</h3>
+    <p>Needs 50%, wants 30%, savings and investing 20%. Compare the plan with your actual recorded expenses.</p>
+    <div class="formGrid"><div><label>Monthly salary / income (${sym})</label><input id="bpSalary" type="number" value="50000"></div></div>
+    <div id="bpOut" style="margin-top:16px"></div></div>`;
+}
+function calcBudget(){
+  const out=$("bpOut"); if(!out)return;
+  const salary=num($("bpSalary").value);
+  const exp=totalOf(personaEntries("job","expense"))+totalOf(personaEntries("job","bill"));
+  const needs=salary*.5,wants=salary*.3,save=salary*.2,left=salary-exp;
+  out.innerHTML=`<div class="grid g4">
+    ${statCard("Needs (50%)",fmtMoney(Math.round(needs),displayCurrency),"Rent, food, bills, EMI")}
+    ${statCard("Wants (30%)",fmtMoney(Math.round(wants),displayCurrency),"Lifestyle and fun")}
+    ${statCard("Save & Invest (20%)",fmtMoney(Math.round(save),displayCurrency),"SIP, emergency fund")}
+    ${statCard("Leftover After Recorded Expenses",fmtMoney(Math.round(left),displayCurrency),"Recorded expenses "+fmtMoney(Math.round(exp),displayCurrency))}
+  </div><p style="margin-top:12px;font-size:13.5px">If expenses cross 80% of salary, cut wants first, then renegotiate needs. Protect the 20% savings slice before lifestyle spending.</p>`;
+}
+function gstCalc(amount,rate,mode){
+  if(mode==="remove"){const base=amount/(1+rate/100);return{base,gst:amount-base,total:amount};}
+  const gst=amount*rate/100;return{base:amount,gst,total:amount+gst};
+}
+function gstHtml(prefix){
+  const sym=CUR[displayCurrency].symbol;
+  return `<div class="card" style="margin-top:18px"><h3>GST Calculator</h3>
+  <div class="formGrid">
+    <div><label>Amount (${sym})</label><input id="${prefix}GstAmount" type="number" value="10000"></div>
+    <div><label>GST rate (%)</label><select id="${prefix}GstRate">${[0,5,12,18,28].map(r=>`<option${r===18?" selected":""}>${r}</option>`).join("")}</select></div>
+    <div><label>Mode</label><select id="${prefix}GstMode"><option value="add">Add GST to amount</option><option value="remove">Amount already includes GST</option></select></div>
+    <div><label>Supply type</label><select id="${prefix}GstType"><option value="intra">Within state (CGST + SGST)</option><option value="inter">Other state (IGST)</option></select></div>
+  </div><div id="${prefix}GstOut" style="margin-top:16px"></div></div>`;
+}
+function calcGst(prefix){
+  const out=$(prefix+"GstOut");if(!out)return;
+  const r=gstCalc(num($(prefix+"GstAmount").value),num($(prefix+"GstRate").value),$(prefix+"GstMode").value);
+  const inter=$(prefix+"GstType").value==="inter";
+  out.innerHTML=`<div class="grid g4">
+    ${statCard("Base Amount",fmtMoney(Math.round(r.base),displayCurrency),"Before GST")}
+    ${statCard(inter?"IGST":"CGST + SGST",fmtMoney(Math.round(r.gst),displayCurrency),inter?"Full GST as IGST":"CGST "+fmtMoney(Math.round(r.gst/2),displayCurrency)+" · SGST "+fmtMoney(Math.round(r.gst/2),displayCurrency))}
+    ${statCard("Total",fmtMoney(Math.round(r.total),displayCurrency),"Invoice total")}
+    ${statCard("GST Rate",$(prefix+"GstRate").value+"%","Selected slab")}
+  </div>`;
+}
+function bindGst(prefix){
+  ["GstAmount","GstRate","GstMode","GstType"].forEach(k=>{const el=$(prefix+k);if(el)el.addEventListener("input",()=>calcGst(prefix));});
+  calcGst(prefix);
+}
+function invoiceHtml(){
+  const sym=CUR[displayCurrency].symbol;
+  return `<div class="card" style="margin-top:18px"><h3>Invoice Generator — print or save as PDF</h3>
+  <p style="color:var(--muted)">Text only. Nothing is uploaded; use your browser Print → Save as PDF.</p>
+  <form id="invoiceForm"><div class="formGrid">
+    <div><label>Your business name</label><input name="business" required placeholder="Your business"></div>
+    <div><label>Client name</label><input name="client" required placeholder="Client name"></div>
+    <div><label>Invoice number</label><input name="number" value="INV-001"></div>
+    <div><label>Date</label><input name="date" type="date"></div>
+    <div><label>Item / service</label><input name="item" required placeholder="Consulting service"></div>
+    <div><label>Quantity</label><input name="qty" type="number" step="any" value="1"></div>
+    <div><label>Rate (${sym})</label><input name="rate" type="number" step="any" value="10000"></div>
+    <div><label>GST (%)</label><select name="gst">${[0,5,12,18,28].map(r=>`<option${r===18?" selected":""}>${r}</option>`).join("")}</select></div>
+  </div>
+  <div class="rowBtns"><button class="btn gold" type="submit">Preview Invoice</button>
+  <button class="btn" type="button" id="invoicePrint">Print / Save PDF</button>
+  <button class="btn" type="button" id="invoiceSave">Save Record</button></div>
+  <p class="msg" data-form-msg></p></form>
+  <div id="invoicePreview" class="invoicePreview"></div></div>`;
+}
+function invoiceData(){
+  const f=$("invoiceForm");const fd=new FormData(f);
+  const qty=num(fd.get("qty")),rate=num(fd.get("rate")),gstRate=num(fd.get("gst"));
+  const base=qty*rate,gst=base*gstRate/100;
+  return {business:fd.get("business"),client:fd.get("client"),number:fd.get("number"),
+    date:fd.get("date")||new Date().toISOString().slice(0,10),item:fd.get("item"),qty,rate,gstRate,base,gst,total:base+gst};
+}
+function bindInvoice(){
+  const f=$("invoiceForm");if(!f)return;
+  const preview=()=>{const d=invoiceData();
+    $("invoicePreview").innerHTML=`<div class="invoiceBox">
+      <div class="dashHead"><h3>${esc(d.business)}</h3><span class="badge">${esc(d.number)}</span></div>
+      <p>Bill to: <b>${esc(d.client)}</b> · Date: ${esc(d.date)}</p>
+      <div class="tableWrap"><table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+      <tbody><tr><td>${esc(d.item)}</td><td>${d.qty}</td><td>${fmtMoney(d.rate,displayCurrency)}</td><td>${fmtMoney(d.base,displayCurrency)}</td></tr></tbody></table></div>
+      <p style="text-align:right">GST (${d.gstRate}%): <b>${fmtMoney(Math.round(d.gst),displayCurrency)}</b><br>
+      Total: <b style="font-size:20px">${fmtMoney(Math.round(d.total),displayCurrency)}</b></p></div>`;};
+  f.addEventListener("submit",e=>{e.preventDefault();preview();});
+  f.addEventListener("input",preview);preview();
+  $("invoicePrint").addEventListener("click",()=>{preview();window.print();});
+  $("invoiceSave").addEventListener("click",async()=>{const d=invoiceData();
+    const {res,data}=await apiFetch("/api/entries",{method:"POST",body:JSON.stringify({
+      persona:"business",kind:"invoice",title:d.number+" · "+d.client,amount:Math.round(d.total),
+      currency:getSectionCurrency("business"),data:{business:d.business,item:d.item,qty:d.qty,rate:d.rate,gstRate:d.gstRate}})});
+    const msg=f.querySelector("[data-form-msg]");
+    if(res.ok){msg.textContent="Invoice record saved as text.";await loadUserData();}
+    else msg.textContent=data.error||"Could not save invoice record.";
+  });
+}
+function goalHtml(){
+  const sym=CUR[displayCurrency].symbol;
+  const goals=personaEntries("sip","goal").concat(personaEntries("money","goal"));
+  const invested=totalOf(personaEntries("sip","sip"))+totalOf(personaEntries("sip","investment"));
+  return `<div class="card" style="margin-top:18px"><h3>Goal Tracker</h3>
+  <div class="formGrid">
+    <div><label>Goal amount (${sym})</label><input id="gtGoal" type="number" value="10000000"></div>
+    <div><label>Years</label><input id="gtYears" type="number" value="15"></div>
+    <div><label>Assumed yearly return (%)</label><input id="gtReturn" type="number" value="12" step="0.5"></div>
+    <div><label>Yearly step-up (%)</label><input id="gtStep" type="number" value="10"></div>
+  </div><div id="gtOut" style="margin-top:16px"></div>
+  <p style="font-size:13.5px;margin-top:10px">Saved goals: ${goals.length}. Recorded SIP/investment entries so far: ${fmtMoney(Math.round(invested),displayCurrency)}. Return is an assumption for planning, never a promise.</p></div>`;
+}
+function calcGoal(){
+  const out=$("gtOut");if(!out)return;
+  const goal=num($("gtGoal").value),years=Math.max(1,Math.round(num($("gtYears").value)));
+  const ret=num($("gtReturn").value),step=num($("gtStep").value);
+  const perUnit=sipProjection(1,years,ret,step).value;
+  const required=perUnit>0?goal/perUnit:0;
+  const invested=totalOf(personaEntries("sip","sip"))+totalOf(personaEntries("sip","investment"));
+  const progress=goal>0?Math.min(100,invested/goal*100):0;
+  out.innerHTML=`<div class="grid g3">
+    ${statCard("Required Starting SIP",fmtMoney(Math.round(required),displayCurrency)+" / month","With "+step+"% yearly step-up")}
+    ${statCard("Goal",fmtMoney(Math.round(goal),displayCurrency),"In "+years+" years")}
+    ${statCard("Progress From Entries",progress.toFixed(1)+"%",fmtMoney(Math.round(invested),displayCurrency)+" recorded")}
+  </div><div class="meter"><i style="width:${progress}%"></i></div>`;
+}
+function loanInvestHtml(){
+  const sym=CUR[displayCurrency].symbol;
+  return `<div class="card" style="margin-top:18px"><h3>Loan Prepayment vs Invest — which is smarter?</h3>
+  <div class="formGrid">
+    <div><label>Extra amount (${sym})</label><input id="liAmount" type="number" value="100000"></div>
+    <div><label>Loan interest (% yearly)</label><input id="liLoanRate" type="number" value="9" step="0.1"></div>
+    <div><label>Assumed investment return (% yearly)</label><input id="liInvRate" type="number" value="12" step="0.5"></div>
+    <div><label>Years</label><input id="liYears" type="number" value="10"></div>
+  </div><div id="liOut" style="margin-top:16px"></div>
+  <p style="font-size:13.5px;margin-top:10px">Loan interest saved is certain; investment return is only an assumption and can be lower or negative. Keep emergency fund first and check prepayment charges.</p></div>`;
+}
+function calcLoanInvest(){
+  const out=$("liOut");if(!out)return;
+  const amt=num($("liAmount").value),lr=num($("liLoanRate").value)/100,ir=num($("liInvRate").value)/100,y=Math.max(1,num($("liYears").value));
+  const loanBenefit=amt*(Math.pow(1+lr,y)-1);
+  const invValue=amt*Math.pow(1+ir,y),invGain=invValue-amt;
+  out.innerHTML=`<div class="grid g3">
+    ${statCard("Prepay Loan: Interest Avoided",fmtMoney(Math.round(loanBenefit),displayCurrency),"Certain saving at loan rate")}
+    ${statCard("Invest: Projected Value",fmtMoney(Math.round(invValue),displayCurrency),"Gain "+fmtMoney(Math.round(invGain),displayCurrency)+" at assumed return")}
+    ${statCard("Difference",fmtMoney(Math.round(Math.abs(invGain-loanBenefit)),displayCurrency),invGain>loanBenefit?"Investing ahead on assumption":"Prepaying ahead on these numbers")}
+  </div>`;
+}
+function converterHtml(){
+  return `<div class="card" style="margin-top:18px"><h3>Currency Converter</h3>
+  <div class="formGrid">
+    <div><label>Amount</label><input id="ccAmount" type="number" value="1000"></div>
+    <div><label>From</label><select id="ccFrom">${currencyOptions("USD")}</select></div>
+    <div><label>To</label><select id="ccTo">${currencyOptions("INR")}</select></div>
+  </div><div id="ccOut" style="margin-top:16px"></div>
+  <p style="font-size:13.5px;margin-top:10px">Rates: ECB daily reference via Frankfurter (free). Rate date: ${esc(FX.date||"connecting")}.</p></div>`;
+}
+function calcConverter(){
+  const out=$("ccOut");if(!out)return;
+  const amt=num($("ccAmount").value),from=$("ccFrom").value,to=$("ccTo").value;
+  const converted=convert(amt,from,to);
+  const one=convert(1,from,to);
+  out.innerHTML=converted===null?`<p>Exchange rate unavailable right now. No converted value is shown until real rates arrive.</p>`
+  :`<div class="result"><div class="k" style="color:var(--muted)">${fmtMoney(amt,from)} =</div>
+    <div class="v">${fmtMoney(converted,to)}</div>
+    <p style="color:var(--muted)">1 ${from} = ${one?one.toFixed(4):"—"} ${to} · ECB reference date ${esc(FX.date||"—")}</p></div>`;
+}
+function riskProHtml(){
+  const sym=CUR[displayCurrency].symbol;
+  return `<div class="card" style="margin-top:18px"><h3>Risk Calculator Pro</h3>
+  <div class="formGrid">
+    <div><label>Account size (${sym})</label><input id="rpAccount" type="number" value="100000"></div>
+    <div><label>Risk per trade (%)</label><input id="rpRisk" type="number" value="1" step="0.1"></div>
+    <div><label>Symbol</label><input id="rpSymbol" value="XAUUSD"></div>
+    <div><label>Entry price</label><input id="rpEntry" type="number" step="any" value="3621.60"></div>
+    <div><label>Stop loss</label><input id="rpStop" type="number" step="any" value="3611.60"></div>
+  </div><div id="rpOut" style="margin-top:16px"></div></div>`;
+}
+function calcRiskPro(){
+  const out=$("rpOut");if(!out)return;
+  const account=num($("rpAccount").value),riskPct=num($("rpRisk").value);
+  const entry=num($("rpEntry").value),stop=num($("rpStop").value);
+  const spec=instrumentSpec($("rpSymbol").value,"futures");
+  const riskAmt=account*riskPct/100;
+  const dist=Math.abs(entry-stop);
+  const riskQuote=convert(riskAmt,displayCurrency,spec.quote);
+  const lot=dist>0&&riskQuote!==null?riskQuote/(dist*spec.unitsPerLot):0;
+  const pips=spec.pip?dist/spec.pip:0;
+  out.innerHTML=`<div class="grid g4">
+    ${statCard("Risk Amount",fmtMoney(Math.round(riskAmt),displayCurrency),riskPct+"% of account")}
+    ${statCard("Stop Distance",dist.toFixed(4),pips.toFixed(1)+" pips")}
+    ${statCard("Lot / Quantity",lot?lot.toFixed(3):"—",spec.label)}
+    ${statCard("Units",lot?Math.round(lot*spec.unitsPerLot).toLocaleString():"—","Position units")}
+  </div><p style="font-size:13.5px;margin-top:10px">If stop loss hits, loss stays near your planned risk before spread, slippage and charges.</p>`;
+}
+function bindFreeCalcs(){
+  const bp=$("bpSalary");if(bp){bp.addEventListener("input",calcBudget);calcBudget();}
+  bindGst("biz");bindGst("tool");
+  bindInvoice();
+  ["gtGoal","gtYears","gtReturn","gtStep"].forEach(id=>{const el=$(id);if(el)el.addEventListener("input",calcGoal);});calcGoal();
+  ["liAmount","liLoanRate","liInvRate","liYears"].forEach(id=>{const el=$(id);if(el)el.addEventListener("input",calcLoanInvest);});calcLoanInvest();
+  ["ccAmount","ccFrom","ccTo"].forEach(id=>{const el=$(id);if(el)el.addEventListener("input",calcConverter);});calcConverter();
+  ["rpAccount","rpRisk","rpSymbol","rpEntry","rpStop"].forEach(id=>{const el=$(id);if(el)el.addEventListener("input",calcRiskPro);});calcRiskPro();
+}
+function remindersHtml(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const row=r=>{
+    const due=new Date(String(r.due_date).slice(0,10)+"T00:00:00");
+    const days=Math.round((due-today)/86400000);
+    const cls=r.status==="done"?"grey":days<0?"red":days<=7?"":"green";
+    const label=r.status==="done"?"Done":days<0?Math.abs(days)+" days overdue":days===0?"Due today":"Due in "+days+" days";
+    return `<tr><td><b>${esc(r.title)}</b><div style="color:var(--muted);font-size:12px">${esc(r.kind)} · ${esc(r.repeat_rule||"none")}</div></td>
+    <td>${esc(String(r.due_date).slice(0,10))}</td>
+    <td>${r.amount?fmtMoney(r.amount,r.currency):"—"}</td>
+    <td><span class="badge ${cls}">${label}</span></td>
+    <td>${r.status!=="done"?`<button class="btn small" data-rem-done="${r.id}">Mark Done</button>`:""}</td>
+    <td><button class="btn small danger" data-rem-del="${r.id}">Delete</button></td></tr>`;};
+  return `<div class="card" style="margin-top:18px"><h3>Reminders — bills, EMI, SIP</h3>
+  <form id="reminderForm"><div class="formGrid">
+    <div><label>Title</label><input name="title" placeholder="Home loan EMI" required></div>
+    <div><label>Type</label><select name="kind"><option value="emi">EMI</option><option value="bill">Bill</option><option value="sip">SIP</option><option value="custom">Custom</option></select></div>
+    <div><label>Amount</label><input name="amount" type="number" step="any"></div>
+    <div><label>Due date</label><input name="dueDate" type="date" required></div>
+    <div><label>Repeat</label><select name="repeatRule"><option value="none">One time</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>
+    <div><label>Note</label><input name="note" placeholder="Optional"></div>
+  </div><div class="rowBtns"><button class="btn gold" type="submit">Add Reminder</button></div>
+  <p class="msg" data-form-msg></p></form>
+  ${reminders.length?`<div class="tableWrap"><table><thead><tr><th>Reminder</th><th>Due Date</th><th>Amount</th><th>Status</th><th></th><th></th></tr></thead>
+  <tbody>${reminders.map(row).join("")}</tbody></table></div>`
+  :`<div class="empty">No reminders yet — add your EMI, bill or SIP date.</div>`}
+  </div>`;
+}
+function bindReminders(){
+  const f=$("reminderForm");
+  if(f)f.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(f);
+    const {res,data}=await apiFetch("/api/reminders",{method:"POST",body:JSON.stringify({
+      title:fd.get("title"),kind:fd.get("kind"),amount:fd.get("amount")===""?null:Number(fd.get("amount")),
+      currency:getSectionCurrency("goals"),dueDate:fd.get("dueDate"),repeatRule:fd.get("repeatRule"),note:fd.get("note")})});
+    if(res.ok){await loadFreeData();renderApp();}
+    else f.querySelector("[data-form-msg]").textContent=data.error||"Could not save reminder.";
+  });
+  document.querySelectorAll("[data-rem-done]").forEach(b=>b.addEventListener("click",async()=>{
+    await apiFetch("/api/reminders/"+b.dataset.remDone,{method:"PATCH",body:JSON.stringify({status:"done"})});
+    await loadFreeData();renderApp();
+  }));
+  document.querySelectorAll("[data-rem-del]").forEach(b=>b.addEventListener("click",async()=>{
+    await apiFetch("/api/reminders/"+b.dataset.remDel,{method:"DELETE"});
+    await loadFreeData();renderApp();
+  }));
+}
+function lessonsHtml(){
+  const cats=["Crypto","Forex & Gold","Business Models","Financial Knowledge"];
+  return `<div class="grid g2">${cats.map(cat=>{
+    const list=lessons.filter(l=>l.category===cat);
+    return `<div class="card"><h3>${esc(cat)}</h3>
+    ${list.length?list.map(l=>`<div style="margin:14px 0"><b>${esc(l.title)}</b>
+      <p style="margin:6px 0">${esc(l.description||"")}</p>
+      ${l.url?`<a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener">Watch / Open Lesson</a>`:""}</div>`).join("")
+    :`<p>Lessons for this pillar will appear here as the admin adds them. Hindi videos, zero hype.</p>`}
+    </div>`;}).join("")}</div>
+  <div class="card" style="margin-top:18px"><h3>Zero-hype standard</h3>
+  <p>No signals, no guaranteed returns, no fake income screenshots. Education and risk awareness only — your decisions remain yours.</p></div>`;
+}
+function referralHtml(){
+  const code=referralInfo?referralInfo.code:(currentUser.referral_code||"");
+  const link=location.origin+location.pathname+"?ref="+encodeURIComponent(code);
+  const days=referralInfo?referralInfo.rewardDays:7;
+  return `<div class="card" style="margin-top:18px"><h3>Refer &amp; Earn Free Pro Days</h3>
+  <p>Invite friends with your link. When they create an account, both of you get <b>${days} free Pro days</b>. Self-referral does not count.</p>
+  <label>Your referral code</label><input id="refCode" readonly value="${esc(code)}">
+  <label>Your referral link</label><input id="refLink" readonly value="${esc(link)}">
+  <div class="rowBtns"><button class="btn gold" id="copyRef">Copy Referral Link</button></div>
+  <p class="msg" id="refMsg">Friends joined with your code: <b>${referralInfo?referralInfo.invited:0}</b></p></div>`;
+}
+function bindReferral(){
+  const b=$("copyRef");if(!b)return;
+  b.addEventListener("click",async()=>{
+    try{await navigator.clipboard.writeText($("refLink").value);$("refMsg").textContent="Referral link copied. Share it with friends.";}
+    catch{$("refMsg").textContent="Copy the link manually: "+$("refLink").value;}
+  });
+}
+function adminLessonsHtml(){
+  return `<div class="card" style="margin-top:18px;max-width:760px"><h3>Learn Lessons (admin)</h3>
+  <p style="color:var(--muted)">Text only: title, category, description and video/link URL. No uploads.</p>
+  <form id="lessonForm"><div class="formGrid">
+    <div><label>Title</label><input name="title" required placeholder="Lesson title"></div>
+    <div><label>Category</label><select name="category">${["Crypto","Forex & Gold","Business Models","Financial Knowledge"].map(c=>`<option>${c}</option>`).join("")}</select></div>
+    <div><label>Video / link URL</label><input name="url" placeholder="https://..."></div>
+    <div><label>Sort order</label><input name="sortOrder" type="number" value="0"></div>
+    <div><label>Description</label><input name="description" placeholder="Short description"></div>
+  </div><div class="rowBtns"><button class="btn gold" type="submit">Add Lesson</button></div>
+  <p class="msg" data-form-msg></p></form>
+  ${lessons.length?`<div class="tableWrap"><table><thead><tr><th>Title</th><th>Category</th><th>Link</th><th></th></tr></thead>
+  <tbody>${lessons.map(l=>`<tr><td><b>${esc(l.title)}</b></td><td>${esc(l.category)}</td>
+  <td>${l.url?`<a href="${esc(l.url)}" target="_blank" rel="noopener">Open</a>`:"—"}</td>
+  <td><button class="btn small danger" data-del-lesson="${l.id}">Delete</button></td></tr>`).join("")}</tbody></table></div>`
+  :`<div class="empty">No lessons added yet.</div>`}
+  <form id="referralSettingsForm" class="entryForm"><h3>Referral reward</h3>
+    <label>Free Pro days for both sides</label>
+    <input name="rewardDays" type="number" min="0" max="365" value="${CONFIG&&CONFIG.referralRewardDays!==undefined?CONFIG.referralRewardDays:7}">
+    <div class="rowBtns"><button class="btn" type="submit">Save Referral Reward</button></div>
+    <p class="msg" data-form-msg></p></form>
+  </div>`;
+}
+function bindAdminLessons(){
+  const f=$("lessonForm");
+  if(f)f.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(f);
+    const {res,data}=await apiFetch("/api/admin/lessons",{method:"POST",body:JSON.stringify({
+      title:fd.get("title"),category:fd.get("category"),description:fd.get("description"),
+      url:fd.get("url"),sortOrder:Number(fd.get("sortOrder"))})});
+    if(res.ok){await loadLessons();renderApp();}
+    else f.querySelector("[data-form-msg]").textContent=data.error||"Could not add lesson.";
+  });
+  document.querySelectorAll("[data-del-lesson]").forEach(b=>b.addEventListener("click",async()=>{
+    await apiFetch("/api/admin/lessons/"+b.dataset.delLesson,{method:"DELETE"});
+    await loadLessons();renderApp();
+  }));
+  const rf=$("referralSettingsForm");
+  if(rf)rf.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(rf);
+    const {res,data}=await apiFetch("/api/admin/referral-settings",{method:"POST",
+      body:JSON.stringify({rewardDays:Number(fd.get("rewardDays"))})});
+    rf.querySelector("[data-form-msg]").textContent=res.ok?"Referral reward saved.":(data.error||"Could not save.");
+    if(res.ok)await loadConfig();
+  });
+}
 
 /* ---------- Admin Panel (admin account only) ---------- */
 let adminTab = "overview", adminRange = "7d", adminData = null, adminMembers = null;
@@ -2171,16 +2656,25 @@ function renderAppPage() {
     mount.innerHTML = featureOn("journal") ? journalHtml()
       : `<div class="empty">Trading Journal is temporarily unavailable.</div>`;
     bindJournal();
+    mount.insertAdjacentHTML("beforeend", weeklyReportHtml() + alertsHtml());
+    bindAlerts();
   }
   else if (["job","business","sip","emi"].includes(activePage)) {
-    mount.innerHTML = personaPageHtml(activePage); bindEntryForms();
+    mount.innerHTML = personaPageHtml(activePage);
+    if (activePage === "job") mount.insertAdjacentHTML("beforeend", budgetHtml());
+    if (activePage === "business") mount.insertAdjacentHTML("beforeend", invoiceHtml() + gstHtml("biz"));
+    if (activePage === "sip") mount.insertAdjacentHTML("beforeend", goalHtml());
+    if (activePage === "emi") mount.insertAdjacentHTML("beforeend", loanInvestHtml());
+    bindEntryForms(); bindFreeCalcs();
   }
-  else if (activePage === "goals") { mount.innerHTML = personaPageHtml("money"); bindEntryForms(); }
+  else if (activePage === "goals") { mount.innerHTML = personaPageHtml("money"); bindEntryForms();
+    mount.insertAdjacentHTML("beforeend", remindersHtml()); bindReminders(); }
   else if (activePage === "calculators") {
     mount.innerHTML = featureOn("calculators")
       ? `<p style="color:var(--muted);margin-bottom:18px">Calculators follow your display currency (${esc(displayCurrency)}).</p>` + calculatorsHtml("app")
+        + riskProHtml() + gstHtml("tool") + converterHtml() + loanInvestHtml() + goalHtml()
       : `<div class="empty">Calculators are temporarily unavailable.</div>`;
-    if (featureOn("calculators")) bindCalculators("app");
+    if (featureOn("calculators")) { bindCalculators("app"); bindFreeCalcs(); }
   }
   else if (activePage === "markets") {
     mount.innerHTML = featureOn("markets") ? `<div id="appMarketsMount">${marketsHtml()}</div>`
@@ -2189,11 +2683,12 @@ function renderAppPage() {
   }
   else if (activePage === "learn") mount.innerHTML = featureOn("learn") ? learnHtml()
     : `<div class="empty">Learn is temporarily unavailable.</div>`;
-  else if (activePage === "membership") { mount.innerHTML = membershipHtml(); bindSettings(); }
+  else if (activePage === "membership") { mount.innerHTML = membershipHtml() + referralHtml(); bindSettings(); bindReferral(); }
   else if (activePage === "settings") { mount.innerHTML = settingsHtml(); bindSettings(); }
   else if (activePage === "admin") {
     if (currentUser.role !== "admin") { activePage = "dashboard"; renderApp(); return; }
     mount.innerHTML = adminHtml(); bindAdmin();
+    if (adminTab === "customise") { mount.insertAdjacentHTML("beforeend", adminLessonsHtml()); bindAdminLessons(); }
     if (!adminData) loadAdmin().then(() => { if (activePage === "admin") renderApp(); });
   }
 }
@@ -2372,7 +2867,9 @@ $("connectPayBtn").addEventListener("click", async () => {
   loadPaymentConfig();
   await loadFx();
   renderPublicCalculators();
-  loadTicker(); loadCalendar(); loadStrength();
+  loadTicker(); loadCalendar(); loadStrength(); loadFearGreed(); loadLessons();
+  const refParam = new URLSearchParams(location.search).get("ref");
+  if (refParam) localStorage.setItem("pv_ref", refParam);
   setInterval(loadTicker, 1000);
   setInterval(loadStrength, 60000);
   let calPollTick = 0;
