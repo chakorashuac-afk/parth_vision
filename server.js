@@ -648,7 +648,7 @@ async function tickerPayload() {
     note: "Crypto updates every second via Kraken. Forex uses ECB daily reference rates. Gold and silver via Gold-API; oil and indices via Stooq when available. Prices are never invented." };
 }
 async function calendarPayload() {
-  return cachedFetch("calendar", 20 * 60 * 1000, async () => {
+  return cachedFetch("calendar", 60 * 1000, async () => {
     const rows = await fetchJson("https://nfs.faireconomy.media/ff_calendar_thisweek.json", 10000);
     const events = (Array.isArray(rows) ? rows : []).map((e) => ({
       title: e.title || "", currency: e.country || "", date: e.date || null,

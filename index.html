@@ -196,6 +196,13 @@ footer{border-top:1px solid var(--line);padding:52px 0 40px;color:var(--muted);f
   .sideNav button{white-space:nowrap;width:auto}
   .appMain{padding:20px 16px 60px}
 }
+.chartModal{position:fixed;inset:0;background:rgba(2,5,12,.86);z-index:90;display:none;padding:18px}
+.chartModal.open{display:block}
+.chartBox{background:#070d1d;border:1px solid var(--line);border-radius:18px;max-width:1080px;margin:0 auto;padding:18px;height:100%;display:flex;flex-direction:column}
+.tvChart{flex:1;min-height:420px;border-radius:12px;overflow:hidden;background:#0a1122}
+.tickItem{cursor:pointer}
+[data-chart]{cursor:pointer}
+@media(max-width:640px){.chartModal{padding:0}.chartBox{border-radius:0;max-width:none}.tvChart{min-height:60vh}}
 </style>
 </head>
 <body>
@@ -603,7 +610,7 @@ async function loadTicker() {
     const data = await res.json().catch(() => ({}));
     if (Array.isArray(data.items) && data.items.length) {
       marketItems = data.items;
-      tickerUpdatedAt = data.updatedAt ? new Date(data.updatedAt) : new Date();
+      tickerUpdatedAt = data.updatedAt ? new Date(data.updatedAt) : new Date(); marketsUpdatedAt = tickerUpdatedAt;
     }
   } catch { /* keep last prices */ }
   tickerLoading = false;
@@ -656,6 +663,7 @@ async function loadTicker() {
   });
   const endDrag = () => {
     if (!drag) return;
+    if (Math.abs(drag.x - drag.startX) > 6) window.__tickerDraggedAt = Date.now();
     const bar = drag.bar;
     drag = null;
     scheduleResume(bar);
@@ -678,18 +686,20 @@ function pairForCurrency(code) {
 }
 function nextHighImpact() {
   const now = Date.now();
-  return calendarEvents.filter((e) => e.impact === "High" && new Date(e.date).getTime() > now - 30*60000)
+  return calendarEvents.filter((e) => (e.impact === "High" || e.impact === "Medium") && new Date(e.date).getTime() > now - 30*60000)
     .sort((a,b) => new Date(a.date) - new Date(b.date))[0] || null;
 }
 let calImpact = "All", calCurrency = "All";
+let marketsUpdatedAt = null, calendarUpdatedAt = null, strengthUpdatedAt = null;
+const fmtUpdated = (d) => d ? "Updated " + d.toLocaleTimeString([], {hour12:false}) : "Updating...";
 function calendarHtml() {
   const now = Date.now();
   const next = nextHighImpact();
-  let nextCard = `<div class="card"><h3>Next high-impact news</h3><p>No high-impact event in the current calendar feed. The calendar updates automatically.</p></div>`;
+  let nextCard = `<div class="card"><h3>Next high / medium-impact news</h3><p>No high or medium-impact event in the current calendar feed. The calendar updates automatically.</p></div>`;
   if (next) {
     const pair = pairForCurrency(next.currency);
     const item = marketItems.find((i) => i.symbol === pair);
-    nextCard = `<div class="card proCard"><span class="badge red">High impact · ${esc(next.currency)}</span>
+    nextCard = `<div class="card proCard"><span class="badge ${next.impact === "High" ? "red" : ""}">${esc(next.impact)} impact · ${esc(next.currency)}</span>
       <h3 style="margin-top:12px">${esc(next.title)}</h3>
       <p>${new Date(next.date).toLocaleString([], {weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
       · Affected pair ${esc(pair)} live price <b class="tickPrice" data-price-for="${esc(pair)}">${item ? fmtPrice(item.price) : "—"}</b></p>
@@ -703,29 +713,45 @@ function calendarHtml() {
     .filter((e) => calCurrency === "All" || e.currency === calCurrency)
     .slice(0, 40);
   const badge = (impact) => impact === "High" ? "red" : impact === "Medium" ? "" : "grey";
+  const actualCell = (e) => {
+    const t = new Date(e.date).getTime();
+    if (!e.actual) return t <= now && (e.impact === "High" || e.impact === "Medium")
+      ? `<span style="color:var(--gold)">Awaiting release…</span>` : "—";
+    const a = parseFloat(String(e.actual).replace(/[^0-9.\-]/g, ""));
+    const f = parseFloat(String(e.forecast).replace(/[^0-9.\-]/g, ""));
+    if (Number.isFinite(a) && Number.isFinite(f) && f !== 0) {
+      const diff = a - f, pct = (diff / Math.abs(f)) * 100;
+      return `<b class="${diff >= 0 ? "up" : "down"}">${esc(e.actual)}</b>
+        <div style="font-size:12px;color:var(--muted)">${diff >= 0 ? "▲" : "▼"} ${Math.abs(pct).toFixed(1)}% vs forecast</div>`;
+    }
+    return `<b>${esc(e.actual)}</b>`;
+  };
   return `<div class="grid g2" style="margin-bottom:18px">${nextCard}
     <div class="card"><h3>Calendar filters</h3>
       <label>Impact</label><select id="calImpact">${["All","High","Medium","Low","Holiday"].map((x)=>`<option${x===calImpact?" selected":""}>${x}</option>`).join("")}</select>
       <label>Currency</label><select id="calCurrency">${currencies.map((x)=>`<option${x===calCurrency?" selected":""}>${esc(x)}</option>`).join("")}</select>
-      <p style="margin-top:14px;font-size:13.5px">Times shown in your timezone. Forecast, previous and actual values come from the calendar feed.</p>
+      <p style="margin-top:14px;font-size:13.5px">Times shown in your timezone. Countdown activates in the last 5 minutes for High and Medium impact events. After release, Actual is compared with Forecast — green means above forecast, red below; whether that is good or bad depends on the event.</p>
     </div></div>
-    <div class="card"><div class="tableWrap"><table>
+    <div class="card"><div class="dashHead"><h3>Economic Calendar</h3>
+      <span style="color:var(--muted);font-size:13px">${fmtUpdated(calendarUpdatedAt)}</span>
+      <button class="btn small" data-refresh="calendar">Refresh</button></div>
+      <div class="tableWrap"><table>
       <thead><tr><th>Time</th><th>Currency</th><th>Impact</th><th>Event</th><th>Forecast</th><th>Previous</th><th>Actual</th></tr></thead>
       <tbody>${rows.length ? rows.map((e) => `<tr>
         <td>${new Date(e.date).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</td>
         <td><b>${esc(e.currency)}</b></td>
         <td><span class="badge ${badge(e.impact)}">${esc(e.impact)}</span></td>
-        <td>${esc(e.title)}</td><td>${esc(e.forecast || "—")}</td><td>${esc(e.previous || "—")}</td><td>${esc(e.actual || "—")}</td>
+        <td>${esc(e.title)}</td><td>${esc(e.forecast || "—")}</td><td>${esc(e.previous || "—")}</td><td>${actualCell(e)}</td>
       </tr>`).join("") : `<tr><td colspan="7">No events match these filters right now. The calendar updates automatically.</td></tr>`}
       </tbody></table></div></div>`;
 }
 function strengthHtml() {
   if (!strengthData || !strengthData.available || !strengthData.currencies.length) {
-    return `<div class="card"><h3>Currency Strength Meter</h3>
+    return `<div class="card"><div class="dashHead"><h3>Currency Strength Meter</h3><button class="btn small" data-refresh="strength">Refresh</button></div>
       <p>Strength data is connecting. It recalculates automatically from major forex pairs — no values are shown until real data arrives.</p></div>`;
   }
   const max = Math.max(...strengthData.currencies.map((c) => Math.abs(c.score)), 0.01);
-  return `<div class="card"><div class="dashHead"><h3>Currency Strength Meter</h3><span class="badge">Strong → Weak</span></div>
+  return `<div class="card"><div class="dashHead"><h3>Currency Strength Meter</h3><span style="color:var(--muted);font-size:13px">${fmtUpdated(strengthUpdatedAt)}</span><span class="badge">Strong → Weak</span><button class="btn small" data-refresh="strength">Refresh</button></div>
     ${strengthData.currencies.map((c) => {
       const pct = Math.round((Math.abs(c.score) / max) * 100);
       return `<div class="strengthRow"><b>${esc(c.code)}</b>
@@ -739,12 +765,15 @@ function marketsHtml() {
   const items = marketItems.filter((i) => !disabled.includes(i.symbol));
   const groups = [["crypto","Top 10 Crypto"],["forex","Major Forex Pairs"],["markets","Gold · Silver · Oil · Indices"]];
   return `
+  <div class="dashHead" style="margin-bottom:14px"><h3 style="font-size:22px">Live Markets</h3>
+    <span style="color:var(--muted);font-size:13px">${fmtUpdated(marketsUpdatedAt)} · Tap any symbol for its chart</span>
+    <button class="btn small" data-refresh="markets">Refresh</button></div>
   <div class="tickerBar" style="border:1px solid var(--line);border-radius:14px;margin-bottom:18px">
     <div class="tickerTrack appTickerTrack">${tickerHtml()}</div><span class="tickerUpdated">Updating prices...</span></div>
   ${groups.map(([g,title]) => `<div class="card" style="margin-bottom:18px"><h3>${title}</h3>
     <div class="tableWrap"><table><thead><tr><th>Instrument</th><th>Price</th><th>24h / Daily Change</th><th>Source</th></tr></thead>
     <tbody>${items.filter((i)=>i.group===g).map((i)=>`<tr>
-      <td>${tickIcon(i.symbol)} <b>${esc(i.symbol)}</b> <span style="color:var(--muted)">${esc(i.name)}</span></td>
+      <td data-chart="${esc(i.symbol)}" title="Open chart">${tickIcon(i.symbol)} <b>${esc(i.symbol)}</b> <span style="color:var(--muted)">${esc(i.name)}</span></td>
       <td class="tickPrice" data-price-for="${esc(i.symbol)}">${fmtPrice(i.price)}</td>
       <td data-change-for="${esc(i.symbol)}" class="${i.changePct===null||i.changePct===undefined?"":i.changePct>=0?"up":"down"}">${i.changePct===null||i.changePct===undefined?"—":(i.changePct>=0?"▲ +":"▼ ")+i.changePct.toFixed(2)+"%"}</td>
       <td style="color:var(--muted)">${esc(i.source || "Unavailable")}</td></tr>`).join("") ||
@@ -756,6 +785,12 @@ function marketsHtml() {
   <p style="color:var(--muted);font-size:13.5px;margin-top:16px">Free for everyone — no login needed. Crypto live via Kraken/Binance; forex uses ECB daily reference rates; metals, oil and indices via Stooq when available. A dash means that source is temporarily unavailable — prices are never invented.</p>`;
 }
 function bindMarkets() {
+  document.querySelectorAll("[data-refresh]").forEach((b) => b.addEventListener("click", async () => {
+    b.textContent = "Refreshing...";
+    if (b.dataset.refresh === "markets") { await loadTicker(); renderMarketsMount(); }
+    else if (b.dataset.refresh === "calendar") await loadCalendar();
+    else if (b.dataset.refresh === "strength") await loadStrength();
+  }));
   const imp = $("calImpact"), cur = $("calCurrency");
   if (imp) imp.addEventListener("change", () => { calImpact = imp.value; renderMarketsMount(); });
   if (cur) cur.addEventListener("change", () => { calCurrency = cur.value; renderMarketsMount(); });
@@ -770,14 +805,14 @@ async function loadCalendar() {
   try {
     const res = await fetch("/api/market/calendar");
     const data = await res.json().catch(() => ({}));
-    if (Array.isArray(data.events)) calendarEvents = data.events;
+    if (Array.isArray(data.events)) { calendarEvents = data.events; calendarUpdatedAt = new Date(); }
   } catch { /* keep last */ }
   renderMarketsMount();
 }
 async function loadStrength() {
   try {
     const res = await fetch("/api/market/strength");
-    strengthData = await res.json().catch(() => null);
+    strengthData = await res.json().catch(() => null); strengthUpdatedAt = new Date();
   } catch { /* keep last */ }
   renderMarketsMount();
 }
@@ -795,6 +830,216 @@ setInterval(() => {
   });
 }, 1000);
 
+
+
+/* ---------- Smart EMI Planner + Smart SIP ---------- */
+function emiSchedule(P, annualPct, months, emi, extraMonthly, extraEmiYearly, lumpYearly) {
+  const r = annualPct / 100 / 12;
+  let balance = P, totalInterest = 0, totalPaid = 0, month = 0;
+  const years = [];
+  while (balance > 0.005 && month < 1200) {
+    const opening = balance;
+    let yEmi = 0, yExtra = 0, yInterest = 0, yPrincipal = 0;
+    for (let m = 0; m < 12 && balance > 0.005 && month < 1200; m++) {
+      month++;
+      const interest = balance * r;
+      let extra = extraMonthly;
+      if (month % 12 === 0) extra += (extraEmiYearly ? emi : 0) + lumpYearly;
+      let pay = Math.min(emi, balance + interest);
+      let extraPay = Math.min(extra, Math.max(0, balance + interest - pay));
+      const principal = pay + extraPay - interest;
+      balance = Math.max(0, balance - principal);
+      yEmi += pay; yExtra += extraPay; yInterest += interest; yPrincipal += principal;
+      totalInterest += interest; totalPaid += pay + extraPay;
+      if (pay + extraPay <= interest && balance > 0) { month = 1200; break; }
+    }
+    years.push({ year: years.length + 1, opening, emiPaid: yEmi, extraPaid: yExtra,
+      interest: yInterest, principal: yPrincipal, closing: balance });
+  }
+  return { years, months: month, totalInterest, totalPaid };
+}
+function smartEmiHtml() {
+  const sym = CUR[displayCurrency].symbol;
+  return `<div class="card" style="margin-top:18px" id="smartEmiCard">
+    <h3>Smart EMI Planner — pay less interest, close the loan early</h3>
+    <p>One extra EMI every year goes straight to principal. Early principal cuts save the most
+    interest because interest is charged on the remaining balance. Check prepayment charges with
+    your lender first, and keep your emergency fund before prepaying.</p>
+    <div class="formGrid">
+      <div><label>Loan amount (${sym})</label><input id="seAmount" type="number" value="1000000"></div>
+      <div><label>Interest rate (% yearly)</label><input id="seRate" type="number" value="9" step="0.1"></div>
+      <div><label>Tenure (years)</label><input id="seYears" type="number" value="20" step="0.5"></div>
+      <div><label>Your EMI (${sym}, blank = auto)</label><input id="seEmi" type="number" placeholder="Auto"></div>
+      <div><label>Extra EMI every year?</label><select id="seExtraEmi"><option value="1">Yes — 1 extra EMI / year</option><option value="0">No</option></select></div>
+      <div><label>Extra prepayment / month (${sym})</label><input id="seExtraMonthly" type="number" value="0"></div>
+      <div><label>Yearly lump-sum prepayment (${sym})</label><input id="seLump" type="number" value="0"></div>
+    </div>
+    <div id="seOut" style="margin-top:16px"></div>
+    <p style="font-size:13.5px;margin-top:12px">Education notes: prepayment helps most in the early
+    years when the interest part of each EMI is largest. Ask your lender about prepayment charges
+    and whether extra payments reduce tenure or EMI — tenure reduction saves more interest.
+    Keep 3–6 months of expenses as an emergency fund before prepaying.</p>
+  </div>`;
+}
+function calcSmartEmi() {
+  const out = $("seOut"); if (!out) return;
+  const money = (v) => fmtMoney(Math.round(v), displayCurrency);
+  const P = num($("seAmount").value), rate = num($("seRate").value);
+  const months = Math.max(1, Math.round(num($("seYears").value) * 12));
+  const r = rate / 100 / 12;
+  const autoEmi = r > 0 ? P * r * Math.pow(1 + r, months) / (Math.pow(1 + r, months) - 1) : P / months;
+  const emi = num($("seEmi").value) > 0 ? num($("seEmi").value) : autoEmi;
+  const normal = emiSchedule(P, rate, months, emi, 0, false, 0);
+  const smart = emiSchedule(P, rate, months, emi, num($("seExtraMonthly").value),
+    $("seExtraEmi").value === "1", num($("seLump").value));
+  const saved = Math.max(0, normal.totalInterest - smart.totalInterest);
+  const early = Math.max(0, normal.months - smart.months);
+  out.innerHTML = `<div class="grid g4" style="margin-bottom:14px">
+      ${statCard("Monthly EMI", money(emi), "Reducing balance")}
+      ${statCard("Interest Saved", money(saved), "Normal " + money(normal.totalInterest) + " vs Smart " + money(smart.totalInterest))}
+      ${statCard("Loan Closes Early", early + " months", "About " + (early / 12).toFixed(1) + " years sooner")}
+      ${statCard("Total Paid (Smart)", money(smart.totalPaid), "Normal " + money(normal.totalPaid))}
+    </div>
+    <div class="tableWrap"><table><thead><tr><th>Year</th><th>Opening Balance</th><th>EMI Paid</th>
+    <th>Extra Paid</th><th>Interest</th><th>Principal</th><th>Closing Balance</th></tr></thead>
+    <tbody>${smart.years.map((y) => `<tr><td>${y.year}</td><td>${money(y.opening)}</td>
+      <td>${money(y.emiPaid)}</td><td>${money(y.extraPaid)}</td><td>${money(y.interest)}</td>
+      <td>${money(y.principal)}</td><td>${money(y.closing)}</td></tr>`).join("")}</tbody></table></div>
+    <p style="font-size:13px;color:var(--muted);margin-top:10px">Smart plan table above. Normal plan:
+    ${normal.months} months, total interest ${money(normal.totalInterest)}. Smart plan:
+    ${smart.months} months, total interest ${money(smart.totalInterest)}.</p>`;
+}
+function sipProjection(monthly, years, annualReturnPct, stepPct) {
+  const r = annualReturnPct / 100 / 12;
+  let value = 0, invested = 0, current = monthly;
+  const rows = [];
+  for (let y = 1; y <= years; y++) {
+    for (let m = 0; m < 12; m++) { value = (value + current) * (1 + r); invested += current; }
+    rows.push({ year: y, monthly: current, invested, value });
+    current *= (1 + stepPct / 100);
+  }
+  return { rows, invested, value };
+}
+function smartSipHtml() {
+  const sym = CUR[displayCurrency].symbol;
+  return `<div class="card" style="margin-top:18px" id="smartSipCard">
+    <h3>Smart SIP Planner — step-up, goal and inflation</h3>
+    <p>Step-up SIP raises your monthly amount every year as income grows. The return below is your
+    assumption for planning only — markets do not promise it. Pausing in a fall locks in the fall;
+    continuing buys more units at lower prices, but only invest money you will not need soon.</p>
+    <div class="formGrid">
+      <div><label>Monthly SIP (${sym})</label><input id="ssMonthly" type="number" value="10000"></div>
+      <div><label>Years</label><input id="ssYears" type="number" value="15"></div>
+      <div><label>Assumed yearly return (%)</label><input id="ssReturn" type="number" value="12" step="0.5"></div>
+      <div><label>Yearly step-up (%)</label><input id="ssStep" type="number" value="10" step="1"></div>
+      <div><label>Goal amount (${sym})</label><input id="ssGoal" type="number" value="10000000"></div>
+      <div><label>Inflation assumption (% yearly)</label><input id="ssInflation" type="number" value="6" step="0.5"></div>
+    </div>
+    <div id="ssOut" style="margin-top:16px"></div>
+    <p style="font-size:13.5px;margin-top:12px">Education notes: goal-based SIP works backwards from
+    the amount and date you need. Inflation-adjusted value shows what the future amount may feel
+    like in today's money. Keep an emergency fund outside the market, and review once a year —
+    not on every market fall.</p>
+  </div>`;
+}
+function calcSmartSip() {
+  const out = $("ssOut"); if (!out) return;
+  const money = (v) => fmtMoney(Math.round(v), displayCurrency);
+  const monthly = num($("ssMonthly").value), years = Math.max(1, Math.round(num($("ssYears").value)));
+  const ret = num($("ssReturn").value), step = num($("ssStep").value);
+  const goal = num($("ssGoal").value), inflation = num($("ssInflation").value);
+  const smart = sipProjection(monthly, years, ret, step);
+  const flat = sipProjection(monthly, years, ret, 0);
+  const realValue = smart.value / Math.pow(1 + inflation / 100, years);
+  /* Required starting SIP for goal with step-up: scale linearly. */
+  const perUnit = sipProjection(1, years, ret, step).value;
+  const required = perUnit > 0 ? goal / perUnit : 0;
+  out.innerHTML = `<div class="grid g4" style="margin-bottom:14px">
+      ${statCard("Estimated Value", money(smart.value), "At assumed " + ret + "% yearly — not a promise")}
+      ${statCard("Total Invested", money(smart.invested), "Flat SIP would reach " + money(flat.value))}
+      ${statCard("Inflation-Adjusted", money(realValue), "In today's money at " + inflation + "% inflation")}
+      ${statCard("SIP Needed for Goal", money(required) + " / month", "Starting SIP with " + step + "% yearly step-up")}
+    </div>
+    <div class="tableWrap"><table><thead><tr><th>Year</th><th>Monthly SIP</th><th>Invested So Far</th>
+    <th>Value at Assumed Return</th></tr></thead>
+    <tbody>${smart.rows.map((y) => `<tr><td>${y.year}</td><td>${money(y.monthly)}</td>
+      <td>${money(y.invested)}</td><td>${money(y.value)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function bindSmartPlanners() {
+  ["seAmount","seRate","seYears","seEmi","seExtraEmi","seExtraMonthly","seLump"].forEach((id) => {
+    const el = $(id); if (el) el.addEventListener("input", calcSmartEmi);
+  });
+  ["ssMonthly","ssYears","ssReturn","ssStep","ssGoal","ssInflation"].forEach((id) => {
+    const el = $(id); if (el) el.addEventListener("input", calcSmartSip);
+  });
+  calcSmartEmi(); calcSmartSip();
+}
+
+/* ---------- Click price -> TradingView chart ---------- */
+const TV_SYMBOL_MAP = {BTC:"BINANCE:BTCUSDT",ETH:"BINANCE:ETHUSDT",XRP:"BINANCE:XRPUSDT",
+  BNB:"BINANCE:BNBUSDT",SOL:"BINANCE:SOLUSDT",DOGE:"BINANCE:DOGEUSDT",ADA:"BINANCE:ADAUSDT",
+  TRX:"BINANCE:TRXUSDT",LINK:"BINANCE:LINKUSDT",AVAX:"BINANCE:AVAXUSDT",
+  "XAU/USD":"OANDA:XAUUSD","XAG/USD":"OANDA:XAGUSD",WTI:"TVC:USOIL",
+  US100:"NASDAQ:NDX",SPX:"SP:SPX",DXY:"TVC:DXY"};
+function tvSymbol(sym) {
+  if (TV_SYMBOL_MAP[sym]) return TV_SYMBOL_MAP[sym];
+  if (/^[A-Z]{3}\/[A-Z]{3}$/.test(sym)) return "FX:" + sym.replace("/", "");
+  return sym;
+}
+let chartInterval = "60";
+function openChart(sym) {
+  const tv = tvSymbol(sym);
+  let modal = $("chartModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "chartModal"; modal.className = "chartModal";
+    document.body.appendChild(modal);
+  }
+  modal.innerHTML = `<div class="chartBox">
+    <div class="dashHead"><h3>${esc(sym)} Chart</h3>
+      <span class="badge">${esc(tv)}</span>
+      <button class="btn small" id="chartClose">Close</button></div>
+    <div class="tabsRow">${[["1","1m"],["15","15m"],["60","1H"],["240","4H"],["D","1D"],["W","1W"]]
+      .map(([v,t]) => `<button class="ptab${chartInterval===v?" active":""}" data-chart-interval="${v}">${t}</button>`).join("")}</div>
+    <div id="tvChart" class="tvChart"><p style="padding:18px">Loading chart from TradingView...</p></div>
+    <p style="font-size:13px;color:var(--muted);margin-top:10px">Drawing tools are inside the
+    TradingView widget (left toolbar). Saving drawings and layouts needs a TradingView account.
+    If the chart does not load, <a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tv)}"
+    target="_blank" rel="noopener">open ${esc(sym)} on TradingView</a>.</p>
+  </div>`;
+  modal.classList.add("open");
+  $("chartClose").addEventListener("click", () => modal.classList.remove("open"));
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+  modal.querySelectorAll("[data-chart-interval]").forEach((b) => b.addEventListener("click", () => {
+    chartInterval = b.dataset.chartInterval; openChart(sym);
+  }));
+  const draw = () => {
+    if (!window.TradingView) {
+      $("tvChart").innerHTML = `<p style="padding:18px">Chart could not load here.
+        <a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tv)}"
+        target="_blank" rel="noopener">Open ${esc(sym)} chart on TradingView</a>.</p>`;
+      return;
+    }
+    $("tvChart").innerHTML = "";
+    new window.TradingView.widget({ symbol: tv, interval: chartInterval, theme: "dark",
+      style: "1", locale: "en", toolbar_bg: "#0a1122", allow_symbol_change: true,
+      hide_side_toolbar: false, withdateranges: true, autosize: true, container_id: "tvChart" });
+  };
+  if (window.TradingView) draw();
+  else {
+    const script = document.createElement("script");
+    script.src = "https://s3.tradingview.com/tv.js";
+    script.onload = draw; script.onerror = draw;
+    document.head.appendChild(script);
+    setTimeout(() => { if (!window.TradingView) draw(); }, 6000);
+  }
+}
+document.addEventListener("click", (e) => {
+  const tick = e.target.closest("[data-tick],[data-chart]");
+  if (!tick) return;
+  if (window.__tickerDraggedAt && Date.now() - window.__tickerDraggedAt < 350) return;
+  openChart(tick.dataset.tick || tick.dataset.chart);
+});
 
 /* ---------- Calculators (currency-aware) ---------- */
 function calculatorsHtml(prefix) {
@@ -1198,9 +1443,11 @@ function personaPageHtml(persona) {
   }
   return `<div class="grid g3" style="margin-bottom:18px">${stats}</div>
     <div class="card"><h3>${esc(PERSONA_FORMS[persona].title)} entries</h3>
-    ${entryTable(list)}${entryFormHtml(persona)}</div>`;
+    ${entryTable(list)}${entryFormHtml(persona)}</div>
+    ${persona === "emi" ? smartEmiHtml() : persona === "sip" ? smartSipHtml() : ""}`;
 }
 function bindEntryForms() {
+  bindSmartPlanners();
   document.querySelectorAll("[data-entry-form]").forEach((form) => {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -2005,7 +2252,14 @@ $("connectPayBtn").addEventListener("click", async () => {
   loadTicker(); loadCalendar(); loadStrength();
   setInterval(loadTicker, 1000);
   setInterval(loadStrength, 60000);
-  setInterval(loadCalendar, 5*60000);
+  let calPollTick = 0;
+  setInterval(() => {
+    calPollTick++;
+    const now = Date.now();
+    const nearEvent = calendarEvents.some((e) => (e.impact === "High" || e.impact === "Medium") &&
+      Math.abs(new Date(e.date).getTime() - now) < 30*60000);
+    if (nearEvent || calPollTick % 10 === 0) loadCalendar();
+  }, 30000);
   fetch("/api/visit", { method:"POST", headers: authHeaders() || {"Content-Type":"application/json"},
     body: JSON.stringify({ path: location.pathname, referrer: document.referrer }) }).catch(() => {});
   if (currentUser && localStorage.getItem("pv_token")) {
