@@ -256,3 +256,12 @@ Schedule Planning gains a one-click "Parth Vision Launch Plan (till
 approved order, 9 PM performance checks, Sunday long videos, 15 Jan
 report). Idempotent — re-clicking adds nothing. The @parthvisionpv
 account is seeded automatically on schedule load.
+
+## v5.6.3 chart header compact
+
+Removed the OHLC timeframe chips (1H candle only, small label), Trade
+Timer buttons are now icons (play/pause/reset with tooltips), OHLC is
+stacked in two mini-columns (Open over Close, High over Low), and the
+current price sits clear of the source badge, coloured green/red with
+an up/down arrow by tick direction (vs candle open when unchanged).
+Header verified with zero overlap at 1280/1024/768/390 widths.

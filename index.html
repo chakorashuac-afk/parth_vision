@@ -216,23 +216,33 @@ details.optional summary{cursor:pointer;color:var(--muted);font-weight:700}
 .chartModal{position:fixed;inset:0;width:100vw;height:100dvh;background:#04070f;z-index:120;display:none;padding:0;margin:0}
 .chartModal.open{display:block}
 .tvModalBox{background:#070d1d;border:none;border-radius:0;max-width:none;width:100%;height:100%;margin:0;padding:10px 14px;display:flex;flex-direction:column;box-sizing:border-box}
-.tvHead{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:2px 0 8px}
+.tvHead{display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap;padding:2px 0 8px;min-width:0}
+.tvHead>*{flex:0 1 auto;min-width:0}
 .tvHead h3{margin:0;font-size:14px}
 .tvHead .spacer{flex:1}
-.tvBrand{display:inline-flex;align-items:center;gap:6px;font-family:Sora,sans-serif;font-weight:800;font-size:12.5px;letter-spacing:.14em;color:var(--gold);white-space:nowrap}
-.tvLogo{width:20px;height:20px;border-radius:50%;background:var(--logo) center/cover no-repeat;display:inline-block;box-shadow:0 0 0 1px rgba(232,182,76,.55)}
-.tvSym{font-family:Sora,sans-serif;font-weight:700;font-size:13.5px;color:var(--text);white-space:nowrap}
-.tvBadge{font-size:10.5px;padding:2px 8px}
-.tvMeta{display:inline-flex;align-items:center;gap:10px;font-size:11.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-.tvCdStack{display:flex;flex-direction:column;line-height:1.35}
-.ohlcStrip{display:flex;align-items:center;gap:6px 10px;flex-wrap:nowrap;white-space:nowrap;flex:1;justify-content:center;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:0}
-.ohlcStrip .cur{font-size:16px;font-weight:800;color:var(--text)}
-.ohlcStrip .cur.up{color:var(--green,#34d399)}.ohlcStrip .cur.down{color:var(--red,#f87171)}
+.tvBrand{display:inline-flex;align-items:center;gap:5px;font-family:Sora,sans-serif;font-weight:800;font-size:11.5px;letter-spacing:.1em;color:var(--gold);white-space:nowrap}
+.tvLogo{width:19px;height:19px;flex:none;border-radius:50%;background:var(--logo) center/cover no-repeat;display:inline-block;box-shadow:0 0 0 1px rgba(232,182,76,.55)}
+.tvSym{font-family:Sora,sans-serif;font-weight:700;font-size:13px;color:var(--text);white-space:nowrap}
+.tvBadge{font-size:10px;padding:2px 7px;white-space:nowrap}
+.tvMeta{display:inline-flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tvCdStack{display:flex;flex-direction:column;line-height:1.35;font-size:10.5px}
+.ohlcStrip{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:0}
+.ohlcStrip .cur{font-size:17px;font-weight:800;color:var(--text);line-height:1}
+.ohlcStrip .cur.up{color:#34d399}.ohlcStrip .cur.down{color:#f87171}
 .ohlcStrip b{color:var(--text);font-weight:700}
-.ohlcChips{display:inline-flex;gap:4px;align-items:center}
-.ohlcChips button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:2px 8px;font-size:10.5px;cursor:pointer}
-.ohlcChips button.active{background:var(--gold);color:#141005;border-color:var(--gold);font-weight:800}
-@media(max-width:1400px){.ohlcStrip{order:5;flex-basis:100%;justify-content:flex-start;flex-wrap:wrap;white-space:normal}}
+.ohlcCol{display:flex;flex-direction:column;line-height:1.35}
+.ohlcTf{font-size:9.5px;font-weight:800;letter-spacing:.08em;color:var(--gold)}
+.ohlcNote{font-size:9.5px}
+@media(max-width:1180px){.tvBadge{display:none}}
+@media(max-width:1080px){.ohlcNote{display:none}.tvBrand{font-size:10.5px;letter-spacing:.05em}.tvHead{gap:5px 7px}}
+@media(max-width:1120px){.tvHead .swLabel{display:none}}
+@media(max-width:820px){
+ .tvHead{gap:5px 8px}
+ .ohlcStrip{order:6}
+ .tvMeta{order:7}
+ .tvHead .swBox{order:8}
+ .tvHead .tvBtn{order:9}
+}
 .tvMeta [data-chart-clock]{color:var(--blue2);font-weight:700;font-size:12.5px}
 .tvCd b{color:var(--gold);font-weight:700}
 .tvBtn{padding:5px 11px!important;font-size:12px!important}
@@ -240,6 +250,7 @@ details.optional summary{cursor:pointer;color:var(--muted);font-weight:700}
 .swBox b{color:var(--text);font-variant-numeric:tabular-nums;font-size:12.5px;min-width:62px;text-align:center}
 .swBox.running b{color:var(--green)}
 .swBtn{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:2px 8px;font-size:11px;cursor:pointer;font-family:inherit}
+.swIcon{padding:2px 7px!important;font-size:11px;line-height:1.2}
 .swBtn:hover{border-color:var(--gold);color:var(--gold)}
 .swBtn:disabled{opacity:.35;cursor:default}
 .swRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
@@ -1202,9 +1213,9 @@ function swPause() { if (!swState.running) return; swState.accum = swElapsed(); 
 function swReset() { swState = { accum: 0, startedAt: null, running: false }; swSave(); swTick(); }
 function stopwatchHtml() {
   return `<span class="swBox" data-sw><span class="swLabel">&#9201; Trade Timer</span><b data-sw-time>${fmtHMS(swElapsed())}</b>
-    <button type="button" class="swBtn" data-sw-start>Start</button>
-    <button type="button" class="swBtn" data-sw-pause>Pause</button>
-    <button type="button" class="swBtn" data-sw-reset>Reset</button></span>`;
+    <button type="button" class="swBtn swIcon" data-sw-start title="Start timer" aria-label="Start timer">&#9654;</button>
+    <button type="button" class="swBtn swIcon" data-sw-pause title="Pause timer" aria-label="Pause timer">&#10073;&#10073;</button>
+    <button type="button" class="swBtn swIcon" data-sw-reset title="Reset timer" aria-label="Reset timer">&#8634;</button></span>`;
 }
 function bindStopwatch(root) {
   (root || document).querySelectorAll("[data-sw]").forEach((box) => {
@@ -1255,32 +1266,36 @@ function tvSymbol(sym) {
   return sym;
 }
 let chartInterval = "60";
-let ohlcSymbol = null, ohlcTf = 60, ohlcPrevPrice = null, ohlcTimer = null;
+let ohlcSymbol = null, ohlcPrevPrice = null, ohlcOpen = null, ohlcTimer = null;
 function ohlcPriceTick() {
   const cur = document.querySelector("[data-ohlc-cur]");
   if (!cur || !ohlcSymbol) return;
   const base = ohlcSymbol.toUpperCase().replace(/USDT$/, "");
   const item = marketItems.find((i) => i.symbol === ohlcSymbol || i.symbol === base);
   if (item && item.price > 0) {
-    cur.textContent = fmtPrice(item.price);
-    cur.classList.toggle("up", ohlcPrevPrice !== null && item.price > ohlcPrevPrice);
-    cur.classList.toggle("down", ohlcPrevPrice !== null && item.price < ohlcPrevPrice);
+    const dir = ohlcPrevPrice !== null && item.price !== ohlcPrevPrice
+      ? (item.price > ohlcPrevPrice ? 1 : -1)
+      : (ohlcOpen !== null && item.price !== ohlcOpen ? (item.price > ohlcOpen ? 1 : -1) : 0);
+    cur.textContent = (dir > 0 ? "\u25B2 " : dir < 0 ? "\u25BC " : "") + fmtPrice(item.price);
+    cur.classList.toggle("up", dir > 0);
+    cur.classList.toggle("down", dir < 0);
     ohlcPrevPrice = item.price;
   }
 }
 async function loadOhlc() {
   if (!ohlcSymbol) return;
   try {
-    const r = await fetch("/api/market/ohlc?symbol=" + encodeURIComponent(ohlcSymbol) + "&tf=" + ohlcTf);
+    const r = await fetch("/api/market/ohlc?symbol=" + encodeURIComponent(ohlcSymbol) + "&tf=60");
     const d = await r.json();
     const set = (sel, v) => { const el = document.querySelector(sel); if (el) el.textContent = v; };
     if (d.available) {
+      ohlcOpen = d.open;
       set("[data-ohlc-o]", fmtPrice(d.open)); set("[data-ohlc-h]", fmtPrice(d.high));
       set("[data-ohlc-l]", fmtPrice(d.low)); set("[data-ohlc-c]", fmtPrice(d.close));
       set("[data-ohlc-note]", "");
     } else {
       set("[data-ohlc-o]","—"); set("[data-ohlc-h]","—"); set("[data-ohlc-l]","—"); set("[data-ohlc-c]","—");
-      set("[data-ohlc-note]", "OHLC: crypto live · forex/gold price only (free feed)");
+      set("[data-ohlc-note]", "price only (free feed)");
     }
   } catch { /* strip keeps last values */ }
   ohlcPriceTick();
@@ -1299,11 +1314,9 @@ function openChart(sym) {
       <span class="badge tvBadge">${esc(tv)}</span>
       <span class="ohlcStrip" data-ohlc-strip>
         <span class="cur" data-ohlc-cur>—</span>
-        <span>O <b data-ohlc-o>—</b></span><span>H <b data-ohlc-h>—</b></span>
-        <span>L <b data-ohlc-l>—</b></span><span>C <b data-ohlc-c>—</b></span>
-        <span class="ohlcChips"><span>OHLC</span>${[["15","15m"],["60","1H"],["240","4H"],["1440","1D"]].map(([v,l]) =>
-          `<button type="button" data-ohlc-tf="${v}" class="${v==="60"?"active":""}">${l}</button>`).join("")}</span>
-        <span data-ohlc-note></span>
+        <span class="ohlcCol"><span><span class="ohlcTf">1H</span> O <b data-ohlc-o>—</b></span><span>&nbsp;&nbsp;&nbsp;C <b data-ohlc-c>—</b></span></span>
+        <span class="ohlcCol"><span>H <b data-ohlc-h>—</b></span><span>L <b data-ohlc-l>—</b></span></span>
+        <span class="ohlcNote" data-ohlc-note></span>
       </span>
       <span class="tvMeta"><span data-chart-clock>--:--:--</span>
         <span class="tvCdStack">
@@ -1322,12 +1335,7 @@ function openChart(sym) {
   </div>`;
   modal.classList.add("open");
   document.body.style.overflow = "hidden";
-  ohlcSymbol = sym; ohlcTf = 60; ohlcPrevPrice = null;
-  modal.querySelectorAll("[data-ohlc-tf]").forEach((b) => b.addEventListener("click", () => {
-    ohlcTf = Number(b.dataset.ohlcTf);
-    modal.querySelectorAll("[data-ohlc-tf]").forEach((x) => x.classList.toggle("active", x === b));
-    loadOhlc();
-  }));
+  ohlcSymbol = sym; ohlcPrevPrice = null; ohlcOpen = null;
   loadOhlc(); ohlcPriceTick();
   clearInterval(ohlcTimer); ohlcTimer = setInterval(loadOhlc, 60000);
   bindStopwatch(modal); swTick();
