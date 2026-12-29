@@ -13,5 +13,5 @@
     "check": "node --check server.js && node --check sw.js",
     "start": "node server.js"
   },
-  "version": "5.3.1"
+  "version": "5.3.2"
 }

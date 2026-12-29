@@ -407,6 +407,8 @@ async function initDb() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by TEXT;
     ALTER TABLE app_config ADD COLUMN IF NOT EXISTS referral_reward_days INT NOT NULL DEFAULT 7;
+    ALTER TABLE price_alerts ADD COLUMN IF NOT EXISTS baseline_price NUMERIC(24,10);
+    ALTER TABLE price_alerts ADD COLUMN IF NOT EXISTS armed BOOLEAN NOT NULL DEFAULT TRUE;
     CREATE INDEX IF NOT EXISTS idx_alerts_member ON price_alerts (member_id, status);
     CREATE INDEX IF NOT EXISTS idx_reminders_member ON reminders (member_id, due_date);
     CREATE INDEX IF NOT EXISTS idx_lessons_category ON lessons (category, sort_order);
@@ -739,6 +741,19 @@ async function fearGreedPayload() {
 }
 function displaySafeCurrency(b){ return /^[A-Z]{3}$/.test(String(b.currency||"").toUpperCase()) ? String(b.currency).toUpperCase() : "INR"; }
 function cleanSymbol(v){ return String(v||"").trim().toUpperCase().replace(/[^A-Z0-9\/]/g,"").slice(0,20); }
+/* Alert crossing semantics: an alert rings ONLY when price crosses the target
+   after creation. `armed` means price is currently on the waiting side
+   (below target for "above", above target for "below"). If price is already
+   beyond the target at creation, the alert is NOT armed and never rings
+   until price comes back to the waiting side and crosses again. */
+function alertCrossing(direction, target, price, armed) {
+  const beyond = direction === "below" ? price <= target : price >= target;
+  if (!beyond) return { trigger: false, armed: true };
+  return { trigger: Boolean(armed), armed: false };
+}
+function tickerItemFor(bySym, symbol) {
+  return bySym[symbol] || bySym[symbol.replace("USDT","")] || bySym[symbol.replace("USD","/USD")] || null;
+}
 async function checkAlerts(user) {
   const r = await pool.query("SELECT * FROM price_alerts WHERE member_id=$1 ORDER BY created_at DESC LIMIT 100",[user.member_id]);
   const active = r.rows.filter(a=>a.status==="active");
@@ -747,12 +762,23 @@ async function checkAlerts(user) {
       const tick = await tickerPayload();
       const bySym = Object.fromEntries((tick.items||[]).map(i=>[i.symbol,i]));
       for (const a of active) {
-        const item = bySym[a.symbol] || bySym[a.symbol.replace("USDT","")] || bySym[a.symbol.replace("USD","/USD")];
+        const item = tickerItemFor(bySym, a.symbol);
         if (!item || item.price===null || item.price===undefined) continue;
-        const hit = a.direction==="below" ? item.price <= Number(a.target_price) : item.price >= Number(a.target_price);
-        if (hit) {
-          await pool.query("UPDATE price_alerts SET status='triggered',triggered_price=$1,triggered_at=NOW() WHERE id=$2",[item.price,a.id]);
-          a.status="triggered"; a.triggered_price=item.price; a.triggered_at=new Date().toISOString();
+        const price = Number(item.price), target = Number(a.target_price);
+        if (a.baseline_price === null || a.baseline_price === undefined) {
+          // Legacy alert without baseline: record it now, arm by current side, never ring on this check.
+          const armed = a.direction === "below" ? price > target : price < target;
+          await pool.query("UPDATE price_alerts SET baseline_price=$1,armed=$2 WHERE id=$3",[price,armed,a.id]);
+          a.baseline_price = price; a.armed = armed;
+          continue;
+        }
+        const { trigger, armed } = alertCrossing(a.direction, target, price, a.armed !== false);
+        if (trigger) {
+          await pool.query("UPDATE price_alerts SET status='triggered',armed=FALSE,triggered_price=$1,triggered_at=NOW() WHERE id=$2",[price,a.id]);
+          a.status="triggered"; a.armed=false; a.triggered_price=price; a.triggered_at=new Date().toISOString();
+        } else if (armed !== (a.armed !== false)) {
+          await pool.query("UPDATE price_alerts SET armed=$1 WHERE id=$2",[armed,a.id]);
+          a.armed = armed;
         }
       }
     } catch { /* alerts stay active; never invent a trigger */ }
@@ -867,7 +893,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.3.1",
+        ok: true, service: "parth-vision", version: "5.3.2",
         database: pool ? "connected" : "unavailable",
         features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","referral"],
       });
@@ -1237,10 +1263,24 @@ const server = http.createServer(async (req, res) => {
       const symbol = cleanSymbol(b.symbol), target = num(b.targetPrice, 0);
       const direction = b.direction === "below" ? "below" : "above";
       if (!symbol || !(target > 0)) return sendJson(res, 400, { error: "Choose a symbol and a target price above zero." });
+      let baseline = null, armed = true, hint = null;
+      try {
+        const tick = await tickerPayload();
+        const bySym = Object.fromEntries((tick.items||[]).map(i=>[i.symbol,i]));
+        const item = tickerItemFor(bySym, symbol);
+        if (item && item.price !== null && item.price !== undefined) {
+          baseline = Number(item.price);
+          armed = direction === "below" ? baseline > target : baseline < target;
+          if (!armed) hint = direction === "below"
+            ? "Price is already below your target, so this alert will not ring now. It will ring only if price goes back above the target and then crosses below it again."
+            : "Price is already above your target, so this alert will not ring now. It will ring only if price comes back below the target and then crosses above it again.";
+        }
+      } catch { /* baseline unknown: alert arms on first check, never rings instantly */ }
       const ins = await pool.query(
-        "INSERT INTO price_alerts (id,member_id,symbol,direction,target_price) VALUES ($1,$2,$3,$4,$5) RETURNING *",
-        [crypto.randomUUID(), user.member_id, symbol, direction, target]);
-      return sendJson(res, 201, { alert: ins.rows[0], alerts: await checkAlerts(user) });
+        "INSERT INTO price_alerts (id,member_id,symbol,direction,target_price,baseline_price,armed) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *",
+        [crypto.randomUUID(), user.member_id, symbol, direction, target, baseline, armed]);
+      const all = await pool.query("SELECT * FROM price_alerts WHERE member_id=$1 ORDER BY created_at DESC LIMIT 100",[user.member_id]);
+      return sendJson(res, 201, { alert: ins.rows[0], alerts: all.rows, hint });
     }
     if (req.method === "DELETE" && p.startsWith("/api/alerts/")) {
       const user = await requireUser(req, res); if (!user) return;
