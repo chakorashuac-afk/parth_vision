@@ -1,13 +1,1 @@
-{
-  "name": "parth-vision",
-  "version": "3.1.0",
-  "description": "PARTH VISION Backend Server",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js"
-  },
-  "dependencies": {
-    "dotenv": "^16.4.5",
-    "pg": "^8.11.3"
-  }
-}
+{"dependencies":{"dotenv":"^16.4.5","pg":"^8.11.3"},"description":"Parth Vision platform — frontend, backend API and persona dashboards","engines":{"node":">=18"},"main":"server.js","name":"parth-vision","scripts":{"check":"node --check server.js && node --check sw.js","start":"node server.js"},"version":"4.0.0"}

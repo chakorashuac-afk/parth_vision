@@ -1,724 +1,462 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PARTH VISION — Research &amp; Trading Terminal</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root[data-theme="dark"] {
-      --bg:#0b0e14; --surface:#111620; --surface-2:#171e2c; --gold:#d6b25e;
-      --gold-dim:rgba(214,178,94,.14); --text:#eef1f6; --muted:#8f9bb0;
-      --line:rgba(238,241,246,.10); --ok:#2ea06c; --err:#d95d5d; --svg:rgba(214,178,94,.20);
-    }
-    :root[data-theme="light"] {
-      --bg:#f2f4f7; --surface:#ffffff; --surface-2:#e9edf3; --gold:#9a701b;
-      --gold-dim:rgba(154,112,27,.12); --text:#121722; --muted:#5c6678;
-      --line:rgba(18,23,34,.12); --ok:#1d7a51; --err:#b83b3b; --svg:rgba(154,112,27,.20);
-    }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:"Plus Jakarta Sans",sans-serif; background:var(--bg); color:var(--text); overflow-x:hidden; }
-    .mono { font-family:"JetBrains Mono",monospace; font-variant-numeric:tabular-nums; }
-    .serif { font-family:"Cormorant Garamond",serif; }
-    .bg-svg { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; opacity:.7; }
-    header, main, footer, .backdrop, .toast-stack { position:relative; z-index:1; }
-    header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 28px; border-bottom:1px solid var(--line); background:var(--surface); position:sticky; top:0; z-index:20; }
-    .brand { display:flex; align-items:center; gap:12px; }
-    .logo { width:40px; height:40px; border-radius:10px; border:1px solid var(--gold); background:var(--gold-dim); display:grid; place-items:center; overflow:hidden; color:var(--gold); font-weight:700; font-family:"Cormorant Garamond",serif; font-size:20px; }
-    .logo img { width:100%; height:100%; object-fit:cover; }
-    .btn { border:1px solid var(--line); background:var(--surface-2); color:var(--text); padding:9px 14px; border-radius:8px; cursor:pointer; font-weight:600; font-size:13px; }
-    .btn-sm { padding:6px 10px; font-size:12px; }
-    .btn-gold { background:var(--gold); color:#111318; border-color:var(--gold); }
-    .pill { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:var(--gold-dim); color:var(--gold); font-size:11px; font-weight:600; letter-spacing:.04em; }
-    .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
-    .hidden { display:none !important; }
-    .wrap { max-width:1260px; margin:0 auto; padding:28px 24px; min-height:74vh; }
-    .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px; }
-    .hero-grid { display:grid; grid-template-columns:1.1fr 1fr; gap:28px; align-items:center; padding:32px 0; }
-    .pillar-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-    .pair-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; margin-top:12px; }
-    .pair-card { background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; }
-    .term-top { display:grid; grid-template-columns:1.5fr 1fr; gap:18px; }
-    .term-bottom { display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:18px; margin-top:18px; }
-    .calc-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-top:10px; }
-    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:10px; }
-    .cal-day { padding:7px 4px; text-align:center; border-radius:7px; border:1px solid var(--line); background:var(--surface-2); font-size:11px; }
-    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
-    th, td { padding:9px; border-bottom:1px solid var(--line); text-align:left; }
-    input, select, textarea { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--text); font-family:inherit; }
-    .msg { font-size:13px; color:var(--err); min-height:18px; margin-top:6px; }
-    .msg.ok { color:var(--ok); }
-    .toast-stack { position:fixed; right:18px; bottom:18px; display:flex; flex-direction:column; gap:10px; z-index:90; max-width:340px; }
-    .toast { background:var(--surface); border:1px solid var(--gold); border-radius:12px; padding:12px 14px; box-shadow:0 12px 30px rgba(0,0,0,.38); font-size:13px; }
-    .backdrop { position:fixed; inset:0; background:rgba(6,9,15,.80); display:none; place-items:center; padding:16px; z-index:60; }
-    .backdrop.open { display:grid; }
-    .modal { width:100%; max-width:600px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:24px; }
-    .link-btn { background:none; border:none; color:var(--gold); font:inherit; font-weight:600; cursor:pointer; padding:0; text-decoration:underline; text-underline-offset:3px; }
-    footer { max-width:1260px; margin:28px auto 24px; padding:16px 24px 0; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
-    @media (max-width:980px) { .hero-grid, .term-top, .term-bottom { grid-template-columns:1fr; } }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parth Vision — Trade With Purpose. Build With Vision.</title>
+<meta name="description" content="Parth Vision is a trading education, technology and financial intelligence ecosystem. Track trading, salary, business, SIP and EMI in one smart dashboard. Education and risk awareness only.">
+<style>
+:root{--bg:#04070f;--bg2:#081126;--card:rgba(16,28,58,.72);--line:rgba(90,150,255,.28);--blue:#2f7bff;--cyan:#54c8ff;--gold:#f2b63c;--gold2:#ffd97a;--text:#f4f7ff;--muted:#a9b8d8;--green:#2fd68a;--red:#ff5d6c;--radius:18px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(1100px 600px at 80% -10%,rgba(47,123,255,.28),transparent 60%),radial-gradient(800px 500px at 0% 20%,rgba(242,182,60,.14),transparent 55%),linear-gradient(180deg,var(--bg),var(--bg2) 55%,var(--bg));color:var(--text);line-height:1.55;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(4,7,15,.78);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:26px;padding:14px 0}
+.logo{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.14em}
+.logoMark{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:900;color:#081126;background:conic-gradient(from 210deg,var(--gold),var(--cyan),var(--blue),var(--gold));box-shadow:0 0 24px rgba(84,200,255,.55)}
+.nav nav{display:flex;gap:20px;margin-left:auto;color:var(--muted);font-size:15px}
+.nav nav a:hover{color:var(--text)}
+.btn{display:inline-block;padding:12px 22px;border-radius:999px;font-weight:700;border:1px solid var(--line);background:rgba(47,123,255,.12);color:var(--text);cursor:pointer;font-size:15px}
+.btn.primary{background:linear-gradient(90deg,var(--blue),var(--cyan));color:#04101f;border:none;box-shadow:0 8px 30px rgba(47,123,255,.4)}
+.btn.gold{background:linear-gradient(90deg,var(--gold),var(--gold2));color:#231600;border:none}
+.btn:hover{transform:translateY(-1px)}
+.hero{padding:72px 0 40px;display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center}
+.eyebrow{color:var(--gold2);letter-spacing:.28em;font-size:12px;font-weight:800;text-transform:uppercase}
+h1{font-size:clamp(38px,5.4vw,64px);line-height:1.08;margin:16px 0}
+h1 .grad{background:linear-gradient(90deg,var(--cyan),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:18px;max-width:560px}
+.ctaRow{display:flex;gap:14px;margin:28px 0;flex-wrap:wrap}
+.chips{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:6px 14px;background:rgba(16,28,58,.5)}
+.stage{perspective:1100px;display:grid;place-items:center;min-height:420px}
+.orb{width:min(380px,82vw);aspect-ratio:1;border-radius:50%;position:relative;transform-style:preserve-3d;cursor:grab;background:radial-gradient(circle at 35% 30%,rgba(84,200,255,.5),rgba(8,17,38,.9) 62%);border:1px solid rgba(84,200,255,.55);box-shadow:0 0 80px rgba(47,123,255,.45),inset 0 0 70px rgba(47,123,255,.35);display:grid;place-items:center;user-select:none;touch-action:none}
+.orb .bigP{font-size:150px;font-weight:900;background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,#b97d16);-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateZ(70px);text-shadow:none}
+.orb .ring{position:absolute;inset:9%;border-radius:50%;border:2px dashed rgba(242,182,60,.65);transform:rotateX(68deg) translateZ(30px)}
+.orb .sun{position:absolute;bottom:16%;left:50%;transform:translateX(-50%) translateZ(50px);width:120px;height:60px;border-radius:120px 120px 0 0;background:linear-gradient(180deg,var(--gold2),rgba(242,182,60,.15))}
+.bars{position:absolute;bottom:15%;display:flex;gap:7px;align-items:flex-end;transform:translateZ(85px)}
+.bars i{display:block;width:13px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--green),rgba(47,214,138,.25))}
+.bars i:nth-child(2){background:linear-gradient(180deg,var(--red),rgba(255,93,108,.25))}
+.dragHint{text-align:center;color:var(--muted);font-size:13px;margin-top:8px}
+section{padding:56px 0}
+h2{font-size:clamp(28px,3.6vw,42px);line-height:1.15;margin:10px 0 12px}
+.sub{color:var(--muted);max-width:720px;margin-bottom:30px}
+.grid{display:grid;gap:18px}
+.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;backdrop-filter:blur(8px)}
+.card h3{margin-bottom:8px;font-size:19px}
+.card p{color:var(--muted);font-size:15px}
+.personaTabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.ptab{padding:11px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(16,28,58,.55);color:var(--muted);font-weight:700;cursor:pointer;font-size:15px}
+.ptab.active{background:linear-gradient(90deg,var(--blue),var(--cyan));color:#04101f;border:none}
+.dashHead{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.12em;background:rgba(242,182,60,.16);color:var(--gold2);border:1px solid rgba(242,182,60,.5)}
+.stat{background:rgba(8,17,38,.65);border:1px solid var(--line);border-radius:14px;padding:18px}
+.stat .k{color:var(--muted);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.stat .v{font-size:28px;font-weight:800;margin-top:4px}
+.stat .d{font-size:14px;color:var(--muted)}
+.up{color:var(--green)}.down{color:var(--red)}
+.meter{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--gold))}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid rgba(90,150,255,.16)}
+th{color:var(--muted);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.journey{display:grid;grid-template-columns:repeat(7,1fr);gap:12px}
+.step{text-align:center;padding:22px 10px}
+.step .n{width:44px;height:44px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:linear-gradient(135deg,var(--blue),var(--gold));color:#081126}
+.step p{font-size:13px}
+.calcTabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+label{display:block;color:var(--muted);font-size:14px;margin:14px 0 6px}
+input,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(4,10,24,.8);color:var(--text);font-size:16px}
+.result{background:rgba(8,17,38,.7);border:1px solid rgba(242,182,60,.45);border-radius:14px;padding:20px;margin-top:20px}
+.result .v{font-size:30px;font-weight:900;color:var(--gold2)}
+.price{font-size:44px;font-weight:900}
+.price small{font-size:16px;color:var(--muted);font-weight:600}
+ul.tick{list-style:none;margin-top:14px}
+ul.tick li{padding:7px 0 7px 28px;position:relative;color:var(--muted)}
+ul.tick li::before{content:"✓";position:absolute;left:2px;color:var(--green);font-weight:900}
+.modal{position:fixed;inset:0;background:rgba(2,5,12,.8);display:none;place-items:center;z-index:90;padding:18px}
+.modal.open{display:grid}
+.modalCard{width:min(440px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:30px}
+.msg{margin-top:14px;font-size:14px;color:var(--gold2);min-height:20px}
+footer{border-top:1px solid var(--line);padding:44px 0;color:var(--muted);font-size:14px}
+.hidden{display:none!important}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.g3,.g4{grid-template-columns:1fr 1fr}.journey{grid-template-columns:repeat(2,1fr)}.nav nav{display:none}}
+@media(max-width:560px){.g2,.g3,.g4{grid-template-columns:1fr}.hero{padding-top:44px}.orb .bigP{font-size:110px}}
+</style>
 </head>
 <body>
-  <svg class="bg-svg" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="none">
-    <path d="M-40 650C260 520 520 760 850 580C1100 440 1280 510 1500 350" stroke="var(--svg)" stroke-width="1.3"/>
-    <path d="M-40 710C280 590 560 810 890 640C1130 510 1300 570 1500 420" stroke="var(--svg)" stroke-width="1"/>
-    <circle cx="1180" cy="210" r="240" stroke="var(--svg)" stroke-width="1"/>
-  </svg>
+<header><div class="wrap nav">
+  <a class="logo" href="#top"><span class="logoMark">P</span> PARTH&nbsp;VISION</a>
+  <nav>
+    <a href="#dashboards">Dashboards</a><a href="#journey">Journey</a><a href="#tools">Tools</a>
+    <a href="#learn">Learn</a><a href="#pricing">Pricing</a>
+  </nav>
+  <button class="btn" data-open-login>Log in</button>
+  <button class="btn primary" data-open-login>Try Free Dashboard</button>
+</div></header>
 
-  <header>
-    <div class="brand">
-      <div class="logo"><img src="./logo.png" alt="PARTH VISION" onerror="this.remove();this.parentElement.textContent='PV';" /></div>
-      <div>
-        <div class="serif" style="font-size:21px;font-weight:700;letter-spacing:.03em;">PARTH VISION</div>
-        <div style="font-size:11px;color:var(--muted);">Research • Execution • Business Intelligence</div>
-      </div>
+<main id="top">
+<div class="wrap hero">
+  <div>
+    <div class="eyebrow">Trading Education · Technology · Financial Intelligence</div>
+    <h1>Trade With Purpose.<br><span class="grad">Build With Vision.</span></h1>
+    <p class="lead">One smart dashboard for your whole money life — trading journal and risk control, salary and budget, business cash flow, SIP goals and EMI planning. Learn, plan, record, analyse and grow with discipline.</p>
+    <div class="ctaRow">
+      <button class="btn primary" data-open-login>Try the Free Dashboard</button>
+      <a class="btn" href="#tools">Explore Free Tools</a>
     </div>
-
-    <div id="clockStrip" class="row mono hidden" style="font-size:12px;color:var(--muted);">
-      <span id="liveClock"></span>
-      <span class="pill" id="sessionTag">ASIAN</span>
-      <button class="btn" id="stopwatchBtn" style="padding:5px 10px;">00:00 ▶</button>
-    </div>
-
-    <div class="row">
-      <button class="btn" id="themeBtn">Day / Night</button>
-      <div id="guestActions"><button class="btn btn-gold" id="openAuthBtn">Login / Sign Up</button></div>
-      <div id="memberActions" class="row hidden">
-        <button class="btn" id="pushEnableBtn">Mobile Push</button>
-        <button class="btn" id="openAccountBtn">Account</button>
-        <button class="btn btn-gold" id="openLogTradeBtn">+ Log Trade</button>
-        <button class="btn" id="exitBtn">Exit</button>
-      </div>
-    </div>
-  </header>
-
-  <main class="wrap">
-    <section id="guestOverview">
-      <div class="hero-grid">
-        <div>
-          <h1 class="serif" style="font-size:clamp(42px,5.2vw,62px);line-height:1.06;margin:0 0 16px;">
-            Precision Research.<br /><span style="color:var(--gold);">Disciplined Execution.</span>
-          </h1>
-          <p style="color:var(--muted);max-width:52ch;line-height:1.65;font-size:15px;">
-            PARTH VISION documents market structure, risk protocol, spot DCA planning, and operational business models. Enter the member terminal to begin.
-          </p>
-          <button class="btn btn-gold" id="heroAuthBtn" style="margin-top:18px;padding:12px 22px;">Enter Member Terminal</button>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:14px;">
-          <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:14px;">
-            <div>
-              <div style="font-weight:700;margin-bottom:4px;">Crypto &amp; Market Structure</div>
-              <div style="color:var(--muted);font-size:13px;">Spot tranches, liquidity zones &amp; cycle reviews.</div>
-            </div>
-            <svg width="110" height="48" viewBox="0 0 110 48" fill="none">
-              <path d="M4 38L24 26L44 32L68 14L88 20L106 6" stroke="var(--gold)" stroke-width="2"/>
-            </svg>
-          </div>
-          <div class="pillar-grid">
-            <div class="card">
-              <div style="font-weight:700;margin-bottom:4px;">Forex &amp; Risk Protocol</div>
-              <div style="color:var(--muted);font-size:13px;">Execution logs, daily trade cap rules, and session windows.</div>
-            </div>
-            <div class="card">
-              <div style="font-weight:700;margin-bottom:4px;">Business Intelligence</div>
-              <div style="color:var(--muted);font-size:13px;">Margins, cash flow models, and retention breakdowns.</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="memberTerminal" class="hidden">
-      <div class="row" style="margin-bottom:18px;">
-        <div class="row">
-          <button class="btn btn-gold" data-view="overview">Overview</button>
-          <button class="btn" data-view="watchlist">Watchlist &amp; Live</button>
-          <button class="btn" data-view="journal">Trade Journal</button>
-          <button class="btn" data-view="dca">DCA Planner</button>
-          <button class="btn" data-view="calc">Calculators &amp; Planning</button>
-          <button class="btn hidden" id="adminNavBtn" data-view="admin">Admin</button>
-        </div>
-        <span class="pill mono" id="planPill"></span>
-      </div>
-
-      <div id="view-overview">
-        <div class="term-top">
-          <div class="card">
-            <div style="font-size:11px;color:var(--muted);letter-spacing:.08em;">ACCOUNT EQUITY CURVE</div>
-            <div class="row" style="justify-content:flex-start;margin:6px 0;">
-              <div class="mono" style="font-size:32px;font-weight:600;" id="equityVal">$1,000.00</div>
-              <span class="pill mono" id="roiBadge">+0.0% ROI</span>
-            </div>
-            <div class="mono" style="font-size:12px;color:var(--muted);" id="kpiStats">PF 0.00 • WR 0%</div>
-            <svg viewBox="0 0 600 130" style="width:100%;height:130px;margin-top:10px;">
-              <defs>
-                <linearGradient id="eqFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="var(--gold)" stop-opacity="0.30"/>
-                  <stop offset="100%" stop-color="var(--gold)" stop-opacity="0"/>
-                </linearGradient>
-              </defs>
-              <polygon id="equityArea" fill="url(#eqFill)" points="0,125 0,90 600,90 600,125" />
-              <polyline id="equityLine" fill="none" stroke="var(--gold)" stroke-width="2.4" points="0,90 600,90" />
-            </svg>
-          </div>
-
-          <div class="card">
-            <div style="font-size:11px;color:var(--muted);letter-spacing:.08em;margin-bottom:8px;">RISK PROTOCOL COMPLIANCE</div>
-            <div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);"><span>Daily Trade Cap</span><span class="pill mono" id="capBadge">0 / 3</span></div>
-            <div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);"><span>Max Consec. Loss</span><span class="mono" style="color:var(--muted);">0 / 2</span></div>
-            <div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);"><span>Stop Loss Protocol</span><span class="pill">MANDATORY</span></div>
-            <div class="row" style="padding:10px 0;"><span>Server Sync</span><span class="pill">PERSISTENT</span></div>
-          </div>
-        </div>
-
-        <div class="term-bottom">
-          <div class="card">
-            <div style="font-size:11px;color:var(--muted);letter-spacing:.08em;">DAILY NET P/L CALENDAR</div>
-            <div class="cal-grid mono" id="pnlCalendar"></div>
-          </div>
-
-          <div class="card">
-            <div style="font-size:11px;color:var(--muted);letter-spacing:.08em;">LIVE WATCHLIST SNAPSHOT</div>
-            <table><thead><tr><th>SYMBOL</th><th>LIVE</th><th>ALERT</th></tr></thead><tbody id="miniWatchBody"></tbody></table>
-          </div>
-
-          <div style="display:flex;flex-direction:column;gap:14px;">
-            <div class="card">
-              <div class="pill" id="qNameBadge">Quarter Pass</div>
-              <div class="serif mono" style="font-size:32px;margin:6px 0;" id="qPriceVal">$4</div>
-              <div style="color:var(--muted);font-size:12px;margin-bottom:10px;">Quarterly renewal • manual BEP20 USDT</div>
-              <button class="btn btn-gold" style="width:100%;" onclick="openBilling('QUARTER_PASS')">Select Quarter Pass</button>
-            </div>
-            <div class="card" style="border-color:var(--gold);">
-              <div class="row"><span class="pill" id="aNameBadge">Annual Vision</span><span class="pill" id="aOffBadge">25% OFF</span></div>
-              <div class="serif mono" style="font-size:32px;margin:6px 0;">
-                <span id="aOfferVal">$12</span> <span style="font-size:16px;color:var(--muted);text-decoration:line-through;" id="aListVal">$16</span>
-              </div>
-              <div style="color:var(--muted);font-size:12px;margin-bottom:10px;">Full annual terminal access</div>
-              <button class="btn btn-gold" style="width:100%;" onclick="openBilling('ANNUAL_VISION')">Select Annual Vision</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card hidden" id="billingCard" style="margin-top:16px;">
-          <h3>Manual BEP20 USDT Verification</h3>
-          <form id="billingForm" class="row">
-            <select id="payPlan" style="max-width:220px;"><option value="QUARTER_PASS">Quarter Pass ($4)</option><option value="ANNUAL_VISION">Annual Vision ($12)</option></select>
-            <input id="payTx" placeholder="BEP20 Transaction Hash (0x...)" required style="flex:1;" />
-            <button class="btn btn-gold" type="submit">Submit Tx</button>
-          </form>
-          <div id="payMsg" class="msg"></div>
-        </div>
-      </div>
-
-      <div id="view-watchlist" class="card hidden">
-        <div class="row">
-          <div>
-            <h3 style="margin:0;">Watchlist &amp; Live Market Feed</h3>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Live public stream from Binance. Click <strong>+ Add to Watchlist</strong>; click any saved pair for Spot DCA holdings &amp; average price.</div>
-          </div>
-          <span class="pill mono" id="feedStatus">Live Feed: Connecting...</span>
-        </div>
-        <div class="pair-grid" id="popularPairsGrid"></div>
-        <h4 style="margin:22px 0 6px;">Your Saved Watchlist</h4>
-        <table><thead><tr><th>Symbol</th><th>Live Price</th><th>Alert Above</th><th>Alert Below</th></tr></thead><tbody id="watchBody"></tbody></table>
-        <h4 style="margin:24px 0 6px;">Active DCA Plans (Live Distance &amp; Manual Fill)</h4>
-        <table>
-          <thead><tr><th>Pair / Tranche</th><th>Buy Price</th><th>Qty</th><th>Live Price</th><th>Distance ($ / %)</th><th>Exit Target</th><th>Status</th><th>Action</th></tr></thead>
-          <tbody id="dcaPlansLiveBody"></tbody>
-        </table>
-      </div>
-
-      <div id="view-journal" class="card hidden">
-        <div class="row"><h3>Trade Journal</h3><button class="btn btn-gold" onclick="autoCalcTrade(); tradeModal.classList.add('open')">+ Log Trade</button></div>
-        <table><thead><tr><th>Date &amp; Time</th><th>Pair</th><th>Side</th><th>Mindset</th><th>SL / Trail SL / TP</th><th>Lot</th><th>Pips</th><th>P/L</th><th>Result</th><th>Notes</th></tr></thead><tbody id="journalBody"></tbody></table>
-      </div>
-
-      <div id="view-dca" class="card hidden">
-        <h3>Crypto DCA Planner (Custom Exit %)</h3>
-        <form id="dcaForm" class="row">
-          <input id="dcaAsset" placeholder="Asset (ETH, SOL)" required style="max-width:150px;" />
-          <input id="dcaEntry" type="number" step="0.0001" placeholder="Entry price" required style="max-width:160px;" />
-          <input id="dcaAmt" type="number" step="0.01" placeholder="Amount USD" required style="max-width:160px;" />
-          <input id="dcaExitPct" type="number" step="0.1" value="5.2" placeholder="Exit %" required style="max-width:130px;" />
-          <button class="btn btn-gold" type="submit">Save Tranche</button>
-        </form>
-        <div id="dcaMsg" class="msg"></div>
-        <table><thead><tr><th>Asset</th><th>Entry</th><th>USD</th><th>Exit %</th><th>Target Price</th></tr></thead><tbody id="dcaBody"></tbody></table>
-      </div>
-
-      <div id="view-calc" class="hidden">
-        <div class="card">
-          <h3>Trading Plan &amp; Risk Control Automation</h3>
-          <div class="calc-grid">
-            <div><label>Account Balance ($)</label><input id="planBal" type="number" value="1000" /></div>
-            <div><label>Daily Trade Limit</label><input id="planCap" type="number" value="3" /></div>
-            <div><label>Target Profit / Day (%)</label><input id="planTargetPct" type="number" step="0.1" value="3" /></div>
-            <div><label>Max Loss Stop / Day (%)</label><input id="planMaxLossPct" type="number" step="0.1" value="2" /></div>
-          </div>
-          <div class="row" style="justify-content:flex-start;margin-top:14px;">
-            <span class="pill mono" id="planTargetOut">Daily Target: +$30.00</span>
-            <span class="pill mono" id="planStopOut">Stop Trading At: -$20.00</span>
-            <span class="pill mono" id="planPerTradeOut">Max Risk / Trade: $6.67</span>
-          </div>
-        </div>
-
-        <div class="card" style="margin-top:16px;">
-          <h3>Position Size &amp; Lot Calculator</h3>
-          <div class="calc-grid">
-            <div><label>Account ($)</label><input id="calcBal" type="number" value="1000" /></div>
-            <div><label>Risk (%)</label><input id="calcRisk" type="number" step="0.1" value="1" /></div>
-            <div><label>Stop Loss (Pips)</label><input id="calcSl" type="number" value="25" /></div>
-          </div>
-          <div class="pill mono" style="margin-top:14px;" id="calcResult">Risk: $10.00 • Suggested Lot: 0.04</div>
-        </div>
-
-        <div class="card" style="margin-top:16px;">
-          <div class="row">
-            <h3 style="margin:0;">DCA Re-Buy &amp; Exit Automation Planner</h3>
-            <button class="btn btn-gold" id="addDcaPlanBtn" type="button">Add Plan to Watchlist</button>
-          </div>
-          <div class="calc-grid">
-            <div><label>Select Pair</label><select id="dpSymbol"><option>SOLUSDT</option><option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>SUIUSDT</option><option>LINKUSDT</option><option>ENAUSDT</option><option>DOGEUSDT</option><option>ADAUSDT</option></select></div>
-            <div><label>Total Capital ($)</label><input id="dpCap" type="number" value="2000" /></div>
-            <div><label>Entry Price ($)</label><input id="dpEntry" type="number" step="0.0001" value="55" /></div>
-            <div><label>Re-Buy Dip (%)</label><input id="dpDip" type="number" step="0.1" value="10" /></div>
-            <div><label>Exit Gain (%)</label><input id="dpExit" type="number" step="0.1" value="5" /></div>
-            <div><label>Tranches (1-5)</label><input id="dpTranches" type="number" min="1" max="5" value="4" /></div>
-          </div>
-          <div id="dpMsg" class="msg"></div>
-          <table><thead><tr><th>Tranche</th><th>Allocation ($)</th><th>Planned Buy Price</th><th>Quantity</th><th>Target Exit Price</th><th>Expected Profit ($)</th></tr></thead><tbody id="dpBody"></tbody></table>
-        </div>
-      </div>
-
-      <div id="view-admin" class="card hidden">
-        <div class="row" style="margin-bottom:16px;">
-          <h3 style="margin:0;">Admin Command Dashboard</h3>
-          <div class="row">
-            <button class="btn btn-sm btn-gold" data-admintab="dash">Analytics</button>
-            <button class="btn btn-sm" data-admintab="members">Members</button>
-            <button class="btn btn-sm" data-admintab="payments">Payment Requests</button>
-            <button class="btn btn-sm" data-admintab="pricing">Pass Pricing</button>
-          </div>
-        </div>
-        <div id="admintab-dash">
-          <div class="calc-grid">
-            <div class="card" style="background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">TOTAL MEMBERS</div><div class="mono" style="font-size:26px;" id="stTotalUsers">0</div></div>
-            <div class="card" style="background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">NEW (7 DAYS)</div><div class="mono" style="font-size:26px;" id="stNewUsers">0</div></div>
-            <div class="card" style="background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">ACTIVE (30 DAYS)</div><div class="mono" style="font-size:26px;" id="stActiveUsers">0</div></div>
-            <div class="card" style="background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">PREMIUM MEMBERS</div><div class="mono" style="font-size:26px;color:var(--gold);" id="stPremium">0</div></div>
-            <div class="card" style="background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">VISITS TODAY / TOTAL</div><div class="mono" style="font-size:22px;" id="stVisits">0 / 0</div></div>
-          </div>
-          <div class="term-top" style="margin-top:16px;">
-            <div class="card" style="background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">TRAFFIC BY HOUR (IST, LAST 7 DAYS)</div><div id="hourlyChart" style="display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:10px;"></div></div>
-            <div class="card" style="background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">TRADER MINDSET BREAKDOWN</div><div id="mindsetChart" style="margin-top:10px;"></div></div>
-          </div>
-        </div>
-        <div id="admintab-members" class="hidden">
-          <h4>All Registered Members</h4>
-          <table><thead><tr><th>Member ID</th><th>Handle</th><th>Email</th><th>Plan</th><th>Inactive</th><th>Action</th></tr></thead><tbody id="allUsersBody"></tbody></table>
-          <h4 style="margin-top:18px;">120-Day Inactivity Reminders</h4>
-          <table><thead><tr><th>Member</th><th>Email</th><th>Inactive Days</th><th>Action</th></tr></thead><tbody id="inactiveBody"></tbody></table>
-        </div>
-        <div id="admintab-payments" class="hidden">
-          <h4>Manual BEP20 Payment Requests</h4>
-          <table><thead><tr><th>Member</th><th>Email</th><th>Plan</th><th>Amount</th><th>Tx Hash</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminPayBody"></tbody></table>
-        </div>
-        <div id="admintab-pricing" class="hidden">
-          <h4>Pass Pricing &amp; Auto Discount</h4>
-          <form id="pricingForm" class="row">
-            <input id="pQuarter" type="number" step="0.01" placeholder="Quarter Pass ($)" required style="max-width:160px;" />
-            <input id="pAnnualList" type="number" step="0.01" placeholder="Annual Real Price ($)" required style="max-width:170px;" />
-            <input id="pAnnualOffer" type="number" step="0.01" placeholder="Annual Offer Price ($)" required style="max-width:170px;" />
-            <span class="pill mono" id="pDiscountPreview">25% OFF</span>
-            <button class="btn btn-gold" type="submit">Save Pricing</button>
-          </form>
-          <div id="pricingMsg" class="msg"></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div class="toast-stack" id="toastStack"></div>
-
-  <div class="backdrop" id="authModal">
-    <div class="modal" style="max-width:420px;">
-      <div class="row" style="margin-bottom:12px;"><h3 class="serif" style="margin:0;font-size:28px;">PARTH VISION</h3><button class="btn" onclick="authModal.classList.remove('open')">X</button></div>
-      <div class="row" style="margin-bottom:14px;">
-        <button class="btn btn-gold" style="flex:1;" id="authLoginTab">Login</button>
-        <button class="btn" style="flex:1;" id="authSignupTab">Sign Up</button>
-      </div>
-      <form id="loginForm">
-        <input id="loginId" placeholder="Email or handle" required style="margin-bottom:10px;" />
-        <input id="loginPass" type="password" placeholder="Password" required style="margin-bottom:10px;" />
-        <div id="loginMsg" class="msg"></div>
-        <button class="btn btn-gold" style="width:100%;" type="submit">Login</button>
-      </form>
-      <form id="signupForm" class="hidden">
-        <input id="suEmail" type="email" placeholder="Email address" required style="margin-bottom:10px;" />
-        <input id="suHandle" placeholder="Unique handle (e.g. @trader_01)" required style="margin-bottom:10px;" />
-        <input id="suPass" type="password" minlength="8" placeholder="Password (min 8 chars)" required style="margin-bottom:10px;" />
-        <div id="suMsg" class="msg"></div>
-        <button class="btn btn-gold" style="width:100%;" type="submit">Create Account</button>
-      </form>
+    <div class="chips">
+      <span class="chip">No signals</span><span class="chip">No guaranteed returns</span>
+      <span class="chip">Zero hype</span><span class="chip">Education &amp; risk awareness only</span>
     </div>
   </div>
+  <div>
+    <div class="stage"><div class="orb" id="orb" aria-label="Parth Vision 3D logo. Drag to rotate.">
+      <div class="ring"></div><div class="sun"></div><div class="bigP">P</div>
+      <div class="bars"><i style="height:34px"></i><i style="height:52px"></i><i style="height:70px"></i><i style="height:96px"></i><i style="height:126px"></i></div>
+    </div></div>
+    <p class="dragHint">Drag the logo to rotate · 33-Level growth staircase</p>
+  </div>
+</div>
 
-  <div class="backdrop" id="tradeModal">
-    <div class="modal">
-      <div class="row" style="margin-bottom:12px;"><h3 style="margin:0;">Log Trade</h3><button class="btn" onclick="tradeModal.classList.remove('open')">X</button></div>
-      <form id="tradeForm" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
-        <div><label>Pair *</label><input id="trSymbol" value="XAUUSD" required /></div>
-        <div><label>Direction *</label><select id="trSide"><option>BUY</option><option>SELL</option></select></div>
-        <div><label>Mindset</label><select id="trMindset"><option>Calm / Disciplined</option><option>FOMO / Hesitant</option><option>Overconfident</option></select></div>
-        <div><label>Entry Price *</label><input id="trEntry" type="number" step="0.0001" required /></div>
-        <div><label>Exit Price</label><input id="trExit" type="number" step="0.0001" /></div>
-        <div><label>Lot Size *</label><input id="trLot" type="number" step="0.01" value="0.03" required /></div>
-        <div><label>Stop Loss (SL)</label><input id="trSL" type="number" step="0.0001" placeholder="Optional" /></div>
-        <div><label>Trailing SL</label><input id="trTrailingSL" type="number" step="0.0001" placeholder="Moved to profit" /></div>
-        <div><label>Take Profit (TP)</label><input id="trTP" type="number" step="0.0001" placeholder="Optional" /></div>
-        <div><label>Date &amp; Time</label><input id="trTime" type="datetime-local" /></div>
-        <div><label>Auto Pips</label><input id="trPips" type="number" step="0.1" value="0" readonly /></div>
-        <div><label>Auto P/L ($)</label><input id="trPnl" type="number" step="0.01" value="0" readonly /></div>
-        <div><label>Result / R:R</label><div class="pill mono" id="trResultBadge" style="width:100%;justify-content:center;padding:10px;">Breakeven • -</div></div>
-        <div style="grid-column:span 2;"><label>Notes</label><textarea id="trNotes" rows="2"></textarea></div>
-        <div style="grid-column:1/-1;" class="row"><span id="trMsg" class="msg"></span><button class="btn btn-gold" type="submit">Save Trade</button></div>
-      </form>
+<section id="dashboards"><div class="wrap">
+  <div class="eyebrow">One account · Five dashboards</div>
+  <h2>Built for every money role you play</h2>
+  <p class="sub">Choose a profile and see its dashboard. A job holder who trades, invests in SIP and pays an EMI can use all of them together — trading capital always stays separate from life money.</p>
+  <div class="personaTabs" id="personaTabs"></div>
+  <div class="card">
+    <div class="dashHead"><h3 id="dashTitle"></h3><span class="badge">DEMO DATA</span></div>
+    <div class="grid g4" id="dashStats"></div>
+    <div style="height:18px"></div>
+    <div class="grid g2">
+      <div><h3 id="dashListTitle"></h3><div id="dashList"></div></div>
+      <div><h3>Smart next step</h3><p id="dashTip" style="color:var(--muted)"></p>
+        <div class="meter"><i id="dashMeter" style="width:60%"></i></div>
+        <p class="d" id="dashMeterText" style="color:var(--muted);font-size:14px;margin-top:8px"></p></div>
     </div>
   </div>
-
-  <div class="backdrop" id="fillModal">
-    <div class="modal" style="max-width:440px;">
-      <div class="row" style="margin-bottom:12px;"><h3 style="margin:0;">Manual Fill (Mark Bought)</h3><button class="btn" onclick="fillModal.classList.remove('open')">X</button></div>
-      <form id="fillForm">
-        <input type="hidden" id="fillPlanId" />
-        <label>Actual Buy Price ($)</label><input id="fillPrice" type="number" step="0.0001" required style="margin-bottom:10px;" />
-        <label>Actual Quantity Bought</label><input id="fillQty" type="number" step="0.000001" required style="margin-bottom:10px;" />
-        <label>Slippage (%)</label><input id="fillSlippage" type="number" step="0.01" value="0.10" style="margin-bottom:10px;" />
-        <div id="fillMsg" class="msg"></div>
-        <button class="btn btn-gold" style="width:100%;" type="submit">Confirm Bought &amp; Start Watch</button>
-      </form>
+  <div style="height:18px"></div>
+  <div class="card">
+    <div class="dashHead"><h3>Money Command Center</h3><span class="badge">DEMO DATA</span></div>
+    <div class="grid g4">
+      <div class="stat"><div class="k">Monthly income</div><div class="v">$2,400</div><div class="d">Salary + business</div></div>
+      <div class="stat"><div class="k">Expenses</div><div class="v">$1,310</div><div class="d">55% of income</div></div>
+      <div class="stat"><div class="k">Invested (SIP)</div><div class="v">$350</div><div class="d">15% of income</div></div>
+      <div class="stat"><div class="k">Money Health Score</div><div class="v">74<span style="font-size:16px;color:var(--muted)">/100</span></div><div class="d">Emergency fund is the next fix</div></div>
     </div>
+    <p style="color:var(--muted);margin-top:16px">Goals, EMI and SIP reminders, weekly and monthly reports, and a clear score with reasons — never a magic number.</p>
+  </div>
+</div></section>
+
+<section id="journey"><div class="wrap">
+  <div class="eyebrow">The Parth Vision journey</div>
+  <h2>Learn → Plan → Execute → Record → Analyze → Improve → Grow</h2>
+  <p class="sub">See Beyond. Think Bigger. Lead Forward. Four pillars guide everything: Crypto, Forex, Business Models and Financial Knowledge — research and discipline instead of noise and hype.</p>
+  <div class="journey" id="journeyGrid"></div>
+  <div style="height:18px"></div>
+  <div class="grid g3">
+    <div class="card"><h3>33-Level Progression</h3><p>A step-by-step capital growth and risk map: hard risk cap near 30% per level, a 200-pip reserve buffer and a payout window every third level. It is a target map, never a guarantee — losses move you back a level.</p></div>
+    <div class="card"><h3>Core values</h3><p>Discipline over Emotion. Risk Management over Greed. Process over Prediction. Consistency over Short-term Results. Knowledge over Blind Following. Sustainable Growth over Unrealistic Promises.</p></div>
+    <div class="card"><h3>Zero-hype standard</h3><p>No fake income screenshots, no overnight-rich promises, and clear disclosure of every paid promotion. Hype is not the product. System, risk and discipline are.</p></div>
+  </div>
+</div></section>
+
+<section id="tools"><div class="wrap">
+  <div class="eyebrow">Free tools</div>
+  <h2>Calculators that show the real maths</h2>
+  <p class="sub">Every assumption is visible and editable. Results are examples for education, not advice and never a return promise.</p>
+  <div class="calcTabs" id="calcTabs"></div>
+
+  <div class="card calcPane" data-pane="position">
+    <h3>Position Size Calculator</h3>
+    <div class="grid g2"><div>
+      <label>Account balance ($)</label><input id="psBalance" type="number" value="1000">
+      <label>Risk per trade (%)</label><input id="psRisk" type="number" value="1" step="0.1">
+    </div><div>
+      <label>Entry price</label><input id="psEntry" type="number" value="2400" step="0.01">
+      <label>Stop loss price</label><input id="psStop" type="number" value="2390" step="0.01">
+    </div></div>
+    <div class="result"><div>Risk amount</div><div class="v" id="psOut">—</div><p id="psDetail" style="color:var(--muted)"></p></div>
   </div>
 
-  <div class="backdrop" id="holdingModal">
-    <div class="modal" style="max-width:540px;">
-      <div class="row" style="margin-bottom:12px;"><h3 style="margin:0;" id="hmTitle">Spot Holding Details</h3><button class="btn" onclick="holdingModal.classList.remove('open')">X</button></div>
-      <div class="calc-grid" style="margin-bottom:12px;">
-        <div class="card" style="padding:12px;background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">TOTAL TOKENS</div><div class="mono" style="font-size:20px;font-weight:600;" id="hmQty">0</div></div>
-        <div class="card" style="padding:12px;background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">AVG BUY PRICE</div><div class="mono" style="font-size:20px;font-weight:600;" id="hmAvg">$0.00</div></div>
-        <div class="card" style="padding:12px;background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">COST VALUE</div><div class="mono" style="font-size:20px;font-weight:600;" id="hmCost">$0.00</div></div>
-        <div class="card" style="padding:12px;background:var(--surface-2);"><div style="font-size:11px;color:var(--muted);">CURRENT VALUE</div><div class="mono" style="font-size:20px;font-weight:600;" id="hmCurr">$0.00</div></div>
-      </div>
-      <div class="pill mono" id="hmPnl" style="margin-bottom:10px;">P/L: $0.00 (0.00%)</div>
-      <table><thead><tr><th>Tranche</th><th>Status</th><th>Buy Price</th><th>Qty</th><th>Exit Target</th></tr></thead><tbody id="hmRows"></tbody></table>
-    </div>
+  <div class="card calcPane hidden" data-pane="sip">
+    <h3>SIP &amp; Step-Up SIP Calculator</h3>
+    <div class="grid g2"><div>
+      <label>Monthly SIP ($)</label><input id="sipMonthly" type="number" value="200">
+      <label>Years</label><input id="sipYears" type="number" value="10">
+    </div><div>
+      <label>Assumed yearly return (%) — your assumption, not a promise</label><input id="sipReturn" type="number" value="12" step="0.5">
+      <label>Yearly step-up (%)</label><input id="sipStep" type="number" value="10" step="1">
+    </div></div>
+    <div class="result"><div>Projected value at your assumed return</div><div class="v" id="sipOut">—</div><p id="sipDetail" style="color:var(--muted)"></p></div>
   </div>
 
-  <div class="backdrop" id="accountModal">
-    <div class="modal" style="max-width:460px;">
-      <div class="row" style="margin-bottom:12px;"><h3 style="margin:0;">Account Settings</h3><button class="btn" onclick="accountModal.classList.remove('open')">X</button></div>
-      <div class="card" style="background:var(--surface-2);margin-bottom:14px;"><div class="mono" id="accPrivateId"></div><div style="color:var(--muted);font-size:13px;" id="accEmail"></div></div>
-      <form id="lockUsernameForm" class="row" style="margin-bottom:14px;"><input id="accUsername" placeholder="Unique @Username (lock once)" style="flex:1;" /><button class="btn btn-gold" id="lockUsernameBtn" type="submit">Lock Username</button></form>
-      <form id="passForm"><input id="oldPass" type="password" placeholder="Old password" required style="margin-bottom:8px;" /><input id="newPass" type="password" minlength="8" placeholder="New password" required style="margin-bottom:8px;" /><button class="btn btn-gold" style="width:100%;" type="submit">Update Password</button></form>
-      <div id="accMsg" class="msg"></div>
-    </div>
+  <div class="card calcPane hidden" data-pane="emi">
+    <h3>EMI Calculator — Flat vs Reducing + Prepayment</h3>
+    <div class="grid g2"><div>
+      <label>Loan amount ($)</label><input id="emiAmount" type="number" value="10000">
+      <label>Interest rate (% per year)</label><input id="emiRate" type="number" value="12" step="0.1">
+    </div><div>
+      <label>Tenure (months)</label><input id="emiMonths" type="number" value="36">
+      <label>Extra payment every month ($)</label><input id="emiExtra" type="number" value="50">
+    </div></div>
+    <div class="result"><div>Monthly EMI (reducing balance)</div><div class="v" id="emiOut">—</div><p id="emiDetail" style="color:var(--muted)"></p></div>
   </div>
 
-  <footer><strong>Educational Disclaimer:</strong> All content, research breakdowns, calculators, and tools provided by PARTH VISION are strictly for educational and informational purposes only—not financial, investment, legal, or guaranteed-profit advice.</footer>
+  <div class="card calcPane hidden" data-pane="business">
+    <h3>Break-Even &amp; ROI Calculator</h3>
+    <div class="grid g2"><div>
+      <label>Fixed monthly costs ($)</label><input id="beFixed" type="number" value="2000">
+      <label>Price per unit ($)</label><input id="bePrice" type="number" value="50">
+    </div><div>
+      <label>Cost per unit ($)</label><input id="beCost" type="number" value="30">
+      <label>Investment for ROI ($)</label><input id="beInvest" type="number" value="5000">
+    </div></div>
+    <div class="result"><div>Units to break even every month</div><div class="v" id="beOut">—</div><p id="beDetail" style="color:var(--muted)"></p></div>
+  </div>
+</div></section>
 
-  <script>
-    const API = "https://parth-vision.onrender.com/api";
-    const POPULAR_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "SUIUSDT", "LINKUSDT", "ENAUSDT", "DOGEUSDT", "ADAUSDT"];
-    let token = localStorage.getItem("pv_token") || "";
-    let me = null, watchItems = [], dcaPlans = [], priceMap = {}, triggeredAlerts = new Set();
-    let swSec = 0, swTimer = null;
+<section id="learn"><div class="wrap">
+  <div class="eyebrow">Learn</div>
+  <h2>Structured learning, beginner to advanced</h2>
+  <p class="sub">Short videos create awareness. The platform gives depth: journal, calculators, research notes and review systems.</p>
+  <div class="grid g4">
+    <div class="card"><h3>Crypto</h3><p>Project quality over price, market cap, unlocks, custody and stablecoin risk.</p></div>
+    <div class="card"><h3>Forex &amp; Gold</h3><p>Lot size, leverage truth, spread and hidden costs, news-time risk.</p></div>
+    <div class="card"><h3>Business Models</h3><p>Seven questions before joining any plan: real customer, refund policy, total cost, break-even.</p></div>
+    <div class="card"><h3>Financial Knowledge</h3><p>Emergency fund, SIP vs trading, loan maths, budget systems and compounding.</p></div>
+  </div>
+</div></section>
 
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+<section id="pricing"><div class="wrap">
+  <div class="eyebrow">Membership</div>
+  <h2>Simple yearly pricing</h2>
+  <p class="sub">Proposed launch pricing shown below. No fake discounts, no invented user counts, no income claims.</p>
+  <div class="grid g2">
+    <div class="card"><h3>Free Starter</h3><div class="price">$0</div>
+      <ul class="tick"><li>Basic dashboard and persona profiles</li><li>Free calculators</li><li>Limited journal and budget entries</li><li>Free lessons and videos</li><li>33-Level model preview</li></ul>
+      <div style="height:18px"></div><button class="btn" data-open-login>Start Free</button></div>
+    <div class="card" style="border-color:rgba(242,182,60,.6)"><span class="badge">PROPOSED LAUNCH PRICE</span>
+      <h3 style="margin-top:10px">Pro Yearly</h3><div class="price">$12 <small>/ year</small></div>
+      <ul class="tick"><li>Unlimited journal, budget, SIP, EMI and business entries</li><li>Full performance and mistake analytics</li><li>33-Level personal tracker with payout records</li><li>Goals, reminders and detailed reports</li><li>Community and weekly league</li><li>Future AI insights from your own data — never signals</li></ul>
+      <div style="height:18px"></div><button class="btn gold" data-open-login>Join Pro</button></div>
+  </div>
+</div></section>
 
-    function showPopupAlert(title, body) {
-      const el = document.createElement("div");
-      el.className = "toast";
-      el.innerHTML = `<strong>${title}</strong><div style="color:var(--muted);margin-top:4px;">${body}</div>`;
-      toastStack.appendChild(el);
-      setTimeout(() => el.remove(), 6000);
-      if ("Notification" in window && Notification.permission === "granted") {
-        navigator.serviceWorker?.ready.then((r) => r.showNotification(title, { body, icon: "./logo.png", silent: true })).catch(() => {});
-      }
+<section><div class="wrap"><div class="card">
+  <h3>Risk disclaimer</h3>
+  <p>Parth Vision provides education, tools and risk awareness only. Nothing here is financial advice, a trading signal, or a promise of profit or returns. Trading and investing involve risk, including possible loss of capital. Calculator results use assumptions you can change; real outcomes differ. Always do your own research and consider speaking with a licensed adviser.</p>
+</div></div></section>
+</main>
+
+<footer><div class="wrap">
+  <p><strong style="color:var(--text)">PARTH VISION</strong> — Trade With Purpose. Build With Vision.</p>
+  <p style="margin-top:8px">Learn Better · Trade Smarter · Manage Risk · Grow Together</p>
+</div></footer>
+
+<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-label="Log in">
+  <div class="modalCard">
+    <div class="dashHead"><h3>Welcome to Parth Vision</h3><button class="btn" id="closeLogin">Close</button></div>
+    <p style="color:var(--muted)">Use your account if the server database is connected. Or explore instantly with the clearly labelled demo.</p>
+    <label>Email or handle</label><input id="loginId" type="text" autocomplete="username" placeholder="you@example.com">
+    <label>Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Your password">
+    <div style="height:16px"></div>
+    <button class="btn primary" id="loginBtn" style="width:100%">Log in</button>
+    <div style="height:10px"></div>
+    <button class="btn gold" id="demoBtn" style="width:100%">Explore Demo Dashboard (Demo Data)</button>
+    <p class="msg" id="loginMsg"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const money = (n) => "$" + Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+/* Drag-to-rotate 3D hero */
+(function () {
+  const orb = $("orb"); let dragging = false, sx = 0, sy = 0, rx = -8, ry = -18;
+  const apply = () => { orb.style.transform = "rotateX(" + rx + "deg) rotateY(" + ry + "deg)"; };
+  apply();
+  orb.addEventListener("pointerdown", (e) => { dragging = true; sx = e.clientX; sy = e.clientY; orb.setPointerCapture(e.pointerId); });
+  orb.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    ry += (e.clientX - sx) * 0.45; rx -= (e.clientY - sy) * 0.3;
+    rx = Math.max(-45, Math.min(35, rx)); sx = e.clientX; sy = e.clientY; apply();
+  });
+  ["pointerup", "pointercancel"].forEach((t) => orb.addEventListener(t, () => { dragging = false; }));
+})();
+
+/* Persona dashboards (demo data, clearly labelled) */
+const PERSONAS = {
+  trader: { label: "Trader", title: "Trader Dashboard — Journal, Risk & 33-Level",
+    stats: [["Trading capital", "$1,000", "Kept separate from life money"], ["Win rate", "46%", "Expectancy matters more"], ["Profit factor", "1.42", "Last 30 trades"], ["Daily loss limit", "$20", "2% of capital, hard stop"]],
+    listTitle: "Recent journal entries",
+    rows: [["XAUUSD · BUY", "+$24.50", "up"], ["EURUSD · SELL", "-$10.00", "down"], ["BTCUSDT · BUY", "+$18.20", "up"], ["Mistake tag", "Early exit ×3", "down"]],
+    tip: "Pre-trade checklist first: plan, risk, stop loss, news check. Record every trade, then review mistakes weekly.",
+    meter: 62, meterText: "33-Level progress: Level 4 of 33 · next payout window at Level 6 (target map only)" },
+  job: { label: "Job / Salary", title: "Job Dashboard — Salary, Budget & Emergency Fund",
+    stats: [["Monthly salary", "$1,800", "Paid on the 1st"], ["Budget used", "58%", "Needs 50 · Wants 30 · Save 20"], ["Emergency fund", "2.4 months", "Target: 6 months"], ["Monthly surplus", "$410", "After bills and SIP"]],
+    listTitle: "Upcoming bills",
+    rows: [["Rent", "$450 · 5th", ""], ["Utilities", "$85 · 12th", ""], ["Subscriptions", "$24 · 18th", ""], ["Savings goal: laptop", "68% done", "up"]],
+    tip: "Pay yourself first on salary day: move savings and SIP before spending starts.",
+    meter: 40, meterText: "Emergency fund progress: 2.4 of 6 months" },
+  business: { label: "Business", title: "Business Dashboard — Sales, Cash & Break-Even",
+    stats: [["Sales this month", "$6,250", "+12% vs last month"], ["Net profit", "$1,480", "23.7% margin"], ["Cash balance", "$3,910", "After all expenses"], ["To receive", "$720", "3 customers pending"]],
+    listTitle: "Cash flow snapshot",
+    rows: [["Cash in", "$6,250", "up"], ["Stock and supplies", "-$2,900", "down"], ["Rent and team", "-$1,450", "down"], ["Break-even sales", "$4,180 / month", ""]],
+    tip: "Simple cash and profit tracking first. This is not a replacement for full accounting software.",
+    meter: 74, meterText: "Monthly break-even covered: 74% by day 18" },
+  sip: { label: "SIP / Investor", title: "SIP Dashboard — Goals & Portfolio",
+    stats: [["Monthly SIP", "$350", "Across 3 goals"], ["Invested so far", "$8,400", "Manual entries"], ["Goal: home deposit", "46%", "Target $25,000"], ["Allocation", "70/20/10", "Equity / Debt / Gold"]],
+    listTitle: "Active SIP plans",
+    rows: [["Retirement", "$200 · 7th", ""], ["Home deposit", "$100 · 7th", ""], ["Child education", "$50 · 15th", ""], ["Rebalancing check", "Due in 40 days", ""]],
+    tip: "Assumed returns are your editable assumption, never a promise. Review allocation, not daily noise.",
+    meter: 46, meterText: "Home deposit goal progress: 46%" },
+  emi: { label: "EMI / Loan", title: "EMI Dashboard — Loans, Interest & Payoff Plan",
+    stats: [["Total EMI", "$386 / month", "16% of income"], ["Loan balance", "$9,240", "2 loans"], ["Interest still to pay", "$1,120", "If nothing changes"], ["Debt-free date", "Mar 2028", "Earlier with prepayment"]],
+    listTitle: "Your loans",
+    rows: [["Bike loan · 11.5%", "$142 · 8th", ""], ["Personal loan · 14%", "$244 · 20th", ""], ["Extra payment plan", "+$50 / month", "up"], ["Credit card", "Full payment, no minimum-due trap", "up"]],
+    tip: "Attack the highest-interest loan first, or the smallest balance for motivation — the calculator shows both maths.",
+    meter: 58, meterText: "Total loan repaid so far: 58%" }
+};
+const tabs = $("personaTabs");
+Object.entries(PERSONAS).forEach(([key, p], i) => {
+  const b = document.createElement("button");
+  b.className = "ptab" + (i === 0 ? " active" : ""); b.textContent = p.label; b.dataset.key = key;
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".ptab").forEach((t) => t.classList.remove("active"));
+    b.classList.add("active"); renderPersona(key);
+  });
+  tabs.appendChild(b);
+});
+function renderPersona(key) {
+  const p = PERSONAS[key];
+  $("dashTitle").textContent = p.title;
+  $("dashStats").innerHTML = p.stats.map((s) =>
+    '<div class="stat"><div class="k">' + s[0] + '</div><div class="v">' + s[1] + '</div><div class="d">' + s[2] + "</div></div>").join("");
+  $("dashListTitle").textContent = p.listTitle;
+  $("dashList").innerHTML = "<table>" + p.rows.map((r) =>
+    "<tr><td>" + r[0] + '</td><td class="' + r[2] + '">' + r[1] + "</td></tr>").join("") + "</table>";
+  $("dashTip").textContent = p.tip;
+  $("dashMeter").style.width = p.meter + "%";
+  $("dashMeterText").textContent = p.meterText;
+}
+renderPersona("trader");
+
+/* Journey */
+const JOURNEY = [["Learn", "Markets and money basics"], ["Plan", "Strategy, entry, exit, risk"], ["Execute", "Follow your rules"], ["Record", "Journal every decision"], ["Analyze", "Performance and mistakes"], ["Improve", "One fix at a time"], ["Grow", "Consistency and community"]];
+$("journeyGrid").innerHTML = JOURNEY.map((s, i) =>
+  '<div class="card step"><div class="n">' + (i + 1) + "</div><h3>" + s[0] + "</h3><p>" + s[1] + "</p></div>").join("");
+
+/* Calculators */
+const CALCS = [["position", "Position Size"], ["sip", "SIP & Step-Up"], ["emi", "EMI & Prepayment"], ["business", "Break-Even & ROI"]];
+const calcTabs = $("calcTabs");
+CALCS.forEach(([key, label], i) => {
+  const b = document.createElement("button");
+  b.className = "ptab" + (i === 0 ? " active" : ""); b.textContent = label;
+  b.addEventListener("click", () => {
+    calcTabs.querySelectorAll(".ptab").forEach((t) => t.classList.remove("active"));
+    b.classList.add("active");
+    document.querySelectorAll(".calcPane").forEach((pane) => pane.classList.toggle("hidden", pane.dataset.pane !== key));
+  });
+  calcTabs.appendChild(b);
+});
+const val = (id) => Number($(id).value) || 0;
+function calcPosition() {
+  const riskAmt = val("psBalance") * val("psRisk") / 100;
+  const dist = Math.abs(val("psEntry") - val("psStop"));
+  const units = dist > 0 ? riskAmt / dist : 0;
+  $("psOut").textContent = money(riskAmt);
+  $("psDetail").textContent = dist > 0
+    ? "Stop distance " + dist.toFixed(2) + " → position size about " + units.toFixed(2) + " units, so a stop-out loses only your planned risk."
+    : "Entry and stop loss cannot be the same price.";
+}
+function calcSip() {
+  const monthly = val("sipMonthly"), years = val("sipYears"), r = val("sipReturn") / 100 / 12, step = val("sipStep") / 100;
+  let value = 0, invested = 0, current = monthly;
+  for (let y = 0; y < years; y++) {
+    for (let m = 0; m < 12; m++) { value = (value + current) * (1 + r); invested += current; }
+    current *= (1 + step);
+  }
+  $("sipOut").textContent = money(Math.round(value));
+  $("sipDetail").textContent = "You invest " + money(Math.round(invested)) + " over " + years + " years. Growth shown uses your assumed return only — markets do not guarantee it.";
+}
+function amortize(principal, monthlyRate, payment, extra) {
+  let balance = principal, months = 0, interest = 0;
+  while (balance > 0 && months < 1200) {
+    const i = balance * monthlyRate; interest += i;
+    balance = balance + i - payment - extra; months++;
+    if (payment + extra <= i) break;
+  }
+  return { months, interest };
+}
+function calcEmi() {
+  const P = val("emiAmount"), annual = val("emiRate"), n = Math.max(1, val("emiMonths")), extra = val("emiExtra");
+  const r = annual / 100 / 12;
+  const emi = r > 0 ? P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1) : P / n;
+  const flatInterest = P * annual / 100 * (n / 12);
+  const base = amortize(P, r, emi, 0), fast = amortize(P, r, emi, extra);
+  $("emiOut").textContent = money(Math.round(emi)) + " / month";
+  $("emiDetail").textContent = "Reducing-balance interest: " + money(Math.round(base.interest)) +
+    ". Flat-rate interest on the same loan would be " + money(Math.round(flatInterest)) +
+    " — always ask which method your lender uses. Paying " + money(extra) +
+    " extra monthly closes the loan in " + fast.months + " months instead of " + base.months +
+    " and saves about " + money(Math.max(0, Math.round(base.interest - fast.interest))) + " interest.";
+}
+function calcBusiness() {
+  const margin = val("bePrice") - val("beCost");
+  const units = margin > 0 ? Math.ceil(val("beFixed") / margin) : 0;
+  const monthlyProfitAt150 = margin * 150 - val("beFixed");
+  const roi = val("beInvest") > 0 ? (monthlyProfitAt150 * 12 / val("beInvest") * 100) : 0;
+  $("beOut").textContent = margin > 0 ? units.toLocaleString() + " units" : "Price must exceed unit cost";
+  $("beDetail").textContent = margin > 0
+    ? "Margin per unit " + money(margin) + ". At 150 units a month, profit is about " + money(Math.round(monthlyProfitAt150)) +
+      " monthly, roughly " + roi.toFixed(1) + "% yearly ROI on " + money(val("beInvest")) + " invested — an example, not a promise."
+    : "Increase price or reduce unit cost before scaling.";
+}
+[["psBalance","psRisk","psEntry","psStop"], ["sipMonthly","sipYears","sipReturn","sipStep"],
+ ["emiAmount","emiRate","emiMonths","emiExtra"], ["beFixed","bePrice","beCost","beInvest"]]
+ .forEach((ids, i) => ids.forEach((id) => $(id).addEventListener("input",
+   [calcPosition, calcSip, calcEmi, calcBusiness][i])));
+calcPosition(); calcSip(); calcEmi(); calcBusiness();
+
+/* Login: real API when database is connected, demo otherwise */
+const modal = $("loginModal");
+document.querySelectorAll("[data-open-login]").forEach((b) =>
+  b.addEventListener("click", () => modal.classList.add("open")));
+$("closeLogin").addEventListener("click", () => modal.classList.remove("open"));
+modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+$("demoBtn").addEventListener("click", () => {
+  localStorage.setItem("pv_demo", "1");
+  $("loginMsg").textContent = "Demo mode on — you are viewing labelled demo data. No real account or money is involved.";
+  setTimeout(() => { modal.classList.remove("open"); document.getElementById("dashboards").scrollIntoView({ behavior: "smooth" }); }, 700);
+});
+$("loginBtn").addEventListener("click", async () => {
+  const identifier = $("loginId").value.trim(), password = $("loginPass").value;
+  if (!identifier || !password) { $("loginMsg").textContent = "Enter your email or handle and password, or explore the demo."; return; }
+  $("loginMsg").textContent = "Checking...";
+  try {
+    const res = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier, password }) });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.token) {
+      localStorage.setItem("pv_token", data.token);
+      $("loginMsg").textContent = "Welcome back, " + (data.user.handle || data.user.email) + ".";
+      setTimeout(() => { modal.classList.remove("open"); document.getElementById("dashboards").scrollIntoView({ behavior: "smooth" }); }, 700);
+    } else {
+      $("loginMsg").textContent = data.code === "DEMO_MODE"
+        ? "Server is in demo mode right now. Use Explore Demo Dashboard."
+        : (data.error || "Login failed. Check your details or explore the demo.");
     }
-
-    pushEnableBtn.onclick = async () => {
-      if (!("Notification" in window)) return showPopupAlert("Push Unavailable", "Browser does not support notifications.");
-      const perm = await Notification.requestPermission();
-      showPopupAlert(perm === "granted" ? "Mobile Push Enabled" : "Permission Denied", perm === "granted" ? "Silent alerts active for watchlist targets." : "Enable notifications in browser settings.");
-    };
-
-    document.documentElement.setAttribute("data-theme", localStorage.getItem("pv_theme") || "dark");
-    themeBtn.onclick = () => {
-      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next); localStorage.setItem("pv_theme", next);
-    };
-
-    setInterval(() => {
-      const now = new Date();
-      liveClock.textContent = now.toLocaleString("en-IN", { hour12: false });
-      const h = now.getUTCHours();
-      sessionTag.textContent = h < 8 ? "ASIAN" : h < 16 ? "LONDON" : "NEW YORK";
-    }, 1000);
-
-    const fmtSw = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-    stopwatchBtn.onclick = () => {
-      if (swTimer) { clearInterval(swTimer); swTimer = null; stopwatchBtn.textContent = `${fmtSw(swSec)} ▶`; }
-      else { swTimer = setInterval(() => { swSec++; stopwatchBtn.textContent = `${fmtSw(swSec)} ❚❚`; }, 1000); }
-    };
-
-    function authMode(m) {
-      const l = m === "login";
-      authLoginTab.classList.toggle("btn-gold", l); authSignupTab.classList.toggle("btn-gold", !l);
-      loginForm.classList.toggle("hidden", !l); signupForm.classList.toggle("hidden", l);
-    }
-    openAuthBtn.onclick = () => { authModal.classList.add("open"); authMode("login"); };
-    heroAuthBtn.onclick = () => { authModal.classList.add("open"); authMode("login"); };
-    authLoginTab.onclick = () => authMode("login"); authSignupTab.onclick = () => authMode("signup");
-    openLogTradeBtn.onclick = () => { autoCalcTrade(); tradeModal.classList.add("open"); };
-
-    async function api(path, opts = {}) {
-      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-        headers["x-auth-token"] = token;
-      }
-      const res = await fetch(`${API}${path}`, { ...opts, headers });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const detail = data.code ? `${data.error || "Unauthorized"} (${data.code})` : (data.error || "Request failed");
-        if (res.status === 401 && !path.includes("/auth/")) {
-          token = ""; localStorage.removeItem("pv_token");
-          authModal.classList.add("open"); authMode("login");
-          loginMsg.textContent = `Session expired: ${detail}. Login again.`;
-        }
-        throw new Error(detail);
-      }
-      return data;
-    }
-
-    fetch(`${API}/visit`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ path: location.pathname }),
-    }).catch(() => {});
-
-    async function loadConfig() {
-      let c = {};
-      try { c = (await api("/config")).config || {}; } catch {}
-      const qName = c.quarterPassName || "Quarter Pass", qPrice = c.quarterPassPriceUsd ?? 4;
-      const aName = c.annualVisionName || "Annual Vision", aList = c.annualListPriceUsd ?? 16, aOffer = c.annualOfferPriceUsd ?? 12;
-      const aOff = c.annualDiscountPct ?? Math.max(0, Math.round(((aList - aOffer) / aList) * 100));
-      qNameBadge.textContent = qName; qPriceVal.textContent = `$${qPrice}`;
-      aNameBadge.textContent = aName; aOfferVal.textContent = `$${aOffer}`; aListVal.textContent = `$${aList}`; aOffBadge.textContent = `${aOff}% OFF`;
-    }
-
-    loginForm.onsubmit = async (e) => {
-      e.preventDefault();
-      try { const d = await api("/auth/login", { method: "POST", body: JSON.stringify({ identifier: loginId.value, password: loginPass.value }) }); token = d.token; localStorage.setItem("pv_token", token); authModal.classList.remove("open"); await boot(); } catch (err) { loginMsg.textContent = err.message; }
-    };
-    signupForm.onsubmit = async (e) => {
-      e.preventDefault();
-      try { const d = await api("/auth/signup", { method: "POST", body: JSON.stringify({ email: suEmail.value, handle: suHandle.value, password: suPass.value }) }); token = d.token; localStorage.setItem("pv_token", token); authModal.classList.remove("open"); await boot(); } catch (err) { suMsg.textContent = err.message; }
-    };
-    exitBtn.onclick = () => {
-      token = ""; me = null; localStorage.removeItem("pv_token");
-      guestOverview.classList.remove("hidden"); memberTerminal.classList.add("hidden");
-      guestActions.classList.remove("hidden"); memberActions.classList.add("hidden"); clockStrip.classList.add("hidden");
-    };
-
-    function switchView(v) {
-      for (const id of ["overview", "watchlist", "journal", "dca", "calc", "admin"]) document.getElementById(`view-${id}`).classList.toggle("hidden", id !== v);
-      document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("btn-gold", b.dataset.view === v));
-    }
-    document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => switchView(b.dataset.view)));
-    window.openBilling = (plan) => { switchView("overview"); payPlan.value = plan; billingCard.classList.remove("hidden"); billingCard.scrollIntoView({ behavior: "smooth" }); };
-
-    document.querySelectorAll("[data-admintab]").forEach((btn) => {
-      btn.onclick = () => {
-        const t = btn.dataset.admintab;
-        ["dash", "members", "payments", "pricing"].forEach((id) => document.getElementById(`admintab-${id}`).classList.toggle("hidden", id !== t));
-        document.querySelectorAll("[data-admintab]").forEach((b) => b.classList.toggle("btn-gold", b.dataset.admintab === t));
-      };
-    });
-
-    function autoCalcTrade() {
-      const sym = String(trSymbol.value || "").toUpperCase(), side = trSide.value;
-      const entry = Number(trEntry.value || 0), exit = Number(trExit.value || 0);
-      const sl = Number(trSL.value || 0), tsl = Number(trTrailingSL.value || 0), tp = Number(trTP.value || 0), lot = Number(trLot.value || 0);
-      if (!entry || !exit) { trPips.value = "0"; trPnl.value = "0"; trResultBadge.textContent = "Enter Entry & Exit"; return; }
-      const isGold = sym.includes("XAU"), isJpy = sym.includes("JPY");
-      const pipSize = isGold ? 0.1 : isJpy ? 0.01 : 0.0001;
-      const diff = side === "BUY" ? (exit - entry) : (entry - exit);
-      const pips = diff / pipSize;
-      const pnl = isGold ? diff * lot * 100 : pips * lot * 10;
-      trPips.value = pips.toFixed(1); trPnl.value = pnl.toFixed(2);
-      const refSl = tsl || sl;
-      const rr = refSl && tp && Math.abs(entry - refSl) > 0 ? `1:${(Math.abs(tp - entry) / Math.abs(entry - refSl)).toFixed(2)}` : "-";
-      const status = pnl > 0 ? "WIN" : pnl < 0 ? "LOSS" : "BREAKEVEN";
-      trResultBadge.textContent = `${status} • ${rr}`;
-      trResultBadge.style.color = pnl > 0 ? "var(--ok)" : pnl < 0 ? "var(--err)" : "var(--gold)";
-    }
-    ["trSymbol", "trSide", "trEntry", "trExit", "trSL", "trTrailingSL", "trTP", "trLot"].forEach((id) => document.getElementById(id).addEventListener("input", autoCalcTrade));
-
-    async function boot() {
-      if (!token) return;
-      try {
-        me = (await api("/me")).user;
-        guestOverview.classList.add("hidden"); memberTerminal.classList.remove("hidden");
-        guestActions.classList.add("hidden"); memberActions.classList.remove("hidden"); clockStrip.classList.remove("hidden");
-        planPill.textContent = `${me.member_id} • ${me.handle} • ${me.plan}`;
-        adminNavBtn.classList.toggle("hidden", me.role !== "admin");
-        await Promise.all([loadTrades(), loadDca(), loadWatchlist(), loadDcaPlans()]);
-        if (me.role === "admin") await loadAdmin();
-      } catch { token = ""; localStorage.removeItem("pv_token"); }
-    }
-
-    async function loadTrades() {
-      const { trades } = await api("/trades");
-      const startEq = Number(me.starting_equity || 1000);
-      let eq = startEq, wins = 0, gw = 0, gl = 0, today = 0;
-      const tStr = new Date().toISOString().slice(0, 10), dayMap = {}, pts = [];
-      trades.slice().reverse().forEach((t, i) => {
-        const pnl = Number(t.pnl || 0); eq += pnl;
-        if (pnl >= 0) { wins++; gw += pnl; } else { gl += Math.abs(pnl); }
-        const dt = new Date(t.traded_at);
-        if (dt.toISOString().slice(0, 10) === tStr) today++;
-        dayMap[dt.getDate()] = (dayMap[dt.getDate()] || 0) + pnl;
-        pts.push(`${Math.min(600, i * 60)},${Math.max(15, Math.min(115, 95 - (eq - startEq) / 10))}`);
-      });
-      equityVal.textContent = `$${eq.toFixed(2)}`;
-      roiBadge.textContent = `${eq >= startEq ? "+" : ""}${(((eq - startEq) / startEq) * 100).toFixed(1)}% ROI`;
-      kpiStats.textContent = `PF ${gl ? (gw / gl).toFixed(2) : gw ? "∞" : "0.00"} • WR ${trades.length ? Math.round((wins / trades.length) * 100) : 0}%`;
-      capBadge.textContent = `${today} / 3`;
-      if (pts.length) { const pStr = pts.join(" "); equityLine.setAttribute("points", pStr); equityArea.setAttribute("points", `0,125 ${pStr} ${pts[pts.length - 1].split(",")[0]},125`); }
-      pnlCalendar.innerHTML = Array.from({ length: 30 }, (_, i) => { const d = i + 1, v = dayMap[d] || 0; return `<div class="cal-day"><div>${d}</div><div style="color:${v > 0 ? "var(--ok)" : v < 0 ? "var(--err)" : "var(--muted)"};">${v ? (v > 0 ? "+" : "") + v.toFixed(0) : "-"}</div></div>`; }).join("");
-      journalBody.innerHTML = trades.map((t) => `<tr><td class="mono">${new Date(t.traded_at).toLocaleString()}</td><td>${t.symbol}</td><td>${t.side}</td><td>${t.mindset}</td><td class="mono">${t.sl_price || "-"} / ${t.trailing_sl || "-"} / ${t.tp_price || "-"}</td><td class="mono">${t.lot_size}</td><td class="mono">${t.pips}</td><td class="mono">${t.pnl}</td><td><span class="pill">${t.result || ""}</span></td><td>${t.notes || "-"}</td></tr>`).join("");
-    }
-
-    tradeForm.onsubmit = async (e) => {
-      e.preventDefault(); autoCalcTrade();
-      try {
-        await api("/trades", {
-          method: "POST",
-          body: JSON.stringify({
-            symbol: trSymbol.value, side: trSide.value, mindset: trMindset.value,
-            entryPrice: trEntry.value, exitPrice: trExit.value, slPrice: trSL.value,
-            trailingSl: trTrailingSL.value, tpPrice: trTP.value, lotSize: trLot.value,
-            pips: trPips.value, pnl: trPnl.value,
-            riskReward: trResultBadge.textContent.split("•")[1]?.trim() || "",
-            notes: trNotes.value, tradedAt: trTime.value || undefined,
-          }),
-        });
-        tradeModal.classList.remove("open"); trMsg.textContent = ""; await loadTrades();
-      } catch (err) { trMsg.textContent = err.message; }
-    };
-
-    async function loadDca() {
-      const { lots } = await api("/dca");
-      dcaBody.innerHTML = lots.map((l) => { const e = Number(l.entry_price), p = Number(l.exit_pct); return `<tr><td>${l.asset}</td><td class="mono">${e}</td><td class="mono">${l.amount_usd}</td><td class="mono">${p}%</td><td class="mono">${(e * (1 + p / 100)).toFixed(4)}</td></tr>`; }).join("");
-    }
-    dcaForm.onsubmit = async (e) => { e.preventDefault(); try { await api("/dca", { method: "POST", body: JSON.stringify({ asset: dcaAsset.value, entryPrice: dcaEntry.value, amountUsd: dcaAmt.value, exitPct: dcaExitPct.value }) }); dcaMsg.className = "msg ok"; dcaMsg.textContent = "Tranche saved."; await loadDca(); } catch (err) { dcaMsg.className = "msg"; dcaMsg.textContent = err.message; } };
-
-    async function loadWatchlist() { try { watchItems = (await api("/watchlist")).items || []; } catch { watchItems = []; } await refreshLivePrices(); }
-    window.quickAddPair = async (symbol) => { try { await api("/watchlist", { method: "POST", body: JSON.stringify({ symbol, alertAbove: null, alertBelow: null }) }); showPopupAlert("Added to Watchlist", `${symbol} is now tracked live.`); await loadWatchlist(); } catch (err) { showPopupAlert("Could Not Add", err.message); } };
-
-    async function loadDcaPlans() { try { dcaPlans = (await api("/dca-plans")).plans || []; } catch { dcaPlans = []; } renderDcaPlansLive(); }
-    function renderDcaPlansLive() {
-      if (!dcaPlans.length) { dcaPlansLiveBody.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">No active DCA plans yet.</td></tr>`; return; }
-      dcaPlansLiveBody.innerHTML = dcaPlans.map((p) => {
-        const buyPx = Number(p.status === "WATCHING" && p.actual_buy_price ? p.actual_buy_price : p.planned_buy_price);
-        const qty = Number(p.status === "WATCHING" && p.actual_qty ? p.actual_qty : p.planned_qty);
-        const target = Number(p.status === "WATCHING" && p.actual_exit_target ? p.actual_exit_target : p.target_exit_price);
-        const live = priceMap[p.symbol];
-        let distText = "...";
-        if (live && buyPx > 0) {
-          const diffUsd = live - buyPx, diffPct = (diffUsd / buyPx) * 100;
-          distText = `${diffUsd >= 0 ? "+" : ""}$${diffUsd.toFixed(4)} (${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(2)}%)`;
-          if (p.status === "WATCHING" && live >= target && !triggeredAlerts.has(`exit-${p.id}`)) { triggeredAlerts.add(`exit-${p.id}`); showPopupAlert(`${p.symbol} +${p.exit_gain_pct}% Target Hit`, `Live $${live} reached exit target $${target}`); }
-        }
-        return `<tr><td class="mono"><button class="link-btn" onclick="openHoldingModal('${p.symbol}')">${p.symbol} #${p.tranche_no}</button></td><td class="mono">$${buyPx.toFixed(4)}</td><td class="mono">${qty.toFixed(4)}</td><td class="mono">${live ? "$" + live.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${distText}</td><td class="mono">$${target.toFixed(4)}</td><td><span class="pill">${p.status}</span></td><td>${p.status === "PLANNED" ? `<button class="btn btn-sm btn-gold" onclick="openFillModal('${p.id}', ${buyPx}, ${qty})">Mark Bought</button>` : `<span class="mono" style="font-size:11px;color:var(--ok);">Watching</span>`}</td></tr>`;
-      }).join("");
-    }
-
-    window.openHoldingModal = (symbol) => {
-      const symPlans = dcaPlans.filter((p) => p.symbol === symbol);
-      const filled = symPlans.filter((p) => p.status === "WATCHING");
-      let totalQty = 0, totalCost = 0;
-      filled.forEach((p) => { const q = Number(p.actual_qty || p.planned_qty || 0), px = Number(p.actual_buy_price || p.planned_buy_price || 0); totalQty += q; totalCost += q * px; });
-      const avg = totalQty > 0 ? totalCost / totalQty : 0, live = priceMap[symbol] || 0, currVal = totalQty * live, pnl = currVal - totalCost, pnlPct = totalCost > 0 ? (pnl / totalCost) * 100 : 0;
-      hmTitle.textContent = `${symbol} — Spot DCA Holding`; hmQty.textContent = totalQty.toFixed(4); hmAvg.textContent = avg ? `$${avg.toFixed(4)}` : "$0.00"; hmCost.textContent = `$${totalCost.toFixed(2)}`; hmCurr.textContent = live ? `$${currVal.toFixed(2)}` : "...";
-      hmPnl.textContent = `P/L: ${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)} (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(2)}%)`;
-      hmRows.innerHTML = symPlans.length ? symPlans.map((p) => `<tr><td class="mono">#${p.tranche_no}</td><td><span class="pill">${p.status}</span></td><td class="mono">$${Number(p.status === "WATCHING" ? p.actual_buy_price : p.planned_buy_price).toFixed(4)}</td><td class="mono">${Number(p.status === "WATCHING" ? p.actual_qty : p.planned_qty).toFixed(4)}</td><td class="mono">$${Number(p.status === "WATCHING" ? p.actual_exit_target : p.target_exit_price).toFixed(4)}</td></tr>`).join("") : `<tr><td colspan="5" style="color:var(--muted);">No DCA tranches yet.</td></tr>`;
-      holdingModal.classList.add("open");
-    };
-
-    window.openFillModal = (id, buyPx, qty) => { fillPlanId.value = id; fillPrice.value = buyPx; fillQty.value = qty; fillSlippage.value = "0.10"; fillModal.classList.add("open"); };
-    fillForm.onsubmit = async (e) => { e.preventDefault(); try { await api("/dca-plans/fill", { method: "POST", body: JSON.stringify({ planId: fillPlanId.value, actualBuyPrice: Number(fillPrice.value), actualQty: Number(fillQty.value), slippagePct: Number(fillSlippage.value || 0) }) }); fillModal.classList.remove("open"); showPopupAlert("DCA Filled", "Position moved to WATCHING mode."); await loadDcaPlans(); } catch (err) { fillMsg.textContent = err.message; } };
-
-    async function refreshLivePrices() {
-      const allSymbols = [...new Set([...POPULAR_PAIRS, ...watchItems.map((i) => i.symbol), ...dcaPlans.map((p) => p.symbol)])];
-      try { const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbols=${encodeURIComponent(JSON.stringify(allSymbols))}`); if (res.ok) { (await res.json()).forEach((r) => { priceMap[r.symbol] = Number(r.price); }); feedStatus.textContent = `Live Feed: Active (${new Date().toLocaleTimeString()})`; } } catch { feedStatus.textContent = "Live Feed: Retrying..."; }
-      const savedSet = new Set(watchItems.map((w) => w.symbol));
-      popularPairsGrid.innerHTML = POPULAR_PAIRS.map((sym) => { const px = priceMap[sym], added = savedSet.has(sym); return `<div class="pair-card"><div class="row"><strong class="mono">${sym}</strong><span class="mono" style="color:var(--gold);">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</span></div><button class="btn btn-sm ${added ? "" : "btn-gold"}" onclick="quickAddPair('${sym}')" ${added ? "disabled" : ""}>${added ? "Added" : "+ Add to Watchlist"}</button></div>`; }).join("");
-      if (!watchItems.length) { watchBody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">Click + Add on any pair above.</td></tr>`; miniWatchBody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">Add pairs in Watchlist.</td></tr>`; }
-      else {
-        watchBody.innerHTML = watchItems.map((w) => { const px = priceMap[w.symbol]; return `<tr><td class="mono"><button class="link-btn" onclick="openHoldingModal('${w.symbol}')">${w.symbol}</button></td><td class="mono">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${w.alert_above || "Optional"}</td><td class="mono">${w.alert_below || "Optional"}</td></tr>`; }).join("");
-        miniWatchBody.innerHTML = watchItems.slice(0, 4).map((w) => { const px = priceMap[w.symbol]; return `<tr><td class="mono"><button class="link-btn" onclick="openHoldingModal('${w.symbol}')">${w.symbol}</button></td><td class="mono">${px ? "$" + px.toLocaleString(undefined, { maximumFractionDigits: 4 }) : "..."}</td><td class="mono">${w.alert_above || w.alert_below || "-"}</td></tr>`; }).join("");
-      }
-      renderDcaPlansLive();
-    }
-    setInterval(refreshLivePrices, 10000);
-
-    function recalcAll() {
-      const pBal = Number(planBal.value || 0), pCap = Math.max(1, Number(planCap.value || 1));
-      planTargetOut.textContent = `Daily Target: +$${((pBal * Number(planTargetPct.value || 0)) / 100).toFixed(2)}`;
-      const lUsd = (pBal * Number(planMaxLossPct.value || 0)) / 100;
-      planStopOut.textContent = `Stop Trading At: -$${lUsd.toFixed(2)}`;
-      planPerTradeOut.textContent = `Max Risk / Trade: $${(lUsd / pCap).toFixed(2)}`;
-      const riskUsd = (Number(calcBal.value || 0) * Number(calcRisk.value || 0)) / 100, sl = Math.max(1, Number(calcSl.value || 1));
-      calcResult.textContent = `Risk: $${riskUsd.toFixed(2)} • Suggested Lot: ${(riskUsd / (sl * 10)).toFixed(2)}`;
-      const total = Number(dpCap.value || 0), entry = Number(dpEntry.value || 0), dip = Number(dpDip.value || 0), exit = Number(dpExit.value || 0), n = Math.min(5, Math.max(1, Number(dpTranches.value || 1))), alloc = total / n;
-      dpBody.innerHTML = Array.from({ length: n }, (_, i) => { const buyPx = entry * Math.pow(1 - dip / 100, i), qty = buyPx > 0 ? alloc / buyPx : 0, exitPx = buyPx * (1 + exit / 100); return `<tr><td>Tranche #${i + 1}</td><td class="mono">$${alloc.toFixed(2)}</td><td class="mono">$${buyPx.toFixed(4)}</td><td class="mono">${qty.toFixed(4)}</td><td class="mono">$${exitPx.toFixed(4)}</td><td class="mono" style="color:var(--ok);">+$${(qty * (exitPx - buyPx)).toFixed(2)}</td></tr>`; }).join("");
-    }
-    ["planBal","planCap","planTargetPct","planMaxLossPct","calcBal","calcRisk","calcSl","dpCap","dpEntry","dpDip","dpExit","dpTranches"].forEach((id) => document.getElementById(id).oninput = recalcAll);
-    recalcAll();
-
-    addDcaPlanBtn.onclick = async () => { try { await api("/dca-plans", { method: "POST", body: JSON.stringify({ symbol: dpSymbol.value, totalCapitalUsd: Number(dpCap.value), entryPrice: Number(dpEntry.value), dipPct: Number(dpDip.value), exitGainPct: Number(dpExit.value), tranches: Number(dpTranches.value) }) }); dpMsg.className = "msg ok"; dpMsg.textContent = `${dpSymbol.value} DCA plan added to Watchlist & Live.`; await Promise.all([loadWatchlist(), loadDcaPlans()]); } catch (err) { dpMsg.className = "msg"; dpMsg.textContent = err.message; } };
-    billingForm.onsubmit = async (e) => { e.preventDefault(); try { await api("/payments", { method: "POST", body: JSON.stringify({ planCode: payPlan.value, txHash: payTx.value }) }); payMsg.className = "msg ok"; payMsg.textContent = "Submitted for manual review."; payTx.value = ""; } catch (err) { payMsg.className = "msg"; payMsg.textContent = err.message; } };
-
-    openAccountBtn.onclick = () => { accPrivateId.textContent = `Private ID: ${me.member_id}`; accEmail.textContent = `Email: ${me.email}`; accUsername.value = me.username || ""; accUsername.disabled = Boolean(me.username_locked); lockUsernameBtn.disabled = Boolean(me.username_locked); accountModal.classList.add("open"); };
-    lockUsernameForm.onsubmit = async (e) => { e.preventDefault(); try { await api("/account/lock-username", { method: "POST", body: JSON.stringify({ username: accUsername.value }) }); accMsg.className = "msg ok"; accMsg.textContent = "Username locked."; await boot(); } catch (err) { accMsg.className = "msg"; accMsg.textContent = err.message; } };
-    passForm.onsubmit = async (e) => { e.preventDefault(); try { await api("/account/password", { method: "POST", body: JSON.stringify({ oldPassword: oldPass.value, newPassword: newPass.value }) }); accMsg.className = "msg ok"; accMsg.textContent = "Password updated."; oldPass.value = ""; newPass.value = ""; } catch (err) { accMsg.className = "msg"; accMsg.textContent = err.message; } };
-
-    function syncAdminDiscountPreview() { const list = Number(pAnnualList.value || 0), offer = Number(pAnnualOffer.value || 0); pDiscountPreview.textContent = `${list > 0 && offer < list ? Math.round(((list - offer) / list) * 100) : 0}% OFF`; }
-    pAnnualList.oninput = syncAdminDiscountPreview; pAnnualOffer.oninput = syncAdminDiscountPreview;
-
-    async function loadAdmin() {
-      const d = await api("/admin/overview");
-      if (d.config) { pQuarter.value = d.config.quarter_pass_price_usd; pAnnualList.value = d.config.annual_list_price_usd; pAnnualOffer.value = d.config.annual_offer_price_usd; syncAdminDiscountPreview(); }
-      if (d.stats) { stTotalUsers.textContent = d.stats.totalUsers; stNewUsers.textContent = d.stats.newLast7d; stActiveUsers.textContent = d.stats.activeLast30d; stPremium.textContent = d.stats.premiumCount; stVisits.textContent = `${d.stats.visitsToday} / ${d.stats.visitsTotal}`; }
-      if (d.hourlyTraffic) { const maxC = Math.max(1, ...d.hourlyTraffic.map((x) => x.cnt)); hourlyChart.innerHTML = d.hourlyTraffic.length ? d.hourlyTraffic.map((h) => `<div title="${h.hr}:00 — ${h.cnt} visits" style="flex:1;background:var(--gold);height:${Math.max(8, (h.cnt / maxC) * 100)}%;border-radius:3px 3px 0 0;"></div>`).join("") : `<div style="color:var(--muted);font-size:12px;">No traffic recorded yet.</div>`; }
-      if (d.mindsetStats) { mindsetChart.innerHTML = d.mindsetStats.length ? d.mindsetStats.map((m) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);"><span>${m.mindset}</span><span class="pill mono">${m.cnt}</span></div>`).join("") : `<div style="color:var(--muted);font-size:12px;">No journal trades logged yet.</div>`; }
-      if (d.users) { allUsersBody.innerHTML = d.users.map((u) => `<tr><td class="mono">${u.member_id}</td><td class="mono">${u.handle}</td><td>${u.email}</td><td><span class="pill">${u.plan}</span></td><td class="mono">${u.inactive_days}d</td><td>${u.role === "member" ? `<button class="btn btn-sm" onclick="removeMember('${u.email}')">Remove</button>` : "-"}</td></tr>`).join(""); }
-      inactiveBody.innerHTML = d.inactive120.length ? d.inactive120.map((u) => `<tr><td>${u.member_id} (${u.handle})</td><td>${u.email}</td><td class="mono">${u.inactive_days} days</td><td><button class="btn" onclick="removeMember('${u.email}')">Remove</button></td></tr>`).join("") : `<tr><td colspan="4" style="color:var(--muted);">No members inactive for 120+ days.</td></tr>`;
-      adminPayBody.innerHTML = d.payments.map((p) => `<tr><td class="mono">${p.member_id}</td><td>${p.email}</td><td>${p.plan_code}</td><td class="mono">$${p.amount_usd}</td><td class="mono">${p.tx_hash}</td><td>${p.status}</td><td>${p.status === "UNDER_MANUAL_REVIEW" ? `<button class="btn btn-gold" onclick="reviewPay('${p.id}','APPROVE')">Approve</button> <button class="btn" onclick="reviewPay('${p.id}','REJECT')">Reject</button>` : "-"}</td></tr>`).join("");
-    }
-    pricingForm.onsubmit = async (e) => { e.preventDefault(); try { await api("/admin/pricing", { method: "POST", body: JSON.stringify({ quarterPassPriceUsd: pQuarter.value, annualListPriceUsd: pAnnualList.value, annualOfferPriceUsd: pAnnualOffer.value }) }); pricingMsg.className = "msg ok"; pricingMsg.textContent = "Saved."; await loadConfig(); await loadAdmin(); } catch (err) { pricingMsg.className = "msg"; pricingMsg.textContent = err.message; } };
-    window.removeMember = async (email) => { await api("/admin/members/remove", { method: "POST", body: JSON.stringify({ email }) }); await loadAdmin(); };
-    window.reviewPay = async (paymentId, decision) => { await api("/admin/payments/review", { method: "POST", body: JSON.stringify({ paymentId, decision }) }); await loadAdmin(); };
-
-    loadConfig();
-    refreshLivePrices();
-    boot();
-  </script>
+  } catch {
+    $("loginMsg").textContent = "Server not reachable. Use Explore Demo Dashboard.";
+  }
+});
+fetch("/api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: "/" }) }).catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+</script>
 </body>
 </html>
