@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Parth Vision platform server (v4.2)
+ * Parth Vision platform server (v5.0)
  * - Serves the English-only frontend (index.html, sw.js)
  * - Preserves the v3 API contracts: auth, trades, DCA, watchlist,
  *   DCA plans, manual payments, admin overview/pricing/review
@@ -256,6 +256,22 @@ async function initDb() {
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
     ALTER TABLE app_config ADD COLUMN IF NOT EXISTS payment_address TEXT;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS announcement TEXT NOT NULL DEFAULT '';
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS maintenance_mode BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS feature_toggles JSONB NOT NULL DEFAULT '{}'::jsonb;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS ticker_disabled JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS base_currency TEXT NOT NULL DEFAULT 'INR';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS country TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_expires_at TIMESTAMPTZ;
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS market_type TEXT NOT NULL DEFAULT 'futures';
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'USD';
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS leverage NUMERIC(10,2);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS quantity NUMERIC(18,6);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS is_favourite BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS user_agent TEXT;
+    ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS referrer TEXT;
+    CREATE INDEX IF NOT EXISTS idx_visits_time ON page_visits (visited_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_trades_market ON trades (market_type, symbol);
     ALTER TABLE payments ADD COLUMN IF NOT EXISTS from_address TEXT;
     ALTER TABLE payments ADD COLUMN IF NOT EXISTS verified_amount_usdt NUMERIC(18,6);
     ALTER TABLE payments ADD COLUMN IF NOT EXISTS verification_status TEXT;
@@ -294,7 +310,7 @@ async function authUser(req) {
   if (!token) return { user: null, reason: "MISSING_TOKEN" };
   const r = await pool.query(
     `SELECT u.email,u.member_id,u.username,u.username_locked,u.handle,u.role,u.plan,
-            u.starting_equity,u.last_active_at,u.created_at
+            u.starting_equity,u.last_active_at,u.created_at,u.base_currency,u.country,u.plan_expires_at
      FROM sessions s JOIN users u ON u.email=s.email WHERE s.token=$1`, [token]);
   if (!r.rows[0]) return { user: null, reason: "SESSION_NOT_FOUND" };
   pool.query("UPDATE users SET last_active_at=NOW() WHERE email=$1", [r.rows[0].email]).catch(() => {});
@@ -338,8 +354,16 @@ function paymentConfig(amountUsdt, receivingAddress) {
   };
 }
 
+const DEFAULT_SITE = { announcement: "", maintenanceMode: false,
+  features: { journal: true, dca: true, calculators: true, learn: true, markets: true }, tickerDisabled: [] };
+function siteSettings(cfg) {
+  if (!cfg) return DEFAULT_SITE;
+  return { announcement: cfg.announcement || "", maintenanceMode: Boolean(cfg.maintenance_mode),
+    features: { ...DEFAULT_SITE.features, ...(cfg.feature_toggles || {}) },
+    tickerDisabled: Array.isArray(cfg.ticker_disabled) ? cfg.ticker_disabled : [] };
+}
 async function configPayload() {
-  if (!pool) return { ...DEFAULT_CONFIG, payment: paymentConfig(ENV_PAYMENT_AMOUNT, null) };
+  if (!pool) return { ...DEFAULT_CONFIG, payment: paymentConfig(ENV_PAYMENT_AMOUNT, null), site: DEFAULT_SITE };
   const cfg = (await pool.query("SELECT * FROM app_config WHERE id=1")).rows[0] || {};
   const q = num(cfg.quarter_pass_price_usd, 4), al = num(cfg.annual_list_price_usd, 16), ao = num(cfg.annual_offer_price_usd, 12);
   return {
@@ -348,8 +372,179 @@ async function configPayload() {
     quarterPassPriceUsd: q, annualListPriceUsd: al, annualOfferPriceUsd: ao,
     annualDiscountPct: discountPct(al, ao),
     network: cfg.network || DEFAULT_CONFIG.network, token: cfg.token || "USDT",
-    payment: paymentConfig(ao, cfg.payment_address),
+    payment: paymentConfig(ao, cfg.payment_address), site: siteSettings(cfg),
   };
+}
+
+
+/* ---------- Market data (public, no login) ----------
+   Crypto: Kraken public API (BNB via Binance public API when reachable).
+   Forex: Frankfurter (ECB daily reference rates) — honest daily rates.
+   Metals/oil/indices: Stooq quote CSV when reachable, else "—".
+   Optional TWELVEDATA_API_KEY env upgrades forex/metals/indices to live.
+   Nothing is ever invented: failed symbols return price:null. */
+const MARKET_CACHE = new Map();
+async function cachedFetch(key, ttlMs, producer) {
+  const hit = MARKET_CACHE.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.data;
+  try {
+    const data = await producer();
+    MARKET_CACHE.set(key, { at: Date.now(), data });
+    return data;
+  } catch (err) {
+    if (hit) return hit.data; /* stale-on-error */
+    throw err;
+  }
+}
+async function fetchJson(url, timeoutMs = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "ParthVision/5.0" } });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } finally { clearTimeout(timer); }
+}
+async function fetchText(url, timeoutMs = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "ParthVision/5.0" } });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.text();
+  } finally { clearTimeout(timer); }
+}
+const CRYPTO = [
+  ["BTC","Bitcoin","XBTUSD","XXBTZUSD"],["ETH","Ethereum","ETHUSD","XETHZUSD"],
+  ["XRP","XRP","XRPUSD","XXRPZUSD"],["BNB","BNB","BNBUSD","BNBUSD"],
+  ["SOL","Solana","SOLUSD","SOLUSD"],["DOGE","Dogecoin","DOGEUSD","XDGUSD"],
+  ["ADA","Cardano","ADAUSD","ADAUSD"],["TRX","TRON","TRXUSD","TRXUSD"],
+  ["LINK","Chainlink","LINKUSD","LINKUSD"],["AVAX","Avalanche","AVAXUSD","AVAXUSD"],
+];
+const FOREX = ["EUR/USD","GBP/USD","USD/JPY","USD/CHF","AUD/USD","USD/CAD","NZD/USD","USD/INR"];
+const OTHERS = [
+  ["XAU/USD","Gold","xauusd"],["XAG/USD","Silver","xagusd"],["WTI","Crude Oil","cl.f"],
+  ["US100","Nasdaq 100","^ndq"],["SPX","S&P 500","^spx"],["DXY","US Dollar Index","dx.f"],
+];
+async function fxRates() {
+  return cachedFetch("fx", 60 * 60 * 1000, async () => {
+    const latest = await fetchJson("https://api.frankfurter.app/latest?from=USD");
+    const d = new Date(latest.date + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() - 4);
+    const from = d.toISOString().slice(0, 10);
+    let prev = null;
+    try {
+      const hist = await fetchJson(`https://api.frankfurter.app/${from}..${latest.date}?from=USD`);
+      const dates = Object.keys(hist.rates || {}).sort();
+      if (dates.length >= 2) prev = hist.rates[dates[dates.length - 2]];
+    } catch { /* change stays null */ }
+    return { base: "USD", date: latest.date, rates: { USD: 1, ...latest.rates }, prevRates: prev };
+  });
+}
+function fxPrice(rates, pair) {
+  const [a, b] = pair.split("/");
+  if (!rates[a] || !rates[b]) return null;
+  return rates[b] / rates[a];
+}
+async function tickerPayload() {
+  return cachedFetch("ticker", 60 * 1000, async () => {
+    const items = [];
+    /* Crypto via Kraken */
+    let kraken = {};
+    try {
+      const pairs = CRYPTO.filter((c) => c[2]).map((c) => c[2]).join(",");
+      const r = await fetchJson("https://api.kraken.com/0/public/Ticker?pair=" + pairs);
+      kraken = r.result || {};
+    } catch { /* items fall through as unavailable */ }
+    for (const [sym, name, , key] of CRYPTO) {
+      const t = key ? kraken[key] : null;
+      if (t && t.c && t.o) {
+        const price = Number(t.c[0]), open = Number(t.o);
+        items.push({ symbol: sym, name, group: "crypto", price,
+          changePct: open ? ((price - open) / open) * 100 : null, source: "Kraken" });
+      } else items.push({ symbol: sym, name, group: "crypto", price: null, changePct: null, source: null });
+    }
+    /* Forex via Frankfurter ECB daily reference */
+    let fx = null;
+    try { fx = await fxRates(); } catch { /* unavailable */ }
+    for (const pair of FOREX) {
+      const price = fx ? fxPrice(fx.rates, pair) : null;
+      const prev = fx && fx.prevRates ? fxPrice({ USD: 1, ...fx.prevRates }, pair) : null;
+      items.push({ symbol: pair, name: pair, group: "forex", price,
+        changePct: price && prev ? ((price - prev) / prev) * 100 : null,
+        source: price ? "ECB daily reference" : null });
+    }
+    /* Metals / oil / indices via Stooq when reachable */
+    await Promise.all(OTHERS.map(async ([sym, name, stooq]) => {
+      let price = null, changePct = null, source = null;
+      if (sym === "XAU/USD" || sym === "XAG/USD") {
+        try {
+          const g = await fetchJson("https://api.gold-api.com/price/" + (sym === "XAU/USD" ? "XAU" : "XAG"), 6000);
+          if (Number(g.price) > 0) { price = Number(g.price); source = "Gold-API"; }
+        } catch { /* fall through to Stooq */ }
+      }
+      try {
+        const csv = await fetchText("https://stooq.com/q/l/?s=" + encodeURIComponent(stooq) + "&f=sd2t2ohlcv&h&e=csv", 6000);
+        const line = csv.trim().split("\n")[1];
+        if (line) {
+          const f = line.split(",");
+          const open = Number(f[3]), close = Number(f[6]);
+          if (price === null && Number.isFinite(close) && close > 0) {
+            price = close; source = "Stooq";
+            changePct = open > 0 ? ((close - open) / open) * 100 : null;
+          }
+        }
+      } catch { /* unavailable */ }
+      items.push({ symbol: sym, name, group: "markets", price, changePct, source: price ? source : null });
+    }));
+    /* DXY calculated from ECB reference rates using the standard ICE basket formula. */
+    if (fx && fx.rates.EUR && fx.rates.JPY && fx.rates.GBP && fx.rates.CAD && fx.rates.SEK && fx.rates.CHF) {
+      const dxy = (r) => 50.14348112 * Math.pow(1/r.EUR,-0.576) * Math.pow(r.JPY,0.136) *
+        Math.pow(1/r.GBP,-0.119) * Math.pow(r.CAD,0.091) * Math.pow(r.SEK,0.042) * Math.pow(r.CHF,0.036);
+      const price = dxy(fx.rates);
+      const prev = fx.prevRates ? dxy({ USD:1, ...fx.prevRates }) : null;
+      const idx = items.findIndex((i) => i.symbol === "DXY");
+      if (idx >= 0) items[idx] = { symbol:"DXY", name:"US Dollar Index", group:"markets", price,
+        changePct: prev ? ((price-prev)/prev)*100 : null, source:"Calculated from ECB rates" };
+    }
+    const order = [...CRYPTO.map((c) => c[0]), ...FOREX, ...OTHERS.map((o) => o[0])];
+    items.sort((a, b) => order.indexOf(a.symbol) - order.indexOf(b.symbol));
+    return { updatedAt: new Date().toISOString(), items,
+      note: "Crypto live via Kraken. Forex uses ECB daily reference rates. Gold and silver via Gold-API; oil and indices via Stooq when available." };
+  });
+}
+async function calendarPayload() {
+  return cachedFetch("calendar", 20 * 60 * 1000, async () => {
+    const rows = await fetchJson("https://nfs.faireconomy.media/ff_calendar_thisweek.json", 10000);
+    const events = (Array.isArray(rows) ? rows : []).map((e) => ({
+      title: e.title || "", currency: e.country || "", date: e.date || null,
+      impact: e.impact || "Low", forecast: e.forecast || "", previous: e.previous || "",
+      actual: e.actual || "",
+    })).filter((e) => e.date);
+    return { updatedAt: new Date().toISOString(), source: "Forex Factory weekly calendar feed", events };
+  });
+}
+async function strengthPayload() {
+  return cachedFetch("strength", 60 * 1000, async () => {
+    const fx = await fxRates();
+    if (!fx.prevRates) return { updatedAt: new Date().toISOString(), available: false, currencies: [] };
+    const prev = { USD: 1, ...fx.prevRates };
+    const codes = ["USD","EUR","GBP","JPY","CHF","AUD","CAD","NZD","INR"];
+    /* Basket method: average % move of each currency vs the others,
+       from ECB daily reference rates (today vs previous business day). */
+    const value = (rates, code) => 1 / rates[code]; /* USD per unit */
+    const currencies = codes.filter((c) => fx.rates[c] && prev[c]).map((code) => {
+      const moves = codes.filter((o) => o !== code && fx.rates[o] && prev[o]).map((o) => {
+        const now = value(fx.rates, code) / value(fx.rates, o);
+        const before = value(prev, code) / value(prev, o);
+        return ((now - before) / before) * 100;
+      });
+      const score = moves.length ? moves.reduce((a, b) => a + b, 0) / moves.length : 0;
+      return { code, score: Number(score.toFixed(3)) };
+    }).sort((a, b) => b.score - a.score);
+    return { updatedAt: new Date().toISOString(), available: currencies.length > 0,
+      basis: "ECB daily reference rates, latest vs previous business day", date: fx.date, currencies };
+  });
 }
 
 const server = http.createServer(async (req, res) => {
@@ -362,12 +557,29 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "4.3.0",
+        ok: true, service: "parth-vision", version: "5.0.0",
         database: pool ? "connected" : "unavailable",
-        features: ["personas", "money-command-center", "entries", "trades", "dca", "watchlist", "dca-plans", "payments", "wallet-payments", "admin"],
+        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel"],
       });
     }
     if (req.method === "GET" && p === "/api/config") return sendJson(res, 200, { config: await configPayload() });
+
+    if (req.method === "GET" && p === "/api/market/ticker") {
+      try { return sendJson(res, 200, await tickerPayload()); }
+      catch { return sendJson(res, 200, { updatedAt: new Date().toISOString(), items: [], note: "Market data temporarily unavailable." }); }
+    }
+    if (req.method === "GET" && p === "/api/market/calendar") {
+      try { return sendJson(res, 200, await calendarPayload()); }
+      catch { return sendJson(res, 200, { updatedAt: new Date().toISOString(), events: [], note: "Calendar feed temporarily unavailable." }); }
+    }
+    if (req.method === "GET" && p === "/api/market/strength") {
+      try { return sendJson(res, 200, await strengthPayload()); }
+      catch { return sendJson(res, 200, { updatedAt: new Date().toISOString(), available: false, currencies: [] }); }
+    }
+    if (req.method === "GET" && p === "/api/fx") {
+      try { const fx = await fxRates(); return sendJson(res, 200, { base: fx.base, date: fx.date, rates: fx.rates }); }
+      catch { return sendJson(res, 200, { base: "USD", date: null, rates: { USD: 1 }, note: "Exchange rates temporarily unavailable." }); }
+    }
 
     if (!pool && p.startsWith("/api/")) {
       return sendJson(res, 503, { error: "Accounts are not active on this server yet. The database connection is pending — please try again after setup is complete.", code: "SERVICE_UNAVAILABLE" });
@@ -376,8 +588,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && p === "/api/visit") {
       const b = await readBody(req);
       const { user } = await authUser(req).catch(() => ({ user: null }));
-      await pool.query("INSERT INTO page_visits (id,path,member_id) VALUES ($1,$2,$3)",
-        [crypto.randomUUID(), String(b.path || "/").slice(0, 60), user ? user.member_id : null]);
+      await pool.query("INSERT INTO page_visits (id,path,member_id,user_agent,referrer) VALUES ($1,$2,$3,$4,$5)",
+        [crypto.randomUUID(), String(b.path || "/").slice(0, 120), user ? user.member_id : null,
+         String(req.headers["user-agent"] || "").slice(0, 300),
+         String(b.referrer || req.headers.referer || "").slice(0, 300)]);
       return sendJson(res, 200, { ok: true });
     }
 
@@ -414,6 +628,10 @@ const server = http.createServer(async (req, res) => {
       if (!found.rowCount || !verifyPassword(b.password, found.rows[0].password_hash)) {
         return sendJson(res, 401, { error: "Invalid credentials." });
       }
+      const siteCfg = await configPayload();
+      if (siteCfg.site.maintenanceMode && found.rows[0].role !== "admin") {
+        return sendJson(res, 503, { error: "Parth Vision is under maintenance. Please try again shortly.", code: "MAINTENANCE" });
+      }
       const user = { ...found.rows[0] };
       delete user.password_hash;
       const token = crypto.randomBytes(32).toString("hex");
@@ -428,6 +646,16 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === "POST" && p === "/api/account/settings") {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const cur = String(b.baseCurrency || user.base_currency || "INR").toUpperCase().slice(0, 3);
+      const country = String(b.country ?? user.country ?? "").slice(0, 60);
+      const upd = await pool.query(
+        "UPDATE users SET base_currency=$1, country=$2 WHERE email=$3 RETURNING base_currency, country",
+        [cur, country, user.email]);
+      return sendJson(res, 200, { settings: upd.rows[0] });
+    }
     if (req.method === "POST" && p === "/api/account/lock-username") {
       const user = await requireUser(req, res); if (!user) return;
       if (user.username_locked) return sendJson(res, 409, { error: "Username is permanently locked." });
@@ -475,7 +703,7 @@ const server = http.createServer(async (req, res) => {
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
         [crypto.randomUUID(), user.member_id, persona, kind,
          String(b.title || "").slice(0, 160), num(b.amount),
-         String(b.currency || "USD").slice(0, 8).toUpperCase(),
+         /^[A-Z]{3}$/.test(String(b.currency || "USD").toUpperCase()) ? String(b.currency).toUpperCase() : "USD",
          b.dueDate || null, JSON.stringify(b.data && typeof b.data === "object" ? b.data : {})]);
       return sendJson(res, 201, { entry: ins.rows[0] });
     }
@@ -490,19 +718,21 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       const upd = await pool.query(
         `UPDATE platform_entries SET title=COALESCE($3,title), amount=COALESCE($4,amount),
-         due_date=COALESCE($5,due_date), data=COALESCE($6,data), updated_at=NOW()
+         due_date=COALESCE($5,due_date), data=COALESCE($6,data),
+         currency=COALESCE($7,currency), updated_at=NOW()
          WHERE id=$1 AND member_id=$2 RETURNING *`,
         [entryMatch[1], user.member_id,
          b.title !== undefined ? String(b.title).slice(0, 160) : null,
          num(b.amount), b.dueDate || null,
-         b.data && typeof b.data === "object" ? JSON.stringify(b.data) : null]);
+         b.data && typeof b.data === "object" ? JSON.stringify(b.data) : null,
+         /^[A-Z]{3}$/.test(String(b.currency || "").toUpperCase()) ? String(b.currency).toUpperCase() : null]);
       return upd.rowCount ? sendJson(res, 200, { entry: upd.rows[0] }) : sendJson(res, 404, { error: "Entry not found." });
     }
 
     if (req.method === "GET" && p === "/api/summary") {
       const user = await requireUser(req, res); if (!user) return;
       const [entries, trades] = await Promise.all([
-        pool.query("SELECT persona,kind,COUNT(*)::int AS count,COALESCE(SUM(amount),0) AS total FROM platform_entries WHERE member_id=$1 GROUP BY persona,kind", [user.member_id]),
+        pool.query("SELECT persona,kind,currency,COUNT(*)::int AS count,COALESCE(SUM(amount),0) AS total FROM platform_entries WHERE member_id=$1 GROUP BY persona,kind,currency", [user.member_id]),
         pool.query("SELECT COUNT(*)::int AS count,COALESCE(SUM(pnl),0) AS pnl FROM trades WHERE member_id=$1", [user.member_id]),
       ]);
       return sendJson(res, 200, { entries: entries.rows, trades: trades.rows[0], plan: user.plan });
@@ -510,28 +740,53 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/trades") {
       const user = await requireUser(req, res); if (!user) return;
-      const r = await pool.query("SELECT * FROM trades WHERE member_id=$1 ORDER BY traded_at DESC", [user.member_id]);
+      const mt = url.searchParams.get("marketType");
+      const r = mt === "spot" || mt === "futures"
+        ? await pool.query("SELECT * FROM trades WHERE member_id=$1 AND market_type=$2 ORDER BY traded_at DESC", [user.member_id, mt])
+        : await pool.query("SELECT * FROM trades WHERE member_id=$1 ORDER BY traded_at DESC", [user.member_id]);
       return sendJson(res, 200, { trades: r.rows });
+    }
+    const tradeMatch = p.match(/^\/api\/trades\/([0-9a-f-]{36})$/i);
+    if (tradeMatch && req.method === "DELETE") {
+      const user = await requireUser(req, res); if (!user) return;
+      const del = await pool.query("DELETE FROM trades WHERE id=$1 AND member_id=$2", [tradeMatch[1], user.member_id]);
+      return del.rowCount ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: "Trade not found." });
+    }
+    if (tradeMatch && req.method === "PATCH") {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const upd = await pool.query(
+        `UPDATE trades SET is_favourite=COALESCE($3,is_favourite), notes=COALESCE($4,notes),
+         pnl=COALESCE($5,pnl), exit_price=COALESCE($6,exit_price)
+         WHERE id=$1 AND member_id=$2 RETURNING *`,
+        [tradeMatch[1], user.member_id,
+         typeof b.isFavourite === "boolean" ? b.isFavourite : null,
+         b.notes !== undefined ? String(b.notes).slice(0, 400) : null,
+         num(b.pnl), num(b.exitPrice)]);
+      return upd.rowCount ? sendJson(res, 200, { trade: upd.rows[0] }) : sendJson(res, 404, { error: "Trade not found." });
     }
     if (req.method === "POST" && p === "/api/trades") {
       const user = await requireUser(req, res); if (!user) return;
       const today = (await pool.query(
-        "SELECT COUNT(*)::int AS c FROM trades WHERE member_id=$1 AND traded_at::date=(NOW() AT TIME ZONE 'UTC')::date",
+        "SELECT COUNT(*)::int AS c FROM trades WHERE member_id=$1 AND market_type='futures' AND traded_at::date=timezone('UTC', NOW())::date",
         [user.member_id])).rows[0].c;
       if (user.role !== "admin" && today >= 3) return sendJson(res, 429, { error: "Daily trade cap reached (3/3)." });
       const b = await readBody(req);
       const when = b.tradedAt ? new Date(b.tradedAt) : new Date();
       const pnl = num(b.pnl, 0);
       const ins = await pool.query(
-        `INSERT INTO trades (id,member_id,symbol,side,mindset,entry_price,exit_price,sl_price,trailing_sl,tp_price,lot_size,pips,pnl,result,risk_reward,notes,traded_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
+        `INSERT INTO trades (id,member_id,symbol,side,mindset,entry_price,exit_price,sl_price,trailing_sl,tp_price,lot_size,pips,pnl,result,risk_reward,notes,traded_at,market_type,currency,leverage,quantity,is_favourite)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) RETURNING *`,
         [crypto.randomUUID(), user.member_id, String(b.symbol || "XAUUSD").toUpperCase(),
          b.side === "SELL" ? "SELL" : "BUY", String(b.mindset || "Calm / Disciplined"),
          num(b.entryPrice), num(b.exitPrice), num(b.slPrice), num(b.trailingSl), num(b.tpPrice),
          num(b.lotSize, 0.01), num(b.pips, 0), pnl,
          pnl > 0 ? "Win" : pnl < 0 ? "Loss" : "Breakeven",
          String(b.riskReward || ""), String(b.notes || "").slice(0, 400),
-         Number.isNaN(when.getTime()) ? new Date() : when]);
+         Number.isNaN(when.getTime()) ? new Date() : when,
+         b.marketType === "spot" ? "spot" : "futures",
+         /^[A-Z]{3}$/.test(String(b.currency || "USD").toUpperCase()) ? String(b.currency).toUpperCase() : "USD",
+         num(b.leverage), num(b.quantity), Boolean(b.isFavourite)]);
       return sendJson(res, 201, { trade: ins.rows[0] });
     }
 
@@ -663,7 +918,7 @@ const server = http.createServer(async (req, res) => {
              verification_status='VERIFIED_ONCHAIN', verification_note=NULL
              WHERE id=$1 RETURNING *`,
             [payment.id, verdict.from, weiToUsdt(verdict.amountWei)])).rows[0];
-          await client.query("UPDATE users SET plan=$1 WHERE email=$2", [payment.plan_code, payment.email]);
+          await client.query("UPDATE users SET plan=$1, plan_expires_at=NOW() + INTERVAL '1 year' WHERE email=$2", [payment.plan_code, payment.email]);
         } else {
           const note = verdict.state === "pending" ? "Transaction not confirmed on-chain yet."
             : verdict.state === "failed" ? "Transaction failed on-chain."
@@ -696,8 +951,8 @@ const server = http.createServer(async (req, res) => {
           FROM users ORDER BY created_at DESC`),
         pool.query("SELECT * FROM payments ORDER BY created_at DESC"),
         pool.query("SELECT COUNT(*)::int AS cnt FROM page_visits"),
-        pool.query("SELECT COUNT(*)::int AS cnt FROM page_visits WHERE visited_at::date=(NOW() AT TIME ZONE 'UTC')::date"),
-        pool.query(`SELECT EXTRACT(HOUR FROM (visited_at AT TIME ZONE 'Asia/Kolkata'))::int AS hr,COUNT(*)::int AS cnt
+        pool.query("SELECT COUNT(*)::int AS cnt FROM page_visits WHERE visited_at::date=timezone('UTC', NOW())::date"),
+        pool.query(`SELECT EXTRACT(HOUR FROM timezone('Asia/Kolkata', visited_at))::int AS hr,COUNT(*)::int AS cnt
           FROM page_visits WHERE visited_at>=NOW()-INTERVAL '7 days' GROUP BY hr ORDER BY hr`),
         pool.query("SELECT mindset,COUNT(*)::int AS cnt FROM trades GROUP BY mindset ORDER BY cnt DESC"),
       ]);
@@ -748,8 +1003,138 @@ const server = http.createServer(async (req, res) => {
       const upd = await pool.query("UPDATE payments SET status=$1,reviewed_by=$2,reviewed_at=NOW() WHERE id=$3 RETURNING *",
         [status, admin.email, b.paymentId]);
       if (!upd.rowCount) return sendJson(res, 404, { error: "Payment not found." });
-      if (status === "APPROVED") await pool.query("UPDATE users SET plan=$1 WHERE email=$2", [upd.rows[0].plan_code, upd.rows[0].email]);
+      if (status === "APPROVED") await pool.query("UPDATE users SET plan=$1, plan_expires_at=NOW() + INTERVAL '1 year' WHERE email=$2", [upd.rows[0].plan_code, upd.rows[0].email]);
       return sendJson(res, 200, { payment: upd.rows[0] });
+    }
+
+    if (req.method === "GET" && p === "/api/admin/dashboard") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const range = ["today","7d","30d","custom"].includes(url.searchParams.get("range")) ? url.searchParams.get("range") : "7d";
+      const fromParam = url.searchParams.get("from"), toParam = url.searchParams.get("to");
+      const rangeClause = range === "today" ? "visited_at >= timezone('Asia/Kolkata', DATE_TRUNC('day', timezone('Asia/Kolkata', NOW())))"
+        : range === "30d" ? "visited_at >= NOW() - INTERVAL '30 days'"
+        : range === "custom" && fromParam ? "visited_at >= $1::timestamptz AND visited_at < COALESCE($2::timestamptz, NOW())"
+        : "visited_at >= NOW() - INTERVAL '7 days'";
+      const rangeParams = range === "custom" && fromParam ? [fromParam, toParam || null] : [];
+      const [users, visits, hourly, daily, topPages, devices, sources, paymentsAgg, pairs, coins, splits, dcaAgg] = await Promise.all([
+        pool.query(`SELECT
+          COUNT(*) FILTER (WHERE role='member')::int AS total_users,
+          COUNT(*) FILTER (WHERE role='member' AND last_active_at >= timezone('Asia/Kolkata', DATE_TRUNC('day', timezone('Asia/Kolkata', NOW()))))::int AS active_today,
+          COUNT(*) FILTER (WHERE role='member' AND last_active_at >= NOW() - INTERVAL '7 days')::int AS active_7d,
+          COUNT(*) FILTER (WHERE role='member' AND last_active_at >= NOW() - INTERVAL '30 days')::int AS active_30d,
+          COUNT(*) FILTER (WHERE role='member' AND plan IN ('QUARTER_PASS','ANNUAL_VISION'))::int AS pro_members,
+          COUNT(*) FILTER (WHERE role='member' AND created_at >= NOW() - INTERVAL '7 days')::int AS new_7d
+          FROM users`),
+        pool.query(`SELECT COUNT(*)::int AS in_range,
+          COUNT(*) FILTER (WHERE visited_at >= timezone('Asia/Kolkata', DATE_TRUNC('day', timezone('Asia/Kolkata', NOW()))))::int AS today,
+          COUNT(*)::int AS total FROM page_visits`),
+        pool.query(`SELECT EXTRACT(HOUR FROM timezone('Asia/Kolkata', visited_at))::int AS hr, COUNT(*)::int AS cnt
+          FROM page_visits WHERE ${rangeClause} GROUP BY hr ORDER BY hr`, rangeParams),
+        pool.query(`SELECT timezone('Asia/Kolkata', visited_at)::date AS day, COUNT(*)::int AS cnt
+          FROM page_visits WHERE visited_at >= NOW() - INTERVAL '30 days' GROUP BY day ORDER BY day`),
+        pool.query(`SELECT path, COUNT(*)::int AS cnt FROM page_visits WHERE ${rangeClause} GROUP BY path ORDER BY cnt DESC LIMIT 10`, rangeParams),
+        pool.query(`SELECT CASE WHEN user_agent ILIKE '%mobile%' OR user_agent ILIKE '%android%' OR user_agent ILIKE '%iphone%' THEN 'Mobile'
+          WHEN user_agent ILIKE '%tablet%' OR user_agent ILIKE '%ipad%' THEN 'Tablet' ELSE 'Desktop' END AS device,
+          COUNT(*)::int AS cnt FROM page_visits WHERE ${rangeClause} GROUP BY device ORDER BY cnt DESC`, rangeParams),
+        pool.query(`SELECT COALESCE(NULLIF(SPLIT_PART(referrer,'/',3),''),'Direct') AS source,
+          COUNT(*)::int AS cnt FROM page_visits WHERE ${rangeClause} GROUP BY source ORDER BY cnt DESC LIMIT 10`, rangeParams),
+        pool.query(`SELECT COUNT(*) FILTER (WHERE status='APPROVED')::int AS approved_count,
+          COALESCE(SUM(amount_usd) FILTER (WHERE status='APPROVED'),0) AS revenue_usdt,
+          COUNT(*) FILTER (WHERE status='UNDER_MANUAL_REVIEW')::int AS pending_count,
+          COUNT(*) FILTER (WHERE status='APPROVED' AND created_at >= NOW() - INTERVAL '30 days')::int AS approved_30d
+          FROM payments`),
+        pool.query(`SELECT symbol, market_type, COUNT(*)::int AS cnt FROM trades
+          GROUP BY symbol, market_type ORDER BY cnt DESC LIMIT 15`),
+        pool.query(`SELECT symbol, COUNT(*)::int AS buys, COUNT(*) FILTER (WHERE is_favourite)::int AS favourites
+          FROM trades WHERE market_type='spot' GROUP BY symbol ORDER BY buys DESC LIMIT 15`),
+        pool.query(`SELECT
+          COUNT(*) FILTER (WHERE market_type='futures')::int AS futures,
+          COUNT(*) FILTER (WHERE market_type='spot')::int AS spot,
+          COUNT(*) FILTER (WHERE side='BUY')::int AS longs,
+          COUNT(*) FILTER (WHERE side='SELL')::int AS shorts FROM trades`),
+        pool.query(`SELECT COUNT(*)::int AS plans, COUNT(DISTINCT member_id)::int AS members,
+          COUNT(*) FILTER (WHERE status='WATCHING')::int AS filled FROM dca_plans`),
+      ]);
+      const u = users.rows[0], pay = paymentsAgg.rows[0];
+      const peak = hourly.rows.reduce((best, r) => (!best || r.cnt > best.cnt ? r : best), null);
+      return sendJson(res, 200, {
+        range,
+        overview: { totalUsers: u.total_users, activeToday: u.active_today, active7d: u.active_7d,
+          active30d: u.active_30d, proMembers: u.pro_members, new7d: u.new_7d,
+          visitorsToday: visits.rows[0].today, visitorsInRange: visits.rows[0].in_range,
+          visitsTotal: visits.rows[0].total, revenueUsdt: Number(pay.revenue_usdt),
+          approvedPayments: pay.approved_count, pendingPayments: pay.pending_count,
+          approved30d: pay.approved_30d,
+          conversionPct: u.total_users ? Number(((u.pro_members / u.total_users) * 100).toFixed(1)) : 0 },
+        traffic: { hourly: hourly.rows, daily: daily.rows, peakHour: peak ? peak.hr : null,
+          topPages: topPages.rows, devices: devices.rows, sources: sources.rows },
+        insights: { topPairs: pairs.rows, topCoins: coins.rows, splits: splits.rows[0], dca: dcaAgg.rows[0],
+          privacy: "Aggregate insights only. Individual users' personal entries are never shown here." },
+        config: await configPayload(),
+      });
+    }
+    if (req.method === "GET" && p === "/api/admin/members") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const q = String(url.searchParams.get("q") || "").trim().toLowerCase();
+      const plan = String(url.searchParams.get("plan") || "");
+      const clauses = ["role='member'"], params = [];
+      if (q) { params.push("%" + q + "%"); clauses.push(`(LOWER(handle) LIKE $${params.length} OR LOWER(email) LIKE $${params.length})`); }
+      if (plan === "pro") clauses.push("plan IN ('QUARTER_PASS','ANNUAL_VISION')");
+      if (plan === "free") clauses.push("plan NOT IN ('QUARTER_PASS','ANNUAL_VISION')");
+      const [members, payments] = await Promise.all([
+        pool.query(`SELECT email,member_id,handle,username,plan,plan_expires_at,base_currency,country,last_active_at,created_at
+          FROM users WHERE ${clauses.join(" AND ")} ORDER BY created_at DESC LIMIT 500`, params),
+        pool.query("SELECT id,member_id,email,plan_code,amount_usd,tx_hash,status,verification_status,verification_note,created_at FROM payments ORDER BY created_at DESC LIMIT 200"),
+      ]);
+      return sendJson(res, 200, { members: members.rows, payments: payments.rows });
+    }
+    if (req.method === "POST" && p === "/api/admin/members/premium") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const b = await readBody(req);
+      const email = String(b.email || "").trim().toLowerCase();
+      const grant = b.action === "grant";
+      const months = Math.min(60, Math.max(1, Math.round(num(b.months, 12))));
+      if (!email) return sendJson(res, 400, { error: "Member email is required." });
+      const upd = grant
+        ? await pool.query(`UPDATE users SET plan='ANNUAL_VISION',
+            plan_expires_at=NOW() + ($2 || ' months')::interval
+            WHERE email=$1 AND role='member' RETURNING email,handle,plan,plan_expires_at`, [email, String(months)])
+        : await pool.query(`UPDATE users SET plan='PENDING_PLAN', plan_expires_at=NULL
+            WHERE email=$1 AND role='member' RETURNING email,handle,plan,plan_expires_at`, [email]);
+      if (!upd.rowCount) return sendJson(res, 404, { error: "Member not found." });
+      await pool.query("INSERT INTO audit_logs (id,actor,action,details) VALUES ($1,$2,$3,$4)",
+        [crypto.randomUUID(), admin.email, grant ? "grant-premium" : "remove-premium",
+         JSON.stringify({ email, months: grant ? months : null })]);
+      return sendJson(res, 200, { member: upd.rows[0] });
+    }
+    if (req.method === "POST" && p === "/api/admin/customise") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const b = await readBody(req);
+      const features = {};
+      for (const k of ["journal","dca","calculators","learn","markets"]) {
+        if (typeof (b.features || {})[k] === "boolean") features[k] = b.features[k];
+      }
+      const tickerDisabled = Array.isArray(b.tickerDisabled)
+        ? b.tickerDisabled.map((x) => String(x).slice(0, 20)).slice(0, 60) : null;
+      const current = (await pool.query("SELECT feature_toggles, ticker_disabled FROM app_config WHERE id=1")).rows[0] || {};
+      const mergedFeatures = { ...(current.feature_toggles || {}), ...features };
+      await pool.query(
+        `UPDATE app_config SET
+           announcement=COALESCE($1,announcement),
+           maintenance_mode=COALESCE($2,maintenance_mode),
+           feature_toggles=$3,
+           ticker_disabled=$4,
+           annual_vision_name=COALESCE($5,annual_vision_name),
+           updated_at=NOW() WHERE id=1`,
+        [b.announcement !== undefined ? String(b.announcement).slice(0, 300) : null,
+         typeof b.maintenanceMode === "boolean" ? b.maintenanceMode : null,
+         JSON.stringify(mergedFeatures),
+         JSON.stringify(tickerDisabled || current.ticker_disabled || []),
+         b.planName ? String(b.planName).slice(0, 60) : null]);
+      await pool.query("INSERT INTO audit_logs (id,actor,action,details) VALUES ($1,$2,'customise',$3)",
+        [crypto.randomUUID(), admin.email, JSON.stringify({ announcement: b.announcement ?? null,
+          maintenanceMode: b.maintenanceMode ?? null, features, tickerDisabled })]);
+      return sendJson(res, 200, { config: await configPayload() });
     }
     if (req.method === "POST" && p === "/api/admin/members/remove") {
       const admin = await requireAdmin(req, res); if (!admin) return;

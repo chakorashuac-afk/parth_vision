@@ -3,52 +3,103 @@
 **Trade With Purpose. Build With Vision.**
 
 Parth Vision is a trading education, technology and financial intelligence
-ecosystem. One account gives five dashboards — Trader, Job/Salary, Business,
-SIP/Investor and EMI/Loan — plus a Money Command Center, working calculators,
-structured learning and a yearly membership. The website UI is English only.
+ecosystem. Visitors see a public overview homepage with free market tools.
+After login, members enter a separate app with its own Dashboard, Trading
+Journal (Futures and Spot & DCA kept separately), Job & Salary, Business,
+SIP & Investment, EMI & Loans, calculators, goals and reminders — in INR,
+USD or another major currency. The website UI is English only.
 
 This is a real-use platform: dashboards show each logged-in user's own saved
-entries, with add-entry forms for every dashboard and clean empty states for
+entries, with add-entry forms for every section and clean empty states for
 new accounts. There is no sample or placeholder data anywhere in the product.
 
 Zero-hype standard: no signals, no guaranteed returns, no fake income claims.
 Education and risk awareness only. Trading capital is always kept separate
 from life money.
 
+## Structure
+
+- **Public (no login):** overview homepage, price ticker under the header
+  (top-10 crypto, major forex pairs, Gold, Silver, Oil, Nasdaq, S&P 500,
+  Dollar Index), Markets page with economic calendar and currency strength
+  meter, calculators, Learn, pricing, FAQ. No dashboard or admin UI.
+- **Member app (after login):** separate app shell with sidebar sections —
+  Dashboard (Money Command Center + Money Health Score), Trading Journal
+  with Futures and Spot & DCA tabs (data maintained separately), Job &
+  Salary, Business, SIP & Investment, EMI & Loans, Calculators, Goals &
+  Reminders, Markets, Learn, Membership, Settings, Log Out.
+- **Admin Panel:** visible only when the admin account is logged in.
+  Members never see it, and every admin API enforces admin role server-side.
+
+## Multi-currency
+
+Display currency selector (INR, USD, EUR, GBP, AED, SGD, AUD, JPY and other
+major currencies). Each entry stores its own currency; totals convert to the
+display currency using Frankfurter (ECB) exchange rates cached server-side.
+INR uses Indian digit grouping. Calculators follow the display currency.
+Base currency and country are saved per user in Settings.
+
+## Market data sources (honest limits)
+
+- Crypto (BTC, ETH, XRP, BNB, SOL, DOGE, ADA, TRX, LINK, AVAX): live via
+  Kraken public API, server-cached 60 seconds.
+- Forex majors: Frankfurter ECB **daily reference rates** (not tick-live),
+  change vs the previous business day.
+- Gold and Silver: Gold-API spot price. Dollar Index: calculated from ECB
+  rates with the standard ICE basket formula.
+- Crude Oil, Nasdaq 100, S&P 500: Stooq quote CSV when reachable; if the
+  source is unavailable the ticker shows "—" for that item. Prices are
+  never invented.
+- Economic calendar: Forex Factory weekly feed, cached ~20 minutes, with
+  impact/currency filters and a countdown that activates 5 minutes before
+  high-impact news, showing the affected pair's live price.
+- Currency strength: basket method from ECB daily reference rates
+  (latest vs previous business day), refreshed every minute.
+- Endpoints: `GET /api/market/ticker`, `GET /api/market/calendar`,
+  `GET /api/market/strength`, `GET /api/fx`. All public, no login needed,
+  stale-on-error caching.
+
+## Admin Panel
+
+- **Overview:** total/active users (today, 7d, 30d), visitors, Pro members,
+  USDT revenue, pending payments, conversion.
+- **Traffic & Visitors:** visitors by hour (IST) and by day graphs, peak
+  hour, top pages, devices, sources, Today/7/30-day ranges.
+- **Trading Insights (aggregate only):** most-traded pairs, favourite and
+  most-bought coins, Futures vs Spot, Long vs Short, DCA activity.
+  Individual users' personal entries are never exposed in admin APIs.
+- **Members & Payments:** search/filter members, manual Grant Premium /
+  Remove Premium, payment approvals (approve grants Premium) and rejects.
+- **Payment Settings:** BEP20 receiving address and Pro price in USDT.
+- **Customise:** announcement banner, plan name, feature toggles, ticker
+  symbols on/off, maintenance mode — persisted and applied to the site.
+
+Premium has two paths: wallet-connect payment verified on-chain activates
+Premium automatically; the admin can also grant or remove Premium manually.
+
 ## What is in this repository
 
-- `index.html` — the complete frontend: the official Parth Vision logo in
-  the header and a drag-to-rotate hero, five persona dashboards driven by
-  real saved entries, Money Command Center with a Money Health Score
-  calculated from the user's own data, sign up / log in, Learn section,
-  pricing, FAQ, and four working calculators (position size, SIP/step-up,
-  EMI flat vs reducing with prepayment, break-even/ROI). Design: dark navy,
-  gold and electric blue, Sora/Manrope/IBM Plex Mono type, compact connected
-  sections, mobile hamburger menu.
+- `index.html` — the complete frontend (public site + member app + admin
+  panel) in the approved design: dark navy `#04070f`, gold `#e8b64c`, blue
+  `#67c7ff`, Sora/Manrope/IBM Plex Mono, compact connected sections,
+  official logo in header, sidebar, hero and footer.
 - `server.js` — Node backend. Serves the frontend and the API:
-  - Auth: `POST /api/auth/signup`, `POST /api/auth/login` (email or handle),
-    `GET /api/me`, account username lock and password change
-    (scrypt-hashed passwords, session tokens).
-  - Trader: trades journal (with a 3-per-day cap for members), DCA lots,
-    watchlist, DCA plans with fill tracking.
-  - Persona entries: `GET/POST /api/entries`, `PATCH/DELETE /api/entries/:id`
-    — one generic per-user API powering Job, Business, SIP, EMI, Money goals
-    and reminders, and trader notes/withdrawals.
-    `GET /api/summary` returns per-persona totals.
-  - Payments: USDT on BNB Smart Chain (BEP20). Users connect any EVM
-    wallet (MetaMask, Trust Wallet, ...) on the pricing page and pay the
-    Pro Yearly price (default 12 USDT) directly; a manual address + tx-hash
-    option is kept as fallback, with an "Open in MetaMask" deep link for
-    mobile browsers without an injected wallet. `POST /api/payments`
-    verifies the transfer on-chain via BSC RPC (receipt success, USDT
-    Transfer event, recipient, amount, replay protection) and activates
-    the plan automatically. Anything that cannot be verified is queued for
-    admin manual review instead of activating.
-  - Admin: overview analytics, pricing config, payment settings, payment
-    review, member removal.
-  - `GET /api/health`, `GET /api/config`, `POST /api/visit`.
+  - Auth: sign up / log in (email or handle), `GET /api/me`, settings,
+    username lock, password change (scrypt hashes, session tokens).
+  - Entries: generic per-user API for Job, Business, SIP, EMI, goals and
+    reminders, each entry with its own currency.
+  - Trading: futures and spot trades (`market_type`), DCA lots, watchlist,
+    DCA plans with fill tracking.
+  - Payments: USDT on BNB Smart Chain (BEP20) from any EVM wallet, manual
+    address + tx-hash fallback, "Open in MetaMask" deep link, on-chain
+    verification with replay protection, automatic Premium activation.
+  - Admin: dashboard, members, manual premium, customise, pricing,
+    payment settings and review — all admin-role enforced.
+  - Market data endpoints listed above; `GET /api/health`,
+    `GET /api/config`, `POST /api/visit`.
+  - Schema migrations are additive (`IF NOT EXISTS`) and never drop data.
 - `sw.js` — service worker (offline shell cache + push notification display).
-- `.env.example` — every environment variable, with placeholder values only.
+- `.env.example` — environment variables with placeholder values only.
 
 ## Run locally
 
@@ -57,11 +108,10 @@ npm install
 npm start
 ```
 
-Accounts, saved data and payments require PostgreSQL. Set `DATABASE_URL`
-to a PostgreSQL connection string (copy `.env.example` to `.env` for local
-development); tables are created automatically on first start. Without
-`DATABASE_URL`, the website and calculators still load, and account APIs
-return a clear "Service temporarily unavailable" response.
+Accounts, saved data and payments require PostgreSQL via `DATABASE_URL`
+(copy `.env.example` to `.env` locally); tables are created automatically.
+Without `DATABASE_URL`, the public site, calculators and market tools still
+load, and account APIs return a clear service-unavailable response.
 
 Never commit `.env` or any real secret — production values belong in the
 hosting provider's environment settings only.
@@ -70,79 +120,59 @@ hosting provider's environment settings only.
 
 GitHub stores the code. GitHub Pages alone cannot run the backend, database,
 login or payments, so deploy from this repository to a Node host
-(for example Render, Railway or a VPS) and attach a managed PostgreSQL
-database (for example Supabase or Neon):
+(for example Render, Railway or a VPS) with a managed PostgreSQL database
+(for example Neon or Supabase):
 
 1. Create the PostgreSQL database and copy its connection string.
 2. Create a web service from this repository: build `npm install`,
    start `npm start`.
 3. Set the environment variables below on the host.
-4. Redeploy/restart the service so the new code and variables take effect.
+4. Redeploy/restart so new code and variables take effect.
 5. Point your domain at the service and enable HTTPS.
-
-### Environment variables the host must have
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string. Required for sign up, log in, saved entries and payments. |
-| `ADMIN_EMAIL` | The admin account email. Created/promoted to admin on server start. |
-| `ADMIN_HANDLE` | The admin handle, for example `@youradminhandle`. |
-| `ADMIN_PASSWORD` | The admin password. Used when the admin account is first created. |
-| `ADMIN_RESET_PASSWORD` | Optional. Set to `1` for one restart to reset the admin password to `ADMIN_PASSWORD`, then remove it. |
-| `PAYMENT_RECEIVING_ADDRESS` | Optional fallback BEP20 receiving address. Normally set in the admin panel instead. |
+| `DATABASE_URL` | PostgreSQL connection string. Required for accounts, entries and payments. |
+| `ADMIN_EMAIL` | Admin account email, created/promoted to admin on start. |
+| `ADMIN_HANDLE` | Admin handle, for example `@youradminhandle`. |
+| `ADMIN_PASSWORD` | Admin password, used when the admin account is first created. |
+| `ADMIN_RESET_PASSWORD` | Optional. Set to `1` for one restart to reset the admin password, then remove it. |
+| `PAYMENT_RECEIVING_ADDRESS` | Optional fallback BEP20 receiving address. Normally set in the Admin Panel. |
 | `PAYMENT_AMOUNT_USDT` | Optional fallback price. Default `12`. |
 | `BSC_RPC_URL` | Optional BNB Smart Chain RPC endpoint for payment verification. |
 
 ## Admin login — exact steps
 
-1. On the host, set `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_HANDLE` and
-   `ADMIN_PASSWORD`, then redeploy/restart the service. On start, the server
-   creates the admin account with those details (or promotes the existing
-   account with that email to admin).
-2. Open the website and tap **Log in**.
-3. Log in with the exact `ADMIN_EMAIL` and `ADMIN_PASSWORD` values set on
-   the host. (The admin handle also works as the login identifier.)
-4. After login, scroll to the pricing section: the **Admin Only → Payment
-   Settings** panel appears there. That panel is how you know admin login
-   worked.
-5. If log in says "Service temporarily unavailable", the database is not
-   connected: check `DATABASE_URL` on the host and restart. If it says the
-   password is incorrect and you have changed `ADMIN_PASSWORD`, set
-   `ADMIN_RESET_PASSWORD=1`, restart once, log in, then remove that variable.
+1. Set `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_HANDLE`, `ADMIN_PASSWORD` on
+   the host and redeploy/restart. The server creates the admin account
+   (or promotes the existing account with that email).
+2. Open the website, tap **Log In**, and log in with that exact email and
+   password (the handle also works).
+3. You land in the member app; the sidebar shows **Admin Panel** only for
+   the admin account. Open it to set the BEP20 receiving address under
+   Payment Settings.
+4. "Accounts are not active on this server yet" means the database is not
+   connected — check `DATABASE_URL`. Wrong password after changing
+   `ADMIN_PASSWORD`: set `ADMIN_RESET_PASSWORD=1`, restart once, log in,
+   then remove that variable.
 
 There are no default or hardcoded admin credentials in this repository.
 
-## Membership
+## Membership and payments
 
-- **Free Starter** — basic dashboard, free calculators, limited entries.
-- **Pro Yearly** — **12 USDT/year**, paid in USDT on BNB Smart Chain
-  (BEP20) from any EVM wallet. Unlimited entries, full analytics,
-  goals, reminders, reports and community.
-
-## Payments setup (admin)
-
-1. Log in with the admin account (steps above) and open the pricing
-   section — the **Admin Only → Payment Settings** panel appears.
-2. Paste the BEP20 wallet address that should receive payments and set the
-   price in USDT (default 12), then save. The address is stored in the
-   database (`app_config.payment_address`); `PAYMENT_RECEIVING_ADDRESS`
-   in the environment is only a fallback.
-3. Until an address is set, the website tells users payments are not
-   configured yet and shows no address. Wallet connection still works.
-4. Users log in, connect their wallet, switch to BNB Smart Chain and pay.
-   They need USDT on BEP20 (not Ethereum ERC20) plus a small amount of BNB
-   for network fees. The server verifies the transaction on-chain (USDT
-   contract `0x55d398326f99059fF775485246999027B3197955`, 18 decimals)
-   using `BSC_RPC_URL` and activates Pro automatically. Unverifiable or
-   pending payments wait in the admin review queue — they never activate
-   on an unverified hash alone.
-5. Test with a small real payment first after deploying, and confirm the
-   plan activates before announcing payments publicly.
+- **Free Starter** — all dashboards, journal, calculators, market tools.
+- **Pro Yearly** — **12 USDT/year** in USDT on BNB Smart Chain (BEP20)
+  from any EVM wallet. Users need BEP20 USDT (not Ethereum ERC20) plus a
+  little BNB for fees. The server verifies the transfer on-chain (USDT
+  contract `0x55d398326f99059fF775485246999027B3197955`, 18 decimals) and
+  activates Premium automatically for one year. Unverifiable payments wait
+  for admin review and never activate on an unverified hash alone.
+- Until the admin sets a receiving address, the site says payments are not
+  configured and shows no address. Test with a small real payment first.
 
 ## Safety rules
 
 - No passwords, API keys or payment secrets in this repository.
 - No broker or exchange passwords/API keys are collected from users.
-- User financial data is private by default.
-- Calculator results use editable assumptions and are education examples,
-  not financial advice.
+- User financial data is private; admin insights are aggregate only.
+- Calculator and market data are education tools, not financial advice.

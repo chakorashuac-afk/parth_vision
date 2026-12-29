@@ -3,7 +3,7 @@
     "dotenv": "^16.4.5",
     "pg": "^8.11.3"
   },
-  "description": "Parth Vision platform \u2014 frontend, backend API and persona dashboards",
+  "description": "Parth Vision platform \u2014 public site, member app, admin panel, markets, multi-currency dashboards",
   "engines": {
     "node": ">=18"
   },
@@ -13,5 +13,5 @@
     "check": "node --check server.js && node --check sw.js",
     "start": "node server.js"
   },
-  "version": "4.3.0"
+  "version": "5.0.0"
 }

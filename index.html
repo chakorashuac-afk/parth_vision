@@ -22,8 +22,8 @@ body{font-family:"Manrope","Segoe UI",Roboto,Arial,sans-serif;background:radial-
 a{color:inherit;text-decoration:none}
 h1,h2,h3{font-family:"Sora","Manrope","Segoe UI",Arial,sans-serif}
 .wrap{max-width:1200px;margin:0 auto;padding:0 22px}
-header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(4,7,15,.82);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;gap:24px;padding:13px 0;position:relative}
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(4,7,15,.88);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:22px;padding:13px 0;position:relative}
 .brand{display:flex;align-items:center;gap:12px;font-family:"Sora",sans-serif;font-weight:800;letter-spacing:.14em;font-size:16px;white-space:nowrap}
 .logoMark{width:46px;height:46px;border-radius:50%;flex:none;background:var(--logo) center/cover no-repeat;box-shadow:0 0 22px rgba(84,200,255,.5);border:1px solid rgba(103,199,255,.55)}
 .nav nav{display:flex;gap:22px;margin-left:auto;color:var(--muted);font-size:15px;font-weight:600}
@@ -31,10 +31,20 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rg
 #authButtons{display:flex;gap:10px;align-items:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 22px;border-radius:999px;font-weight:800;border:1px solid var(--line);background:rgba(47,123,255,.1);color:var(--text);cursor:pointer;font-size:15px;font-family:"Manrope",sans-serif;transition:transform .15s ease,box-shadow .15s ease;white-space:nowrap}
 .btn.primary,.btn.gold{background:linear-gradient(90deg,var(--gold),var(--gold2));color:#231600;border:none;box-shadow:0 8px 28px rgba(232,182,76,.32)}
+.btn.small{padding:8px 16px;font-size:13.5px}
+.btn.danger{border-color:rgba(255,107,122,.5);color:var(--red)}
 .btn:hover{transform:translateY(-1px)}
 .menuToggle{display:none}
 .burger{display:none;margin-left:auto;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;cursor:pointer;place-items:center;background:rgba(47,123,255,.08)}
 .burger span{display:block;width:20px;height:2px;background:var(--text);margin:2.5px auto;border-radius:2px}
+.announce{background:linear-gradient(90deg,rgba(232,182,76,.22),rgba(47,123,255,.22));border-bottom:1px solid rgba(232,182,76,.4);text-align:center;padding:10px 18px;font-weight:700;font-size:14.5px}
+.tickerBar{border-bottom:1px solid var(--line);background:rgba(8,17,38,.72);overflow:hidden;position:relative}
+.tickerTrack{display:flex;gap:34px;width:max-content;padding:9px 0;animation:tick 90s linear infinite;white-space:nowrap}
+.tickerBar:hover .tickerTrack,.tickerBar:active .tickerTrack{animation-play-state:paused}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tickItem{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700}
+.tickIcon{display:inline-grid;vertical-align:middle;margin-right:2px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:900;color:#081126;flex:none}
+.tickPrice{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:600}
 .hero{display:grid;grid-template-columns:1.02fr .98fr;gap:54px;align-items:center;padding:72px 22px 64px}
 .eyebrow{color:var(--gold2);letter-spacing:.28em;font-size:12px;font-weight:800;text-transform:uppercase}
 h1{font-size:clamp(42px,5.6vw,70px);line-height:1.04;font-weight:800;margin:18px 0 20px;letter-spacing:-.01em}
@@ -53,7 +63,7 @@ h1 .grad{background:linear-gradient(90deg,var(--blue2),var(--gold2));-webkit-bac
 .marqueeTrack{display:flex;gap:48px;width:max-content;animation:scroll 30s linear infinite;color:var(--muted);font-family:"Sora",sans-serif;font-weight:700;letter-spacing:.16em;font-size:13px;text-transform:uppercase;white-space:nowrap}
 .marqueeTrack b{color:var(--gold2);font-weight:800}
 @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-section{padding:92px 0}
+section{padding:92px 0;scroll-margin-top:130px}
 section + section{padding-top:0}
 h2{font-size:clamp(30px,3.8vw,44px);line-height:1.14;font-weight:800;margin:12px 0 14px;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:16.5px;line-height:1.7;max-width:760px;margin-bottom:34px}
@@ -63,21 +73,25 @@ h2{font-size:clamp(30px,3.8vw,44px);line-height:1.14;font-weight:800;margin:12px
 .card h3{margin-bottom:9px;font-size:19px;font-weight:700}
 .card p{color:var(--muted);font-size:15px;line-height:1.65}
 .stack{display:grid;gap:18px}
-.personaTabs,.calcTabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
 .ptab{padding:11px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(13,24,52,.6);color:var(--muted);font-weight:800;cursor:pointer;font-size:15px;font-family:"Manrope",sans-serif}
 .ptab.active{background:linear-gradient(90deg,var(--gold),var(--gold2));color:#231600;border:none;box-shadow:0 6px 22px rgba(232,182,76,.3)}
+.tabsRow{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
 .dashHead{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
 .dashHead h3{margin-bottom:0}
 .badge{display:inline-block;padding:5px 13px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.1em;background:rgba(232,182,76,.14);color:var(--gold2);border:1px solid rgba(232,182,76,.45)}
+.badge.red{background:rgba(255,107,122,.14);color:var(--red);border-color:rgba(255,107,122,.45)}
+.badge.green{background:rgba(61,220,151,.12);color:var(--green);border-color:rgba(61,220,151,.4)}
+.badge.grey{background:rgba(167,182,211,.12);color:var(--muted);border-color:var(--line)}
 .stat{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:18px}
 .stat .k{color:var(--muted);font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:700}
-.stat .v{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:27px;font-weight:600;margin-top:5px}
+.stat .v{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:26px;font-weight:600;margin-top:5px;word-break:break-word}
 .stat .d{font-size:13.5px;color:var(--muted);line-height:1.5;margin-top:3px}
 .up{color:var(--green)}.down{color:var(--red)}
 .meter{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:12px}
 .meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--gold))}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:left;padding:10px 8px;border-bottom:1px solid rgba(103,199,255,.14)}
+.tableWrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:520px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid rgba(103,199,255,.14);vertical-align:top}
 th{color:var(--muted);font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}
 .journey{display:grid;grid-template-columns:repeat(7,1fr);gap:12px}
 .step{text-align:center;padding:24px 10px}
@@ -85,8 +99,8 @@ th{color:var(--muted);font-weight:700;font-size:12.5px;text-transform:uppercase;
 .step h3{font-size:16px}
 .step p{font-size:13px}
 label{display:block;color:var(--muted);font-size:14px;font-weight:600;margin:14px 0 6px}
-input,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(4,10,24,.85);color:var(--text);font-size:16px;font-family:"Manrope",sans-serif}
-input:focus,select:focus{outline:2px solid rgba(103,199,255,.5);border-color:transparent}
+input,select,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(4,10,24,.85);color:var(--text);font-size:16px;font-family:"Manrope",sans-serif}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(103,199,255,.5);border-color:transparent}
 .result{background:var(--card2);border:1px solid rgba(232,182,76,.45);border-radius:16px;padding:20px;margin-top:22px}
 .result .v{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:30px;font-weight:600;color:var(--gold2);margin-top:4px}
 .price{font-family:"Sora",sans-serif;font-size:46px;font-weight:800;margin:6px 0 4px}
@@ -95,7 +109,6 @@ ul.tick{list-style:none;margin-top:14px}
 ul.tick li{padding:7px 0 7px 28px;position:relative;color:var(--muted);line-height:1.55}
 ul.tick li::before{content:"✓";position:absolute;left:2px;color:var(--green);font-weight:900}
 .proCard{border-color:rgba(232,182,76,.6);box-shadow:0 18px 50px rgba(232,182,76,.14)}
-.payBox{text-align:left}
 .addr{word-break:break-all;background:rgba(4,10,24,.85);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
 .rowBtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .msg{margin-top:14px;font-size:14.5px;color:var(--gold2);min-height:20px;line-height:1.55}
@@ -124,322 +137,274 @@ footer{border-top:1px solid var(--line);padding:52px 0 40px;color:var(--muted);f
 .footBottom{margin-top:38px;padding-top:22px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13.5px}
 .modal{position:fixed;inset:0;background:rgba(2,5,12,.82);display:none;place-items:center;z-index:90;padding:18px}
 .modal.open{display:grid}
-.modalCard{width:min(440px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:30px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.modalCard{width:min(440px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:30px;box-shadow:0 30px 80px rgba(0,0,0,.5);max-height:92vh;overflow:auto}
 .authTabs{display:flex;gap:10px;margin:18px 0 6px}
 .hidden{display:none!important}
+/* Member app shell */
+.appShell{display:grid;grid-template-columns:252px 1fr;min-height:100vh}
+.sidebar{border-right:1px solid var(--line);background:rgba(4,7,15,.9);padding:22px 16px;position:sticky;top:0;height:100vh;overflow:auto}
+.sideNav{display:grid;gap:4px;margin-top:22px;align-content:start}
+.sideNav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:12px 14px;border-radius:13px;border:1px solid transparent;background:transparent;color:var(--muted);font-weight:700;font-size:15px;cursor:pointer;font-family:"Manrope",sans-serif}
+.sideNav button:hover{color:var(--text);background:rgba(47,123,255,.08)}
+.sideNav button.active{background:linear-gradient(90deg,rgba(232,182,76,.2),rgba(47,123,255,.14));color:var(--gold2);border-color:rgba(232,182,76,.4)}
+.appMain{padding:26px 30px 70px;min-width:0}
+.appTop{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.appTop h2{margin:0;font-size:clamp(26px,3vw,36px)}
+.topRight{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.currencySelect{width:auto;padding:10px 14px;border-radius:999px;font-weight:800}
+.userChip{padding:9px 16px;border:1px solid var(--line);border-radius:999px;font-weight:700;color:var(--muted);font-size:14px}
+.appPage{display:none}
+.appPage.active{display:block}
+.chartBox{height:190px;border:1px solid var(--line);border-radius:16px;background:var(--card2);display:flex;align-items:flex-end;gap:6px;padding:16px;overflow:hidden}
+.barCol{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.barCol i{display:block;width:100%;max-width:34px;border-radius:7px 7px 0 0;background:linear-gradient(180deg,var(--gold2),var(--blue));min-height:3px}
+.barCol span{font-size:11px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.strengthRow{display:grid;grid-template-columns:56px 1fr 76px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(103,199,255,.1)}
+.switchRow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 0;border-bottom:1px solid rgba(103,199,255,.1)}
+.switchRow input{width:auto;transform:scale(1.35);accent-color:var(--gold)}
+.countdown{font-family:"IBM Plex Mono",monospace;font-size:34px;font-weight:600;color:var(--gold2)}
 @media(max-width:1020px){
   .journey{grid-template-columns:repeat(4,1fr)}
   .foot-grid{grid-template-columns:1fr 1fr}
+  .g4{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:880px){
   section{padding:66px 0}
-  section + section{padding-top:0}
-  .hero{grid-template-columns:1fr;gap:40px;padding:52px 22px 56px}
-  .g3,.g4{grid-template-columns:1fr 1fr}
-  .formGrid{grid-template-columns:1fr 1fr}
-  .burger{display:grid}
-  .nav{flex-wrap:wrap}
-  .nav nav{display:none;width:100%;order:3;flex-direction:column;gap:0;padding:10px 0 6px;border-top:1px solid var(--line)}
-  .nav nav a{padding:11px 2px;border-bottom:1px solid rgba(103,199,255,.08)}
+  .hero{grid-template-columns:1fr;gap:36px;padding:48px 22px 52px}
+  .nav nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:18px;gap:14px}
   .menuToggle:checked ~ nav{display:flex}
-  #authButtons{margin-left:0}
-}
-@media(max-width:560px){
-  .g2,.g3,.g4{grid-template-columns:1fr}
+  .burger{display:grid}
+  #authButtons{gap:7px}
+  #authButtons .btn{padding:8px 12px;font-size:13px}
+  .brand{font-size:13px;letter-spacing:.08em;gap:8px}
+  .logoMark{width:38px;height:38px}
+  .nav{gap:10px}
+  .burger{flex:none;width:40px;height:40px}
+  .g3,.g2{grid-template-columns:1fr}
   .formGrid{grid-template-columns:1fr}
   .journey{grid-template-columns:repeat(2,1fr)}
   .heroStats{grid-template-columns:repeat(2,1fr)}
-  .brand{font-size:14px;letter-spacing:.1em}
-  .logoMark{width:40px;height:40px}
-  #authButtons .btn{padding:9px 14px;font-size:13.5px}
-  .card{padding:22px}
-  .foot-grid{grid-template-columns:1fr}
-  .ctaCard{padding:40px 22px}
+  .appShell{grid-template-columns:1fr}
+  .sidebar{position:sticky;top:0;height:auto;z-index:40;padding:14px 16px}
+  .sideNav{display:flex;overflow-x:auto;padding-bottom:6px;margin-top:14px}
+  .sideNav button{white-space:nowrap;width:auto}
+  .appMain{padding:20px 16px 60px}
 }
 </style>
 </head>
 <body>
-<header><div class="wrap nav">
-  <a class="brand" href="#top"><span class="logoMark" role="img" aria-label="Parth Vision logo"></span> PARTH&nbsp;VISION</a>
-  <input class="menuToggle" type="checkbox" id="menuToggle" aria-label="Open menu">
-  <label class="burger" for="menuToggle" aria-hidden="true"><span></span><span></span><span></span></label>
-  <nav>
-    <a href="#dashboards">Dashboards</a><a href="#journey">Journey</a><a href="#tools">Tools</a>
-    <a href="#learn">Learn</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
-  </nav>
-  <span id="authButtons">
-    <button class="btn" data-open-auth="login">Log In</button>
-    <button class="btn primary" data-open-auth="signup">Create Account</button>
-  </span>
-</div></header>
+<div id="publicView">
+<div class="announce hidden" id="announceBar"></div>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><span class="logoMark"></span>PARTH&nbsp;VISION</a>
+    <input type="checkbox" id="menuToggle" class="menuToggle">
+    <label class="burger" for="menuToggle" aria-label="Menu"><span></span><span></span><span></span></label>
+    <nav>
+      <a href="#personas">Dashboards</a><a href="#markets">Markets</a><a href="#journey">Journey</a>
+      <a href="#tools">Tools</a><a href="#learn">Learn</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+    </nav>
+    <div id="authButtons"></div>
+  </div>
+  <div class="tickerBar" aria-label="Market prices"><div class="tickerTrack" id="publicTicker"></div></div>
+</header>
 
 <main id="top">
-<div class="wrap hero">
-  <div>
-    <div class="eyebrow">Trade With Purpose · Build With Vision</div>
-    <h1>Your money, risk and progress —<br><span class="grad">one smart dashboard.</span></h1>
-    <p class="lede">One account for your whole money life — trading journal and risk control, salary and budget, business cash flow, SIP goals and EMI planning. Learn, plan, record, analyse and grow with discipline.</p>
-    <div class="ctaRow">
-      <button class="btn gold" data-open-auth="signup">Create Your Free Account</button>
-      <a class="btn" href="#tools">Explore Free Tools</a>
+  <div class="wrap hero">
+    <div>
+      <p class="eyebrow">Trade With Purpose · Build With Vision</p>
+      <h1>Your money, risk and progress — <span class="grad">one smart dashboard.</span></h1>
+      <p class="lede">Parth Vision brings your trading journal, salary, business, SIP investments and EMI loans into one disciplined system — in your own currency, with real calculators and zero hype. Learn, plan, execute, record, analyze, improve, grow.</p>
+      <div class="ctaRow">
+        <button class="btn gold" data-auth="signup">Create Free Account</button>
+        <a class="btn" href="#markets">View Live Markets</a>
+      </div>
+      <div class="heroStats">
+        <div class="hs"><div class="n">5</div><div class="t">Money dashboards in one account</div></div>
+        <div class="hs"><div class="n">7</div><div class="t">Journey steps, Learn to Grow</div></div>
+        <div class="hs"><div class="n">4</div><div class="t">Learning pillars, zero hype</div></div>
+        <div class="hs"><div class="n">1</div><div class="t">Platform for every money role</div></div>
+      </div>
     </div>
-    <div class="heroStats">
-      <div class="hs"><div class="n">5</div><div class="t">Money personas in one account</div></div>
-      <div class="hs"><div class="n">7</div><div class="t">Journey steps, Learn to Grow</div></div>
-      <div class="hs"><div class="n">4</div><div class="t">Learning pillars, zero hype</div></div>
-      <div class="hs"><div class="n">1</div><div class="t">Platform for your whole money life</div></div>
+    <div class="stage">
+      <div>
+        <div class="logoCard" id="logoCard" aria-label="Parth Vision logo. Drag to rotate."></div>
+        <p class="dragHint">Drag the logo to rotate · See Beyond. Think Bigger. Lead Forward.</p>
+      </div>
     </div>
   </div>
-  <div>
-    <div class="stage"><div class="logoCard" id="orb" role="img" aria-label="Parth Vision logo. Drag to rotate."></div></div>
-    <p class="dragHint">Drag the logo to rotate · See Beyond. Think Bigger. Lead Forward.</p>
-  </div>
-</div>
 
-<div class="marquee" aria-hidden="true"><div class="marqueeTrack">
-  <span>Discipline over Emotion</span><b>·</b><span>Risk Management over Greed</span><b>·</b><span>Process over Prediction</span><b>·</b><span>Consistency over Short-term Results</span><b>·</b><span>Knowledge over Blind Following</span><b>·</b><span>Sustainable Growth over Unrealistic Promises</span><b>·</b>
-  <span>Discipline over Emotion</span><b>·</b><span>Risk Management over Greed</span><b>·</b><span>Process over Prediction</span><b>·</b><span>Consistency over Short-term Results</span><b>·</b><span>Knowledge over Blind Following</span><b>·</b><span>Sustainable Growth over Unrealistic Promises</span><b>·</b>
-</div></div>
+  <div class="marquee"><div class="marqueeTrack" id="marqueeTrack"></div></div>
 
-<section id="dashboards"><div class="wrap">
-  <div class="eyebrow">One account · Five dashboards</div>
-  <h2>Built for every money role you play</h2>
-  <p class="sub">Choose a profile to open its dashboard. Your dashboards show your own saved entries — add your first entry and every total updates from your real data. A job holder who trades, invests in SIP and pays an EMI can use all of them together, and trading capital always stays separate from life money.</p>
-  <div class="personaTabs" id="personaTabs"></div>
-  <div class="stack">
-  <div class="card">
-    <div class="dashHead"><h3 id="dashTitle"></h3><span class="badge" id="dashBadge">Log in to view your data</span></div>
-    <div class="grid g4" id="dashStats"></div>
-    <div class="grid g2" style="margin-top:22px">
-      <div><h3 id="dashListTitle"></h3><div id="dashList"></div></div>
-      <div><h3>Smart next step</h3><p id="dashTip"></p>
-        <div class="meter"><i id="dashMeter" style="width:60%"></i></div>
-        <p id="dashMeterText" style="font-size:14px;margin-top:9px"></p></div>
-    </div>
-    <div id="entryFormWrap"></div>
-  </div>
-  <div class="card">
-    <div class="dashHead"><h3>Money Command Center</h3><span class="badge" id="mcBadge">Log in to view your data</span></div>
+  <section id="personas"><div class="wrap">
+    <p class="eyebrow">One account · Every money role</p>
+    <h2>Built for every money role you play</h2>
+    <p class="sub">Trader, job or salary earner, business owner, SIP investor, EMI payer — log in once and each role gets its own separate dashboard inside your account, in INR, USD or your own currency.</p>
+    <div class="grid g3" id="personaCards"></div>
+  </div></section>
+
+  <section id="markets"><div class="wrap">
+    <p class="eyebrow">Free for everyone · No login needed</p>
+    <h2>Markets, economic calendar and currency strength</h2>
+    <p class="sub">Live crypto prices, major forex pairs, Gold, Silver, Oil, Nasdaq and the Dollar Index — plus the economic calendar with a countdown before high-impact news, and a currency strength meter. Updates automatically every minute.</p>
+    <div id="marketsMount"></div>
+  </div></section>
+
+  <section id="journey"><div class="wrap">
+    <p class="eyebrow">The Parth Vision journey</p>
+    <h2>Learn → Plan → Execute → Record → Analyze → Improve → Grow</h2>
+    <p class="sub">Discipline over emotion. Risk management over greed. Process over prediction. Consistency over short-term results.</p>
+    <div class="journey" id="journeySteps"></div>
+  </div></section>
+
+  <section id="tools"><div class="wrap">
+    <p class="eyebrow">Real tools · Your currency</p>
+    <h2>Calculators that show the real maths</h2>
+    <p class="sub">Position size, SIP and step-up SIP, EMI flat vs reducing with prepayment, and break-even with ROI. Pick your currency — the maths follows it.</p>
+    <div id="calcMountPublic"></div>
+  </div></section>
+
+  <section id="learn"><div class="wrap">
+    <p class="eyebrow">See Beyond · Think Bigger · Lead Forward</p>
+    <h2>Structured learning, beginner to advanced</h2>
+    <p class="sub">Four pillars, explained with research and evidence — never signals, never guaranteed returns, never fake income screenshots.</p>
     <div class="grid g4">
-      <div class="stat"><div class="k">Income recorded</div><div class="v" id="mcIncome">—</div><div class="d">Salary and business income you saved</div></div>
-      <div class="stat"><div class="k">Expenses recorded</div><div class="v" id="mcExpenses">—</div><div class="d" id="mcExpenseNote">Expenses and EMI payments you saved</div></div>
-      <div class="stat"><div class="k">Invested (SIP)</div><div class="v" id="mcInvested">—</div><div class="d">SIP and investment entries you saved</div></div>
-      <div class="stat"><div class="k">Money Health Score</div><div class="v" id="mcScore">—</div><div class="d" id="mcScoreNote">Calculated from your own entries</div></div>
+      <div class="card"><h3>Crypto</h3><p>How crypto markets, custody, stablecoins and risk actually work — before you put money in.</p></div>
+      <div class="card"><h3>Forex &amp; Gold</h3><p>Pairs, lot size, pip value, news risk and position sizing, with worked examples in dollars.</p></div>
+      <div class="card"><h3>Business Models</h3><p>MLM and business-model maths explained plainly, so you can judge any offer with numbers.</p></div>
+      <div class="card"><h3>Financial Knowledge</h3><p>Salary, SIP, loans, EMI and budgeting in rupees — the money maths every Indian household needs.</p></div>
     </div>
-    <p style="margin-top:18px" id="mcText">Log in and add your income, expenses, SIP and EMI entries. Your Money Health Score is then calculated from your real savings rate, expense ratio, debt payments and goals — with the reasons shown, never a magic number.</p>
-    <div id="moneyFormWrap"></div>
-    <h3 style="margin-top:22px">Goals and reminders</h3>
-    <div id="moneyList"></div>
-  </div>
-  </div>
-</div></section>
-
-<section id="journey"><div class="wrap">
-  <div class="eyebrow">The Parth Vision journey</div>
-  <h2>Learn → Plan → Execute → Record → Analyze → Improve → Grow</h2>
-  <p class="sub">See Beyond. Think Bigger. Lead Forward. Every step has one job: turn emotion into process, and process into measurable progress.</p>
-  <div class="journey" id="journeyGrid"></div>
-</div></section>
-
-<section id="tools"><div class="wrap">
-  <div class="eyebrow">Free tools</div>
-  <h2>Calculators that show the real maths</h2>
-  <p class="sub">Every assumption is visible and editable. Results are examples for education, not advice and never a return promise.</p>
-  <div class="calcTabs" id="calcTabs"></div>
-
-  <div class="card calcPane" data-pane="position">
-    <h3>Position Size Calculator</h3>
-    <div class="grid g2"><div>
-      <label>Account balance ($)</label><input id="psBalance" type="number" value="1000">
-      <label>Risk per trade (%)</label><input id="psRisk" type="number" value="1" step="0.1">
-    </div><div>
-      <label>Entry price</label><input id="psEntry" type="number" value="2400" step="0.01">
-      <label>Stop loss price</label><input id="psStop" type="number" value="2390" step="0.01">
-    </div></div>
-    <div class="result"><div>Risk amount</div><div class="v" id="psOut">—</div><p id="psDetail"></p></div>
-  </div>
-
-  <div class="card calcPane hidden" data-pane="sip">
-    <h3>SIP &amp; Step-Up SIP Calculator</h3>
-    <div class="grid g2"><div>
-      <label>Monthly SIP ($)</label><input id="sipMonthly" type="number" value="200">
-      <label>Years</label><input id="sipYears" type="number" value="10">
-    </div><div>
-      <label>Assumed yearly return (%) — your assumption, not a promise</label><input id="sipReturn" type="number" value="12" step="0.5">
-      <label>Yearly step-up (%)</label><input id="sipStep" type="number" value="10" step="1">
-    </div></div>
-    <div class="result"><div>Projected value at your assumed return</div><div class="v" id="sipOut">—</div><p id="sipDetail"></p></div>
-  </div>
-
-  <div class="card calcPane hidden" data-pane="emi">
-    <h3>EMI Calculator — Flat vs Reducing + Prepayment</h3>
-    <div class="grid g2"><div>
-      <label>Loan amount ($)</label><input id="emiAmount" type="number" value="10000">
-      <label>Interest rate (% per year)</label><input id="emiRate" type="number" value="12" step="0.1">
-    </div><div>
-      <label>Tenure (months)</label><input id="emiMonths" type="number" value="36">
-      <label>Extra payment every month ($)</label><input id="emiExtra" type="number" value="50">
-    </div></div>
-    <div class="result"><div>Monthly EMI (reducing balance)</div><div class="v" id="emiOut">—</div><p id="emiDetail"></p></div>
-  </div>
-
-  <div class="card calcPane hidden" data-pane="business">
-    <h3>Break-Even &amp; ROI Calculator</h3>
-    <div class="grid g2"><div>
-      <label>Fixed monthly costs ($)</label><input id="beFixed" type="number" value="2000">
-      <label>Price per unit ($)</label><input id="bePrice" type="number" value="50">
-    </div><div>
-      <label>Cost per unit ($)</label><input id="beCost" type="number" value="30">
-      <label>Investment for ROI ($)</label><input id="beInvest" type="number" value="5000">
-    </div></div>
-    <div class="result"><div>Units to break even every month</div><div class="v" id="beOut">—</div><p id="beDetail"></p></div>
-  </div>
-</div></section>
-
-<section id="learn"><div class="wrap">
-  <div class="eyebrow">Learn</div>
-  <h2>Structured learning, beginner to advanced</h2>
-  <p class="sub">Short videos create awareness. The platform gives depth: journal, calculators, research notes and review systems. Four pillars guide everything — research and discipline instead of noise and hype.</p>
-  <div class="stack">
-  <div class="grid g4">
-    <div class="card"><h3>Crypto</h3><p>Project quality over price, market cap, unlocks, custody and stablecoin risk.</p></div>
-    <div class="card"><h3>Forex &amp; Gold</h3><p>Lot size, leverage truth, spread and hidden costs, news-time risk.</p></div>
-    <div class="card"><h3>Business Models</h3><p>Seven questions before joining any plan: real customer, refund policy, total cost, break-even.</p></div>
-    <div class="card"><h3>Financial Knowledge</h3><p>Emergency fund, SIP vs trading, loan maths, budget systems and compounding.</p></div>
-  </div>
-  <div class="grid g3">
-    <div class="card"><h3>Disciplined growth</h3><p>Growth comes from process: fixed risk per trade, a daily loss limit, regular withdrawals of profit, and a weekly review of mistakes. Capital protection always comes before speed.</p></div>
-    <div class="card"><h3>Core values</h3><p>Discipline over Emotion. Risk Management over Greed. Process over Prediction. Consistency over Short-term Results. Knowledge over Blind Following. Sustainable Growth over Unrealistic Promises.</p></div>
-    <div class="card"><h3>Zero-hype standard</h3><p>No fake income screenshots, no overnight-rich promises, and clear disclosure of every paid promotion. Hype is not the product. System, risk and discipline are.</p></div>
-  </div>
-  </div>
-</div></section>
-
-<section id="pricing"><div class="wrap">
-  <div class="eyebrow">Membership</div>
-  <h2>Simple yearly pricing</h2>
-  <p class="sub">Pay in USDT on BNB Smart Chain (BEP20) from any EVM wallet. No fake discounts, no invented user counts, no income claims.</p>
-  <div class="stack">
-  <div class="grid g2">
-    <div class="card"><h3>Free Starter</h3><div class="price">$0</div>
-      <ul class="tick"><li>Basic dashboard and persona profiles</li><li>Free calculators</li><li>Limited journal and budget entries</li><li>Free lessons and videos</li><li>Money Command Center with your real entries</li></ul>
-      <div class="rowBtns"><button class="btn" data-open-auth="signup">Start Free</button></div></div>
-    <div class="card proCard"><span class="badge">USDT · BEP20</span>
-      <h3 style="margin-top:12px">Pro Yearly</h3><div class="price"><span id="proPrice">$12</span> <small>/ year</small></div>
-      <ul class="tick"><li>Unlimited journal, budget, SIP, EMI and business entries</li><li>Full performance and mistake analytics</li><li>Advanced reports, goals and reminders</li><li>Community and weekly league</li><li>Future AI insights from your own data — never signals</li></ul>
-      <div class="rowBtns"><button class="btn gold" id="joinProBtn">Join Pro — Pay with Wallet</button></div></div>
-  </div>
-  <div class="card payBox" id="paymentPanel">
-    <h3>Pay for Pro Yearly — <span id="payAmount">12 USDT</span> on BEP20</h3>
-    <p>Connect any EVM wallet (MetaMask, Trust Wallet and similar), switch to BNB Smart Chain, and pay directly from this page. Log in first so the payment activates your own account. Your plan activates automatically after the payment is verified on-chain.</p>
-    <p class="msg" id="payConfigMsg">Loading payment details...</p>
-    <div id="manualPay" class="hidden">
-      <label>Receiving address (USDT, BNB Smart Chain / BEP20 only)</label>
-      <div class="addr" id="payAddress"></div>
-      <div class="rowBtns"><button class="btn" id="copyAddressBtn">Copy Address</button></div>
-      <p style="margin-top:10px">Sending on any other network, or a different token, will not activate your plan.</p>
+    <div class="grid g3" style="margin-top:18px">
+      <div class="card"><h3>Disciplined growth</h3><p>Capital growth with hard risk rules, reserve buffers and payout discipline. A target map, never a guarantee — losses are part of trading.</p></div>
+      <div class="card"><h3>Core values</h3><p>Knowledge over blind following. Sustainable growth over unrealistic promises. Personal responsibility for every decision.</p></div>
+      <div class="card"><h3>Zero-hype standard</h3><p>No signals. No profit promises. No overnight-rich claims. Every paid promotion disclosed. Education and risk awareness only.</p></div>
     </div>
-    <div class="rowBtns">
-      <button class="btn" id="connectWalletBtn">Connect Wallet</button>
-      <button class="btn gold" id="connectPayBtn">Pay 12 USDT (BEP20)</button>
-      <a class="btn hidden" id="metamaskLink" href="#" target="_blank" rel="noopener">Open in MetaMask</a>
+  </div></section>
+
+  <section id="pricing"><div class="wrap">
+    <p class="eyebrow">Membership</p>
+    <h2>Simple yearly pricing</h2>
+    <p class="sub">Start free. Upgrade to Pro for a full year — pay in USDT on BNB Smart Chain (BEP20) from any EVM wallet, and Premium activates automatically after on-chain verification.</p>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Free Starter</h3>
+        <div class="price">$0 <small>/ forever</small></div>
+        <ul class="tick">
+          <li>All five money dashboards</li><li>Trading journal — Futures and Spot &amp; DCA</li>
+          <li>Free calculators in your currency</li><li>Markets, calendar and strength meter</li>
+          <li>Free lessons and videos</li>
+        </ul>
+        <div class="rowBtns"><button class="btn" data-auth="signup">Create Free Account</button></div>
+      </div>
+      <div class="card proCard">
+        <h3>Pro Yearly</h3>
+        <div class="price"><span id="proPrice">$12</span> <small>/ year · USDT (BEP20)</small></div>
+        <ul class="tick">
+          <li>Unlimited journal, budget, SIP, EMI and business entries</li>
+          <li>Full performance and mistake analytics</li>
+          <li>Goals, reminders and detailed reports</li>
+          <li>Community and weekly league</li>
+          <li>Future AI insights from your own data — never signals</li>
+        </ul>
+        <div class="rowBtns"><button class="btn gold" id="joinProBtn">Upgrade to Pro</button></div>
+      </div>
     </div>
-    <p class="walletStatus" id="walletStatus">Wallet not connected. Connect any EVM wallet (MetaMask, Trust Wallet and similar) to pay on BNB Smart Chain. You need USDT on BEP20 plus a small amount of BNB for network fees.</p>
-    <label>Already paid manually? Paste your transaction hash</label>
-    <input id="txHashInput" type="text" placeholder="0x..." autocomplete="off" spellcheck="false">
-    <div class="rowBtns"><button class="btn" id="submitTxBtn">Submit Transaction Hash</button></div>
-    <p class="msg" id="payMsg"></p>
-  </div>
-  <div class="card payBox hidden" id="adminPanel">
-    <span class="badge">ADMIN ONLY</span>
-    <h3 style="margin-top:12px">Payment Settings</h3>
-    <p>Set the BEP20 wallet address that receives Pro payments, and the plan price in USDT. Users pay this address directly from their own wallet.</p>
-    <label>Receiving wallet address (BEP20)</label>
-    <input id="adminPayAddress" type="text" placeholder="0x..." autocomplete="off" spellcheck="false">
-    <label>Pro Yearly price (USDT)</label>
-    <input id="adminPayAmount" type="number" min="0" step="0.01" value="12">
-    <div class="rowBtns"><button class="btn primary" id="adminPaySave">Save Payment Settings</button></div>
-    <p class="msg" id="adminPayMsg"></p>
-  </div>
-  </div>
-</div></section>
+    <div class="card" id="paymentPanel" style="margin-top:18px">
+      <div class="dashHead"><h3>Pay for Pro Yearly — <span id="payAmount">12 USDT</span> on BEP20</h3><span class="badge">USDT · BNB Smart Chain</span></div>
+      <p id="payConfigMsg">Loading payment details...</p>
+      <div class="rowBtns">
+        <button class="btn" id="connectWalletBtn">Connect Wallet</button>
+        <button class="btn gold" id="connectPayBtn">Pay 12 USDT (BEP20)</button>
+        <a class="btn hidden" id="metamaskLink" href="#" target="_blank" rel="noopener">Open in MetaMask</a>
+      </div>
+      <p class="walletStatus" id="walletStatus">Connect any EVM wallet — MetaMask, Trust Wallet and others. You need USDT on BNB Smart Chain (BEP20), not Ethereum, plus a small amount of BNB for network fees.</p>
+      <div id="manualPay" class="hidden">
+        <label>Receiving address (BEP20) — send USDT on BNB Smart Chain only</label>
+        <div class="addr" id="payAddress"></div>
+        <div class="rowBtns"><button class="btn small" id="copyAddressBtn">Copy Address</button></div>
+        <label for="txHashInput">Already paid? Paste your transaction hash</label>
+        <input id="txHashInput" placeholder="0x..." autocomplete="off" spellcheck="false">
+        <div class="rowBtns"><button class="btn small gold" id="submitTxBtn">Verify &amp; Activate</button></div>
+      </div>
+      <p class="msg" id="payMsg"></p>
+    </div>
+  </div></section>
 
-<section id="faq"><div class="wrap">
-  <div class="eyebrow">FAQ</div>
-  <h2>Questions, answered straight</h2>
-  <p class="sub">No hype, no hidden conditions. If something is not clear, ask before you pay.</p>
-  <div class="faq">
-    <details><summary>Is Parth Vision a signal service?</summary><p>No. Parth Vision provides education, tools and risk awareness only — no trading signals, no guaranteed returns and no income promises. Every decision and its outcome remain yours.</p></details>
-    <details><summary>Who is the platform for?</summary><p>Traders, job and salary earners, business owners, SIP investors and EMI or loan payers. One account holds all five dashboards, so your trading capital stays separate from your life money while everything is visible together.</p></details>
-    <details><summary>How does the Pro payment work?</summary><p>Pro Yearly is 12 USDT paid on BNB Smart Chain (BEP20) from any EVM wallet such as MetaMask or Trust Wallet. Connect your wallet, switch to BNB Smart Chain and pay from this page; your plan activates automatically after the payment is verified on-chain. You also need a small amount of BNB in the wallet for network fees. If you paid manually, paste your transaction hash in the payment panel.</p></details>
-    <details><summary>What does the Money Health Score mean?</summary><p>It is calculated from your own saved entries — savings rate, expense ratio, EMI burden and investing habit — with the reasons shown next to it. It is a mirror of your habits, never a magic number or financial advice.</p></details>
-    <details><summary>How does admin login work?</summary><p>The admin logs in with the same Log In form, using the admin email and password set on the server. After admin login, the Payment Settings panel appears in the pricing section, where the BEP20 receiving address and plan price are managed. Regular members never see it.</p></details>
-  </div>
-</div></section>
+  <section id="faq"><div class="wrap">
+    <p class="eyebrow">Questions</p>
+    <h2>Questions, answered straight</h2>
+    <div class="faq">
+      <details><summary>Is Parth Vision a signal or profit service?</summary><p>No. Parth Vision is education, tools and risk awareness only. We never sell signals and never promise profit. Trading involves risk, including loss of capital.</p></details>
+      <details><summary>What do I get after logging in?</summary><p>A separate member app with its own Dashboard, Trading Journal (Futures and Spot &amp; DCA), Job &amp; Salary, Business, SIP &amp; Investment, EMI &amp; Loans, calculators, goals and reminders — all in your chosen currency.</p></details>
+      <details><summary>Which currencies are supported?</summary><p>INR, USD, EUR, GBP, AED, SGD, AUD, JPY and other major currencies. Each entry keeps its own currency and totals convert to your display currency.</p></details>
+      <details><summary>How does Pro payment work?</summary><p>Log in, connect any EVM wallet, and pay 12 USDT on BNB Smart Chain (BEP20). After on-chain verification, Premium activates automatically. You can also pay manually and paste the transaction hash.</p></details>
+      <details><summary>How does admin login work?</summary><p>The admin uses the same Log In with the admin account. Payment settings, member management and the Admin Panel then appear only for the admin — members never see them.</p></details>
+      <details><summary>Are market prices live?</summary><p>Crypto prices are live. Forex uses ECB daily reference rates. The calendar and strength meter update automatically. Prices are for education, not trading advice.</p></details>
+    </div>
+  </div></section>
 
-<section><div class="wrap">
-  <div class="ctaCard">
-    <h2>Start with discipline, not hype.</h2>
-    <p>Create your free account, add your first real entry, and let your own numbers show you the next step. Learn Better · Trade Smarter · Manage Risk · Grow Together.</p>
-    <button class="btn gold" data-open-auth="signup">Create Your Free Account</button>
-  </div>
-  <div class="card" style="margin-top:18px">
-    <h3>Risk disclaimer</h3>
-    <p>Parth Vision provides education, tools and risk awareness only. Nothing here is financial advice, a trading signal, or a promise of profit or returns. Trading and investing involve risk, including possible loss of capital. Calculator results use assumptions you can change; real outcomes differ. Always do your own research and consider speaking with a licensed adviser.</p>
-  </div>
-</div></section>
+  <section><div class="wrap">
+    <div class="ctaCard">
+      <h2>Start with discipline, not hype.</h2>
+      <p>Create your free account and put your trading, salary, business, SIP and EMI into one honest system.</p>
+      <button class="btn gold" data-auth="signup">Create Free Account</button>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h3>Risk disclaimer</h3>
+      <p>Parth Vision provides education and risk-awareness tools only, not financial advice. Markets can move against you and you can lose money. Calculator results use assumptions you enter and do not guarantee any outcome. Always do your own research and manage your risk.</p>
+    </div>
+  </div></section>
 </main>
 
 <footer><div class="wrap">
   <div class="foot-grid">
     <div>
-      <a class="brand" href="#top"><span class="footLogo" role="img" aria-label="Parth Vision logo"></span><span>PARTH&nbsp;VISION</span></a>
+      <a class="brand" href="#top"><span class="footLogo"></span>PARTH&nbsp;VISION</a>
       <p class="footNote">Trade With Purpose. Build With Vision. A trading education, technology and financial intelligence ecosystem — discipline, risk management and consistency over hype.</p>
     </div>
     <div><h4>Platform</h4><ul>
-      <li><a href="#dashboards">Dashboards</a></li>
-      <li><a href="#tools">Calculators</a></li>
-      <li><a href="#pricing">Pricing</a></li>
-      <li><a href="#faq">FAQ</a></li>
+      <li><a href="#personas">Dashboards</a></li><li><a href="#markets">Markets</a></li>
+      <li><a href="#tools">Calculators</a></li><li><a href="#pricing">Pricing</a></li>
     </ul></div>
     <div><h4>Learn</h4><ul>
-      <li><a href="#learn">Crypto</a></li>
-      <li><a href="#learn">Forex &amp; Gold</a></li>
-      <li><a href="#learn">Business Models</a></li>
-      <li><a href="#learn">Financial Knowledge</a></li>
+      <li><a href="#learn">Crypto</a></li><li><a href="#learn">Forex &amp; Gold</a></li>
+      <li><a href="#learn">Business Models</a></li><li><a href="#learn">Financial Knowledge</a></li>
     </ul></div>
-    <div><h4>Journey</h4><ul>
-      <li><a href="#journey">Learn → Plan</a></li>
-      <li><a href="#journey">Execute → Record</a></li>
-      <li><a href="#journey">Analyze → Improve</a></li>
-      <li><a href="#journey">Grow Together</a></li>
+    <div><h4>Company</h4><ul>
+      <li><a href="#journey">Our Journey</a></li><li><a href="#faq">FAQ</a></li>
+      <li><a href="#pricing">Membership</a></li>
     </ul></div>
   </div>
-  <div class="footBottom">
-    <span>© Parth Vision — Education and risk awareness only. Not financial advice.</span>
-    <span>Learn Better · Trade Smarter · Manage Risk · Grow Together</span>
-  </div>
+  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only.</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
 </div></footer>
+</div>
 
-<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-label="Log in or create account">
+<div id="appView" class="hidden"></div>
+
+<div class="modal" id="loginModal" role="dialog" aria-modal="true">
   <div class="modalCard">
-    <div class="dashHead"><h3>Welcome to Parth Vision</h3><button class="btn" id="closeLogin">Close</button></div>
-    <p>Log in to your account, or create a free account to start tracking your money.</p>
+    <div class="dashHead"><h3>Welcome to Parth Vision</h3><button class="btn small" id="closeAuth">Close</button></div>
+    <p style="color:var(--muted);line-height:1.65">Log in to your account, or create a free account to start tracking your money.</p>
     <div class="authTabs">
-      <button class="ptab active" id="tabLogin">Log In</button>
+      <button class="ptab" id="tabLogin">Log In</button>
       <button class="ptab" id="tabSignup">Create Account</button>
     </div>
-    <div id="loginPane">
-      <label>Email or handle</label><input id="loginId" type="text" autocomplete="username" placeholder="you@example.com">
-      <label>Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Your password">
-      <div class="rowBtns"><button class="btn primary" id="loginBtn" style="width:100%">Log In</button></div>
-    </div>
-    <div id="signupPane" class="hidden">
-      <label>Email</label><input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com">
-      <label>Handle (unique username)</label><input id="signupHandle" type="text" autocomplete="username" placeholder="@yourhandle">
-      <label>Password (at least 8 characters)</label><input id="signupPass" type="password" autocomplete="new-password" placeholder="Create a password">
-      <div class="rowBtns"><button class="btn primary" id="signupBtn" style="width:100%">Create Free Account</button></div>
-    </div>
+    <form id="loginForm">
+      <label for="loginId">Email or handle</label>
+      <input id="loginId" autocomplete="username" placeholder="you@example.com or @handle">
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password">
+      <div class="rowBtns"><button class="btn gold" type="submit" style="width:100%">Log In</button></div>
+    </form>
+    <form id="signupForm" class="hidden">
+      <label for="signupEmail">Email</label>
+      <input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com">
+      <label for="signupHandle">Handle (unique username)</label>
+      <input id="signupHandle" autocomplete="username" placeholder="@yourhandle">
+      <label for="signupPassword">Password (at least 8 characters)</label>
+      <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Choose a password">
+      <div class="rowBtns"><button class="btn gold" type="submit" style="width:100%">Create Free Account</button></div>
+    </form>
     <p class="msg" id="loginMsg"></p>
   </div>
 </div>
@@ -447,528 +412,1180 @@ footer{border-top:1px solid var(--line);padding:52px 0 40px;color:var(--muted);f
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const money = (n) => "$" + Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+/* ---------- State, currency, formatting ---------- */
+const CURRENCIES = [
+  ["INR","₹","Indian Rupee"],["USD","$","US Dollar"],["EUR","€","Euro"],["GBP","£","British Pound"],
+  ["AED","د.إ","UAE Dirham"],["SGD","S$","Singapore Dollar"],["AUD","A$","Australian Dollar"],
+  ["JPY","¥","Japanese Yen"],["CAD","C$","Canadian Dollar"],["CHF","CHF","Swiss Franc"],
+  ["NZD","NZ$","New Zealand Dollar"],["CNY","¥","Chinese Yuan"],["HKD","HK$","Hong Kong Dollar"],
+  ["KRW","₩","South Korean Won"],["ZAR","R","South African Rand"],["BRL","R$","Brazilian Real"],
+  ["MXN","Mex$","Mexican Peso"],["THB","฿","Thai Baht"],["MYR","RM","Malaysian Ringgit"],["IDR","Rp","Indonesian Rupiah"],
+];
+const CUR = Object.fromEntries(CURRENCIES.map(([c,s,n]) => [c,{symbol:s,name:n}]));
+let displayCurrency = localStorage.getItem("pv_currency") || "INR";
+if (!CUR[displayCurrency]) displayCurrency = "INR";
+let FX = { base:"USD", date:null, rates:{ USD:1 } };
+let CONFIG = null, PAY = null;
+let currentUser = null;
+try { currentUser = JSON.parse(localStorage.getItem("pv_user") || "null"); } catch { currentUser = null; }
+let entries = [], trades = [], dcaPlans = [];
+let marketItems = [], calendarEvents = [], strengthData = null;
 
-/* Drag-to-rotate 3D hero */
-(function () {
-  const orb = $("orb"); let dragging = false, sx = 0, sy = 0, rx = -8, ry = -18;
-  const apply = () => { orb.style.transform = "rotateX(" + rx + "deg) rotateY(" + ry + "deg)"; };
-  apply();
-  orb.addEventListener("pointerdown", (e) => { dragging = true; sx = e.clientX; sy = e.clientY; orb.setPointerCapture(e.pointerId); });
-  orb.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
-    ry += (e.clientX - sx) * 0.45; rx -= (e.clientY - sy) * 0.3;
-    rx = Math.max(-45, Math.min(35, rx)); sx = e.clientX; sy = e.clientY; apply();
-  });
-  ["pointerup", "pointercancel"].forEach((t) => orb.addEventListener(t, () => { dragging = false; }));
+function fmtMoney(amount, currency) {
+  const cur = CUR[currency] ? currency : "USD";
+  const locale = cur === "INR" ? "en-IN" : "en-US";
+  const abs = Math.abs(amount);
+  const digits = abs !== 0 && abs < 1 ? 4 : abs < 100 ? 2 : 0;
+  return CUR[cur].symbol + Number(amount).toLocaleString(locale,{minimumFractionDigits:digits,maximumFractionDigits:digits});
+}
+function convert(amount, from, to) {
+  if (from === to) return amount;
+  const rf = FX.rates[from], rt = FX.rates[to];
+  if (!rf || !rt) return null;
+  return amount / rf * rt;
+}
+function moneyIn(amount, currency) {
+  const converted = convert(num(amount), currency || "USD", displayCurrency);
+  if (converted === null) return fmtMoney(amount, currency || "USD") + " (" + (currency || "USD") + ")";
+  return fmtMoney(converted, displayCurrency);
+}
+function sumConverted(list, amountKey, currencyKey) {
+  let total = 0, ok = true;
+  for (const item of list) {
+    const c = convert(num(item[amountKey]), item[currencyKey] || "USD", displayCurrency);
+    if (c === null) { ok = false; continue; }
+    total += c;
+  }
+  return { total, ok };
+}
+function currencyOptions(selected) {
+  return CURRENCIES.map(([c,s,n]) =>
+    `<option value="${c}"${c===selected?" selected":""}>${c} ${s} — ${n}</option>`).join("");
+}
+async function loadFx() {
+  try {
+    const res = await fetch("/api/fx");
+    const data = await res.json().catch(() => null);
+    if (data && data.rates) FX = data;
+  } catch { /* keep fallback */ }
+}
+async function loadConfig() {
+  try {
+    const res = await fetch("/api/config");
+    const data = await res.json().catch(() => ({}));
+    CONFIG = data.config || null;
+  } catch { CONFIG = null; }
+  applySiteSettings();
+}
+function applySiteSettings() {
+  const site = CONFIG && CONFIG.site;
+  const bar = $("announceBar");
+  if (site && site.announcement) { bar.textContent = site.announcement; bar.classList.remove("hidden"); }
+  else bar.classList.add("hidden");
+  if (site && site.maintenanceMode) {
+    bar.textContent = "Parth Vision is under maintenance. Member login will return shortly.";
+    bar.classList.remove("hidden");
+  }
+}
+function featureOn(key) {
+  return !CONFIG || !CONFIG.site || !CONFIG.site.features || CONFIG.site.features[key] !== false;
+}
+
+/* ---------- Public overview content ---------- */
+const PERSONA_CARDS = [
+  ["Trader","Trading Journal","Futures and Spot & DCA journals kept separately, with win rate, profit factor, risk and mistake tracking."],
+  ["Job & Salary","Salary Dashboard","Income, expenses, bills and savings rate — know exactly where your salary goes every month."],
+  ["Business","Business Dashboard","Sales, expenses, receivables and payables with net profit and margin, in your currency."],
+  ["SIP & Investment","SIP Dashboard","Monthly SIP, step-up plans, invested amount and goals, tracked with honest assumed-return maths."],
+  ["EMI & Loans","EMI Dashboard","Every loan, monthly EMI, balance and due date in one place — flat vs reducing made clear."],
+  ["Money Command Center","All Money, One View","Health score, goals and reminders across every role, with trading capital always kept separate."],
+];
+$("personaCards").innerHTML = PERSONA_CARDS.map(([k,t,d]) =>
+  `<div class="card"><span class="badge">${esc(k)}</span><h3 style="margin-top:14px">${esc(t)}</h3><p>${esc(d)}</p></div>`).join("");
+const JOURNEY = [["Learn","Structured education first"],["Plan","Risk and capital plan"],["Execute","Trade the plan only"],
+  ["Record","Journal every decision"],["Analyze","Find real patterns"],["Improve","Fix one leak at a time"],["Grow","Compound with discipline"]];
+$("journeySteps").innerHTML = JOURNEY.map(([t,d],i) =>
+  `<div class="card step"><div class="n">${i+1}</div><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join("");
+const MARQUEE = ["Discipline Over Emotion","Risk Management Over Greed","Process Over Prediction","Consistency Over Short-Term Results","Knowledge Over Blind Following","Sustainable Growth"];
+$("marqueeTrack").innerHTML = [...MARQUEE,...MARQUEE].map((t) => `<span><b>◆</b> ${esc(t)}</span>`).join("");
+
+/* Logo drag rotate */
+(() => {
+  const card = $("logoCard"); let down=false,sx=0,sy=0,rx=0,ry=0;
+  card.addEventListener("pointerdown",(e)=>{down=true;sx=e.clientX;sy=e.clientY;card.setPointerCapture(e.pointerId);});
+  card.addEventListener("pointermove",(e)=>{ if(!down) return;
+    ry += (e.clientX-sx)*0.35; rx -= (e.clientY-sy)*0.25; rx=Math.max(-28,Math.min(28,rx)); sx=e.clientX;sy=e.clientY;
+    card.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`; });
+  card.addEventListener("pointerup",()=>{down=false;});
+  card.addEventListener("pointercancel",()=>{down=false;});
 })();
 
-/* Persona dashboards: your real saved entries only */
-const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let currentUser = null;
-let myEntries = [];
-let myTrades = [];
-let activePersona = "trader";
-const PERSONA_META = {
-  trader: { label: "Trader", title: "Trader Dashboard — Journal and Risk Control",
-    tip: "Pre-trade checklist first: plan, risk, stop loss, news check. Record every trade, then review mistakes weekly.",
-    empty: "No journal entries yet — add your first trade below." },
-  job: { label: "Job / Salary", title: "Job Dashboard — Salary, Budget and Emergency Fund",
-    tip: "Pay yourself first on salary day: move savings and SIP before spending starts.",
-    empty: "No entries yet — add your first income or expense entry below." },
-  business: { label: "Business", title: "Business Dashboard — Sales, Cash and Break-Even",
-    tip: "Simple cash and profit tracking first. This is not a replacement for full accounting software.",
-    empty: "No entries yet — add your first sale or expense entry below." },
-  sip: { label: "SIP / Investor", title: "SIP Dashboard — Goals and Portfolio",
-    tip: "Assumed returns are your editable assumption, never a promise. Review allocation, not daily noise.",
-    empty: "No SIP plans yet — add your first SIP plan below." },
-  emi: { label: "EMI / Loan", title: "EMI Dashboard — Loans, Interest and Payoff Plan",
-    tip: "Attack the highest-interest loan first, or the smallest balance for motivation — the calculator shows both maths.",
-    empty: "No loans yet — add your first loan below." },
-};
-const ENTRY_FORMS = {
-  job: [["income", "Income"], ["expense", "Expense"], ["bill", "Bill"], ["goal", "Savings goal"]],
-  business: [["sale", "Sale / cash in"], ["expense", "Expense / cash out"], ["receivable", "To receive"], ["payable", "To pay"]],
-  sip: [["sip", "Monthly SIP plan"], ["investment", "Investment made"], ["goal", "Goal"]],
-  emi: [["loan", "Loan balance"], ["payment", "EMI payment made"]],
-};
-const sumKind = (persona, kinds) => myEntries
-  .filter((e) => e.persona === persona && kinds.includes(e.kind))
-  .reduce((a, e) => a + (Number(e.amount) || 0), 0);
-const personaEntries = (persona) => myEntries.filter((e) => e.persona === persona);
-
-function personaStats(key) {
-  if (key === "trader") {
-    const pnl = myTrades.reduce((a, t) => a + (Number(t.pnl) || 0), 0);
-    const wins = myTrades.filter((t) => Number(t.pnl) > 0);
-    const losses = myTrades.filter((t) => Number(t.pnl) < 0);
-    const grossWin = wins.reduce((a, t) => a + Number(t.pnl), 0);
-    const grossLoss = Math.abs(losses.reduce((a, t) => a + Number(t.pnl), 0));
-    return [["Trades recorded", String(myTrades.length), "From your journal"],
-      ["Net P&L recorded", money(pnl), "Trading capital stays separate"],
-      ["Win rate", myTrades.length ? Math.round(wins.length / myTrades.length * 100) + "%" : "—", "Expectancy matters more"],
-      ["Profit factor", grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : "—", "Gross profit / gross loss"]];
-  }
-  if (key === "job") {
-    const income = sumKind("job", ["income"]), expense = sumKind("job", ["expense", "bill"]);
-    return [["Income recorded", money(income), "Entries you saved"],
-      ["Expenses recorded", money(expense), income > 0 ? Math.round(expense / income * 100) + "% of income" : "Add income to see the ratio"],
-      ["Surplus", money(income - expense), "Income minus expenses"],
-      ["Savings rate", income > 0 ? Math.round((income - expense) / income * 100) + "%" : "—", "Aim to raise this first"]];
-  }
-  if (key === "business") {
-    const sales = sumKind("business", ["sale"]), expense = sumKind("business", ["expense"]);
-    const net = sales - expense;
-    return [["Sales recorded", money(sales), "Cash in you saved"],
-      ["Expenses recorded", money(expense), "Cash out you saved"],
-      ["Net profit", money(net), sales > 0 ? (net / sales * 100).toFixed(1) + "% margin" : "Add sales to see margin"],
-      ["To receive", money(sumKind("business", ["receivable"])), "Pending from customers"]];
-  }
-  if (key === "sip") {
-    return [["Monthly SIP total", money(sumKind("sip", ["sip"])), "Across your SIP plans"],
-      ["Invested recorded", money(sumKind("sip", ["investment"])), "Investment entries you saved"],
-      ["Active SIP plans", String(personaEntries("sip").filter((e) => e.kind === "sip").length), "Plans you added"],
-      ["Goals", String(personaEntries("sip").filter((e) => e.kind === "goal").length), "Goals you are tracking"]];
-  }
-  const balance = sumKind("emi", ["loan"]), paid = sumKind("emi", ["payment"]);
-  return [["Loan balance recorded", money(balance), "Across your loans"],
-    ["EMI payments recorded", money(paid), "Payments you saved"],
-    ["Active loans", String(personaEntries("emi").filter((e) => e.kind === "loan").length), "Loans you added"],
-    ["Monthly EMI total", money(personaEntries("emi").filter((e) => e.kind === "loan")
-      .reduce((a, e) => a + (Number(e.data && e.data.monthlyEmi) || 0), 0)), "From your loan entries"]];
+/* ---------- Markets: ticker, calendar, strength ---------- */
+const ICON_COLORS = {BTC:"#f7931a",ETH:"#627eea",XRP:"#25a4e9",BNB:"#f0b90b",SOL:"#9945ff",DOGE:"#c2a633",
+  ADA:"#3468d1",TRX:"#eb0029",LINK:"#2a5ada",AVAX:"#e84142","XAU/USD":"#e8b64c","XAG/USD":"#c0c6d4",
+  WTI:"#8a6d3b",US100:"#67c7ff",SPX:"#3ddc97",DXY:"#f6cf7d"};
+function tickIcon(sym) {
+  const label = sym.replace("/USD","").replace("USD/","").slice(0,4);
+  const bg = ICON_COLORS[sym] || "#67c7ff";
+  return `<span class="tickIcon" style="background:${bg}">${esc(label)}</span>`;
 }
-
-function entryRows(key) {
-  if (key === "trader") {
-    if (!myTrades.length) return "";
-    return "<table>" + myTrades.slice(0, 8).map((t) =>
-      "<tr><td>" + esc(t.symbol) + " · " + esc(t.side) + "</td><td class=\"" +
-      (Number(t.pnl) >= 0 ? "up" : "down") + "\">" + money(t.pnl) + "</td></tr>").join("") + "</table>";
-  }
-  const rows = personaEntries(key).slice(0, 8);
-  if (!rows.length) return "";
-  return "<table>" + rows.map((e) =>
-    "<tr><td>" + esc(e.title || e.kind) + " <span style=\"color:var(--muted)\">(" + esc(e.kind) + ")</span></td><td>" +
-    (e.amount != null ? money(e.amount) : "") +
-    "</td><td><button class=\"btn\" style=\"padding:5px 12px;font-size:13px\" data-delete-entry=\"" + esc(e.id) + "\">Delete</button></td></tr>").join("") + "</table>";
+function fmtPrice(p) {
+  if (p === null || p === undefined) return "—";
+  const digits = p >= 1000 ? 2 : p >= 10 ? 2 : p >= 1 ? 4 : 5;
+  return Number(p).toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
 }
-
-function entryFormHtml(key) {
-  if (!currentUser) {
-    return '<div class="entryForm"><div class="empty">Log in to add and track your own entries here.' +
-      '<div style="height:12px"></div><button class="btn primary" data-open-auth="login">Log In</button> ' +
-      '<button class="btn" data-open-auth="signup">Create Free Account</button></div></div>';
-  }
-  if (key === "trader") {
-    return '<form class="entryForm" id="tradeForm"><h3>Add journal entry</h3><div class="formGrid">' +
-      '<div><label>Symbol</label><input name="symbol" required placeholder="XAUUSD"></div>' +
-      '<div><label>Side</label><select name="side"><option>BUY</option><option>SELL</option></select></div>' +
-      '<div><label>Profit / loss ($)</label><input name="pnl" type="number" step="0.01" required placeholder="24.50"></div>' +
-      '<div><label>Entry price</label><input name="entryPrice" type="number" step="any"></div>' +
-      '<div><label>Exit price</label><input name="exitPrice" type="number" step="any"></div>' +
-      '<div><label>Lot / quantity</label><input name="lotSize" type="number" step="any" value="0.01"></div>' +
-      '<div><label>Notes / mistake tag</label><input name="notes" placeholder="Followed plan, early exit..."></div>' +
-      '</div><div class="rowBtns"><button class="btn primary" type="submit">Save Trade</button></div>' +
-      '<p class="msg" id="entryMsg"></p></form>';
-  }
-  const kinds = ENTRY_FORMS[key].map(([v, l]) => '<option value="' + v + '">' + l + "</option>").join("");
-  const amountLabel = key === "emi" ? "Amount ($) — loan balance or payment" :
-    key === "sip" ? "Amount ($) — monthly SIP or invested amount" : "Amount ($)";
-  const extra = key === "emi"
-    ? '<div><label>Monthly EMI ($, for loans)</label><input name="monthlyEmi" type="number" step="0.01" min="0"></div>' : "";
-  return '<form class="entryForm" id="entryForm"><h3>Add entry</h3><div class="formGrid">' +
-    '<div><label>Type</label><select name="kind">' + kinds + "</select></div>" +
-    '<div><label>Title</label><input name="title" required placeholder="e.g. Monthly salary"></div>' +
-    '<div><label>' + amountLabel + '</label><input name="amount" type="number" step="0.01" min="0" required></div>' +
-    '<div><label>Due date (optional)</label><input name="dueDate" type="date"></div>' + extra +
-    '</div><div class="rowBtns"><button class="btn primary" type="submit">Save Entry</button></div>' +
-    '<p class="msg" id="entryMsg"></p></form>';
+function tickerHtml() {
+  const disabled = (CONFIG && CONFIG.site && CONFIG.site.tickerDisabled) || [];
+  const items = marketItems.filter((i) => !disabled.includes(i.symbol));
+  if (!items.length) return `<span class="tickItem">Loading live market prices...</span>`;
+  const one = items.map((i) => {
+    const ch = i.changePct === null || i.changePct === undefined ? "" :
+      ` <span class="${i.changePct>=0?"up":"down"}">${i.changePct>=0?"▲":"▼"} ${Math.abs(i.changePct).toFixed(2)}%</span>`;
+    return `<span class="tickItem">${tickIcon(i.symbol)} ${esc(i.symbol)} <span class="tickPrice">${fmtPrice(i.price)}</span>${ch}</span>`;
+  }).join("");
+  return one + one;
 }
-
-function renderPersona(key) {
-  activePersona = key;
-  const meta = PERSONA_META[key];
-  $("dashTitle").textContent = meta.title;
-  $("dashBadge").textContent = currentUser ? "Your data · " + (currentUser.handle || currentUser.email) : "Log in to view your data";
-  if (!currentUser) {
-    $("dashStats").innerHTML = '<div class="empty" style="grid-column:1/-1">This dashboard shows your own saved data after you log in. ' +
-      esc(meta.tip) + "</div>";
-    $("dashListTitle").textContent = "Your entries";
-    $("dashList").innerHTML = '<div class="empty">Nothing to show yet — log in and add your first entry.</div>';
-    $("dashTip").textContent = meta.tip;
-    $("dashMeter").style.width = "0%";
-    $("dashMeterText").textContent = "Your progress appears here from your real entries.";
-  } else {
-    $("dashStats").innerHTML = personaStats(key).map((s) =>
-      '<div class="stat"><div class="k">' + esc(s[0]) + '</div><div class="v">' + esc(s[1]) +
-      '</div><div class="d">' + esc(s[2]) + "</div></div>").join("");
-    $("dashListTitle").textContent = key === "trader" ? "Recent journal entries" : "Your recent entries";
-    $("dashList").innerHTML = entryRows(key) || '<div class="empty">' + esc(meta.empty) + "</div>";
-    $("dashTip").textContent = meta.tip;
-    let pct = 0, label = "Add entries to see your progress here.";
-    if (key === "trader" && myTrades.length) {
-      pct = Math.round(myTrades.filter((t) => Number(t.pnl) > 0).length / myTrades.length * 100);
-      label = "Win rate from your journal: " + pct + "% across " + myTrades.length + " trades.";
-    } else if (key === "job") {
-      const income = sumKind("job", ["income"]);
-      if (income > 0) { pct = Math.max(0, Math.min(100, Math.round((income - sumKind("job", ["expense", "bill"])) / income * 100))); label = "Savings rate from your entries: " + pct + "%."; }
-    } else if (key === "business") {
-      const sales = sumKind("business", ["sale"]);
-      if (sales > 0) { pct = Math.max(0, Math.min(100, Math.round((sales - sumKind("business", ["expense"])) / sales * 100))); label = "Net margin from your entries: " + pct + "%."; }
-    } else if (key === "sip") {
-      const goal = sumKind("sip", ["goal"]), invested = sumKind("sip", ["investment"]);
-      if (goal > 0) { pct = Math.max(0, Math.min(100, Math.round(invested / goal * 100))); label = "Invested versus goal total: " + pct + "%."; }
-    } else if (key === "emi") {
-      const balance = sumKind("emi", ["loan"]), paid = sumKind("emi", ["payment"]);
-      if (balance + paid > 0) { pct = Math.round(paid / (balance + paid) * 100); label = "Payments recorded versus balance plus payments: " + pct + "%."; }
+function renderTickers() {
+  const html = tickerHtml();
+  const pub = $("publicTicker"); if (pub) pub.innerHTML = html;
+  document.querySelectorAll(".appTickerTrack").forEach((el) => { el.innerHTML = html; });
+}
+async function loadTicker() {
+  try {
+    const res = await fetch("/api/market/ticker");
+    const data = await res.json().catch(() => ({}));
+    if (Array.isArray(data.items) && data.items.length) marketItems = data.items;
+  } catch { /* keep last */ }
+  renderTickers();
+  renderMarketsMount();
+}
+function pairForCurrency(code) {
+  const map = {USD:"EUR/USD",EUR:"EUR/USD",GBP:"GBP/USD",JPY:"USD/JPY",CHF:"USD/CHF",
+    AUD:"AUD/USD",CAD:"USD/CAD",NZD:"NZD/USD",INR:"USD/INR",CNY:"USD/INR"};
+  return map[code] || "EUR/USD";
+}
+function nextHighImpact() {
+  const now = Date.now();
+  return calendarEvents.filter((e) => e.impact === "High" && new Date(e.date).getTime() > now - 30*60000)
+    .sort((a,b) => new Date(a.date) - new Date(b.date))[0] || null;
+}
+let calImpact = "All", calCurrency = "All";
+function calendarHtml() {
+  const now = Date.now();
+  const next = nextHighImpact();
+  let nextCard = `<div class="card"><h3>Next high-impact news</h3><p>No high-impact event in the current calendar feed. The calendar updates automatically.</p></div>`;
+  if (next) {
+    const pair = pairForCurrency(next.currency);
+    const item = marketItems.find((i) => i.symbol === pair);
+    nextCard = `<div class="card proCard"><span class="badge red">High impact · ${esc(next.currency)}</span>
+      <h3 style="margin-top:12px">${esc(next.title)}</h3>
+      <p>${new Date(next.date).toLocaleString([], {weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
+      · Affected pair ${esc(pair)} live price <b class="tickPrice">${item ? fmtPrice(item.price) : "—"}</b></p>
+      <div class="countdown" data-countdown="${esc(next.date)}">--:--</div>
+      <p style="font-size:13.5px">Countdown activates 5 minutes before the release. Avoid fresh entries into high-impact news unless it is your plan.</p></div>`;
+  }
+  const currencies = ["All", ...new Set(calendarEvents.map((e) => e.currency).filter(Boolean))];
+  const rows = calendarEvents
+    .filter((e) => new Date(e.date).getTime() > now - 12*3600000)
+    .filter((e) => calImpact === "All" || e.impact === calImpact)
+    .filter((e) => calCurrency === "All" || e.currency === calCurrency)
+    .slice(0, 40);
+  const badge = (impact) => impact === "High" ? "red" : impact === "Medium" ? "" : "grey";
+  return `<div class="grid g2" style="margin-bottom:18px">${nextCard}
+    <div class="card"><h3>Calendar filters</h3>
+      <label>Impact</label><select id="calImpact">${["All","High","Medium","Low","Holiday"].map((x)=>`<option${x===calImpact?" selected":""}>${x}</option>`).join("")}</select>
+      <label>Currency</label><select id="calCurrency">${currencies.map((x)=>`<option${x===calCurrency?" selected":""}>${esc(x)}</option>`).join("")}</select>
+      <p style="margin-top:14px;font-size:13.5px">Times shown in your timezone. Forecast, previous and actual values come from the calendar feed.</p>
+    </div></div>
+    <div class="card"><div class="tableWrap"><table>
+      <thead><tr><th>Time</th><th>Currency</th><th>Impact</th><th>Event</th><th>Forecast</th><th>Previous</th><th>Actual</th></tr></thead>
+      <tbody>${rows.length ? rows.map((e) => `<tr>
+        <td>${new Date(e.date).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</td>
+        <td><b>${esc(e.currency)}</b></td>
+        <td><span class="badge ${badge(e.impact)}">${esc(e.impact)}</span></td>
+        <td>${esc(e.title)}</td><td>${esc(e.forecast || "—")}</td><td>${esc(e.previous || "—")}</td><td>${esc(e.actual || "—")}</td>
+      </tr>`).join("") : `<tr><td colspan="7">No events match these filters right now. The calendar updates automatically.</td></tr>`}
+      </tbody></table></div></div>`;
+}
+function strengthHtml() {
+  if (!strengthData || !strengthData.available || !strengthData.currencies.length) {
+    return `<div class="card"><h3>Currency Strength Meter</h3>
+      <p>Strength data is connecting. It recalculates automatically from major forex pairs — no values are shown until real data arrives.</p></div>`;
+  }
+  const max = Math.max(...strengthData.currencies.map((c) => Math.abs(c.score)), 0.01);
+  return `<div class="card"><div class="dashHead"><h3>Currency Strength Meter</h3><span class="badge">Strong → Weak</span></div>
+    ${strengthData.currencies.map((c) => {
+      const pct = Math.round((Math.abs(c.score) / max) * 100);
+      return `<div class="strengthRow"><b>${esc(c.code)}</b>
+        <div class="meter" style="margin:0"><i style="width:${pct}%;background:${c.score>=0?"linear-gradient(90deg,var(--green),var(--gold))":"linear-gradient(90deg,var(--red),var(--gold))"}"></i></div>
+        <span class="tickPrice ${c.score>=0?"up":"down"}">${c.score>=0?"+":""}${c.score.toFixed(2)}%</span></div>`;
+    }).join("")}
+    <p style="margin-top:14px;font-size:13.5px">Basis: ${esc(strengthData.basis || "major forex pairs")}. Refreshes automatically every minute. For education, not a trade signal.</p></div>`;
+}
+function marketsHtml() {
+  const disabled = (CONFIG && CONFIG.site && CONFIG.site.tickerDisabled) || [];
+  const items = marketItems.filter((i) => !disabled.includes(i.symbol));
+  const groups = [["crypto","Top 10 Crypto"],["forex","Major Forex Pairs"],["markets","Gold · Silver · Oil · Indices"]];
+  return `
+  <div class="tickerBar" style="border:1px solid var(--line);border-radius:14px;margin-bottom:18px">
+    <div class="tickerTrack appTickerTrack">${tickerHtml()}</div></div>
+  ${groups.map(([g,title]) => `<div class="card" style="margin-bottom:18px"><h3>${title}</h3>
+    <div class="tableWrap"><table><thead><tr><th>Instrument</th><th>Price</th><th>24h / Daily Change</th><th>Source</th></tr></thead>
+    <tbody>${items.filter((i)=>i.group===g).map((i)=>`<tr>
+      <td>${tickIcon(i.symbol)} <b>${esc(i.symbol)}</b> <span style="color:var(--muted)">${esc(i.name)}</span></td>
+      <td class="tickPrice">${fmtPrice(i.price)}</td>
+      <td class="${i.changePct===null||i.changePct===undefined?"":i.changePct>=0?"up":"down"}">${i.changePct===null||i.changePct===undefined?"—":(i.changePct>=0?"▲ +":"▼ ")+i.changePct.toFixed(2)+"%"}</td>
+      <td style="color:var(--muted)">${esc(i.source || "Unavailable")}</td></tr>`).join("") ||
+      `<tr><td colspan="4">Prices are connecting...</td></tr>`}
+    </tbody></table></div></div>`).join("")}
+  <h3 style="font-size:24px;margin:28px 0 16px">Economic Calendar</h3>
+  ${calendarHtml()}
+  <div style="margin-top:18px">${strengthHtml()}</div>
+  <p style="color:var(--muted);font-size:13.5px;margin-top:16px">Free for everyone — no login needed. Crypto live via Kraken/Binance; forex uses ECB daily reference rates; metals, oil and indices via Stooq when available. A dash means that source is temporarily unavailable — prices are never invented.</p>`;
+}
+function bindMarkets() {
+  const imp = $("calImpact"), cur = $("calCurrency");
+  if (imp) imp.addEventListener("change", () => { calImpact = imp.value; renderMarketsMount(); });
+  if (cur) cur.addEventListener("change", () => { calCurrency = cur.value; renderMarketsMount(); });
+}
+function renderMarketsMount() {
+  const pub = $("marketsMount");
+  if (pub && !$("publicView").classList.contains("hidden")) { pub.innerHTML = marketsHtml(); bindMarkets(); }
+  const app = $("appMarketsMount");
+  if (app && !$("appView").classList.contains("hidden")) { app.innerHTML = marketsHtml(); bindMarkets(); }
+}
+async function loadCalendar() {
+  try {
+    const res = await fetch("/api/market/calendar");
+    const data = await res.json().catch(() => ({}));
+    if (Array.isArray(data.events)) calendarEvents = data.events;
+  } catch { /* keep last */ }
+  renderMarketsMount();
+}
+async function loadStrength() {
+  try {
+    const res = await fetch("/api/market/strength");
+    strengthData = await res.json().catch(() => null);
+  } catch { /* keep last */ }
+  renderMarketsMount();
+}
+setInterval(() => {
+  document.querySelectorAll("[data-countdown]").forEach((el) => {
+    const diff = new Date(el.dataset.countdown).getTime() - Date.now();
+    if (diff <= 0) { el.textContent = "News time — check the release"; return; }
+    if (diff > 5*60000) {
+      const mins = Math.floor(diff/60000);
+      el.textContent = mins >= 60 ? Math.floor(mins/60) + "h " + (mins%60) + "m to news" : mins + "m to news";
+      return;
     }
-    $("dashMeter").style.width = pct + "%";
-    $("dashMeterText").textContent = label;
-  }
-  $("entryFormWrap").innerHTML = entryFormHtml(key);
-  bindEntryForm(key);
-  bindAuthButtons();
-}
-
-async function apiFetch(pathname, options) {
-  const token = localStorage.getItem("pv_token");
-  const headers = Object.assign({ "Content-Type": "application/json" }, (options && options.headers) || {});
-  if (token) headers.Authorization = "Bearer " + token;
-  const res = await fetch(pathname, Object.assign({}, options || {}, { headers }));
-  const data = await res.json().catch(() => ({}));
-  return { res, data };
-}
-
-function bindEntryForm(key) {
-  const form = $("tradeForm") || $("entryForm");
-  if (!form) return;
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fd = new FormData(form);
-    const msg = $("entryMsg");
-    msg.textContent = "Saving...";
-    try {
-      let out;
-      if (key === "trader") {
-        out = await apiFetch("/api/trades", { method: "POST", body: JSON.stringify({
-          symbol: fd.get("symbol"), side: fd.get("side"), pnl: Number(fd.get("pnl")),
-          entryPrice: fd.get("entryPrice") || null, exitPrice: fd.get("exitPrice") || null,
-          lotSize: fd.get("lotSize") || 0.01, notes: fd.get("notes") || "",
-        }) });
-      } else {
-        const data = {};
-        if (fd.get("monthlyEmi")) data.monthlyEmi = Number(fd.get("monthlyEmi"));
-        out = await apiFetch("/api/entries", { method: "POST", body: JSON.stringify({
-          persona: key, kind: fd.get("kind"), title: fd.get("title"),
-          amount: Number(fd.get("amount")), dueDate: fd.get("dueDate") || null, data,
-        }) });
-      }
-      if (!out.res.ok) { msg.textContent = out.data.error || "Could not save. Please try again."; return; }
-      await loadUserData(false);
-      renderPersona(activePersona);
-    } catch { msg.textContent = "Service temporarily unavailable. Please try again shortly."; }
+    const s = Math.floor(diff/1000);
+    el.textContent = String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0");
   });
-  document.querySelectorAll("[data-delete-entry]").forEach((b) =>
-    b.addEventListener("click", async () => {
-      const out = await apiFetch("/api/entries/" + b.dataset.deleteEntry, { method: "DELETE" }).catch(() => null);
-      if (out && out.res.ok) { await loadUserData(false); renderPersona(activePersona); renderMoney(); }
-    }));
-}
+}, 1000);
 
-function renderMoney() {
-  const badge = $("mcBadge");
-  if (!currentUser) {
-    badge.textContent = "Log in to view your data";
-    ["mcIncome", "mcExpenses", "mcInvested", "mcScore"].forEach((id) => { $(id).textContent = "—"; });
-    $("mcScoreNote").textContent = "Calculated from your own entries";
-    $("moneyList").innerHTML = '<div class="empty">Log in to add goals and reminders.</div>';
-    $("moneyFormWrap").innerHTML = "";
-    return;
+
+/* ---------- Calculators (currency-aware) ---------- */
+function calculatorsHtml(prefix) {
+  const sym = CUR[displayCurrency].symbol;
+  return `<div class="tabsRow" role="tablist">
+    ${[["pos","Position Size"],["sip","SIP & Step-Up"],["emi","EMI"],["be","Break-Even & ROI"]]
+      .map(([k,t],i)=>`<button class="ptab calcTab${i===0?" active":""}" data-calc="${prefix}-${k}">${t}</button>`).join("")}
+  </div>
+  <div class="card calcPane" id="${prefix}-pos">
+    <h3>Position Size Calculator</h3>
+    <div class="formGrid">
+      <div><label>Account balance (${sym})</label><input id="${prefix}-psBalance" type="number" value="100000"></div>
+      <div><label>Risk per trade (%)</label><input id="${prefix}-psRisk" type="number" value="1" step="0.1"></div>
+      <div><label>Entry price</label><input id="${prefix}-psEntry" type="number" value="2400"></div>
+      <div><label>Stop loss price</label><input id="${prefix}-psStop" type="number" value="2388"></div>
+    </div>
+    <div class="result"><div class="k" style="color:var(--muted)">Amount at risk</div>
+      <div class="v" id="${prefix}-psOut">—</div><p id="${prefix}-psDetail" style="color:var(--muted)"></p></div>
+  </div>
+  <div class="card calcPane hidden" id="${prefix}-sip">
+    <h3>SIP &amp; Step-Up SIP Calculator</h3>
+    <div class="formGrid">
+      <div><label>Monthly SIP (${sym})</label><input id="${prefix}-sipMonthly" type="number" value="10000"></div>
+      <div><label>Years</label><input id="${prefix}-sipYears" type="number" value="15"></div>
+      <div><label>Assumed yearly return (%)</label><input id="${prefix}-sipReturn" type="number" value="12" step="0.5"></div>
+      <div><label>Yearly step-up (%)</label><input id="${prefix}-sipStep" type="number" value="10" step="1"></div>
+    </div>
+    <div class="result"><div class="k" style="color:var(--muted)">Estimated value</div>
+      <div class="v" id="${prefix}-sipOut">—</div><p id="${prefix}-sipDetail" style="color:var(--muted)"></p></div>
+  </div>
+  <div class="card calcPane hidden" id="${prefix}-emi">
+    <h3>EMI Calculator — Flat vs Reducing + Prepayment</h3>
+    <div class="formGrid">
+      <div><label>Loan amount (${sym})</label><input id="${prefix}-emiAmount" type="number" value="1000000"></div>
+      <div><label>Interest rate (% yearly)</label><input id="${prefix}-emiRate" type="number" value="9" step="0.1"></div>
+      <div><label>Tenure (months)</label><input id="${prefix}-emiMonths" type="number" value="60"></div>
+      <div><label>Extra prepayment / month (${sym})</label><input id="${prefix}-emiExtra" type="number" value="0"></div>
+    </div>
+    <div class="result"><div class="k" style="color:var(--muted)">Monthly EMI (reducing balance)</div>
+      <div class="v" id="${prefix}-emiOut">—</div><p id="${prefix}-emiDetail" style="color:var(--muted)"></p></div>
+  </div>
+  <div class="card calcPane hidden" id="${prefix}-be">
+    <h3>Break-Even &amp; ROI Calculator</h3>
+    <div class="formGrid">
+      <div><label>Fixed cost / month (${sym})</label><input id="${prefix}-beFixed" type="number" value="50000"></div>
+      <div><label>Price per unit (${sym})</label><input id="${prefix}-bePrice" type="number" value="999"></div>
+      <div><label>Cost per unit (${sym})</label><input id="${prefix}-beCost" type="number" value="600"></div>
+      <div><label>Total invested (${sym})</label><input id="${prefix}-beInvest" type="number" value="500000"></div>
+    </div>
+    <div class="result"><div class="k" style="color:var(--muted)">Break-even units / month</div>
+      <div class="v" id="${prefix}-beOut">—</div><p id="${prefix}-beDetail" style="color:var(--muted)"></p></div>
+  </div>`;
+}
+function bindCalculators(prefix) {
+  const val = (id) => num($(prefix + "-" + id).value);
+  const money = (v) => fmtMoney(v, displayCurrency);
+  function calcPosition() {
+    const riskAmt = val("psBalance") * val("psRisk") / 100;
+    const dist = Math.abs(val("psEntry") - val("psStop"));
+    const units = dist > 0 ? riskAmt / dist : 0;
+    $(prefix+"-psOut").textContent = money(riskAmt);
+    $(prefix+"-psDetail").textContent = dist > 0
+      ? "Stop distance " + dist.toFixed(2) + " → position size about " + units.toFixed(2) + " units, so a stop-out loses only your planned risk."
+      : "Entry and stop loss cannot be the same price.";
   }
-  badge.textContent = "Your data · " + (currentUser.handle || currentUser.email);
-  const income = sumKind("job", ["income"]) + sumKind("business", ["sale"]);
-  const expenses = sumKind("job", ["expense", "bill"]) + sumKind("business", ["expense"]) + sumKind("emi", ["payment"]);
-  const invested = sumKind("sip", ["sip", "investment"]);
-  $("mcIncome").textContent = money(income);
-  $("mcExpenses").textContent = money(expenses);
-  $("mcExpenseNote").textContent = income > 0 ? Math.round(expenses / income * 100) + "% of recorded income" : "Add income entries to see the ratio";
-  $("mcInvested").textContent = money(invested);
-  if (income <= 0 && expenses <= 0 && invested <= 0) {
-    $("mcScore").textContent = "—";
-    $("mcScoreNote").textContent = "Add income and expense entries to calculate your score";
-    $("mcText").textContent = "No money entries yet. Add salary or business income, expenses, SIP and EMI entries in the dashboards above, and your score will be calculated from that real data.";
-  } else {
-    const savingsRate = income > 0 ? (income - expenses) / income : 0;
-    const expenseRatio = income > 0 ? expenses / income : 1;
-    const debtRatio = income > 0 ? sumKind("emi", ["payment"]) / income : 0;
-    const investRatio = income > 0 ? invested / income : 0;
-    const clamp01 = (n) => Math.max(0, Math.min(1, n));
-    const score = Math.round(
-      clamp01(savingsRate / 0.3) * 40 +
-      clamp01(1 - expenseRatio) * 25 +
-      clamp01(1 - debtRatio / 0.4) * 20 +
-      clamp01(investRatio / 0.2) * 15);
-    $("mcScore").innerHTML = score + '<span style="font-size:16px;color:var(--muted)">/100</span>';
-    const reasons = [];
-    if (savingsRate < 0.2) reasons.push("savings rate is below 20%");
-    if (expenseRatio > 0.7) reasons.push("expenses take over 70% of income");
-    if (debtRatio > 0.3) reasons.push("EMI payments take over 30% of income");
-    if (investRatio < 0.1) reasons.push("investing is below 10% of income");
-    $("mcScoreNote").textContent = reasons.length ? "Next fix: " + reasons[0] : "Healthy balance across savings, expenses, debt and investing";
-    $("mcText").textContent = "Score from your entries: savings rate " + Math.round(savingsRate * 100) +
-      "%, expenses " + Math.round(expenseRatio * 100) + "% of income, EMI payments " +
-      Math.round(debtRatio * 100) + "%, invested " + Math.round(investRatio * 100) + "%." +
-      (reasons.length ? " Improve first: " + reasons.join("; ") + "." : "");
+  function calcSip() {
+    const monthly = val("sipMonthly"), years = val("sipYears"), r = val("sipReturn")/100/12, step = val("sipStep")/100;
+    let value = 0, invested = 0, current = monthly;
+    for (let y = 0; y < years; y++) {
+      for (let m = 0; m < 12; m++) { value = (value + current) * (1 + r); invested += current; }
+      current *= (1 + step);
+    }
+    $(prefix+"-sipOut").textContent = money(Math.round(value));
+    $(prefix+"-sipDetail").textContent = "You invest " + money(Math.round(invested)) + " over " + years +
+      " years. Growth uses your assumed return only — markets do not guarantee it.";
   }
-  const moneyRows = personaEntries("money").slice(0, 8);
-  $("moneyList").innerHTML = moneyRows.length
-    ? "<table>" + moneyRows.map((e) => "<tr><td>" + esc(e.title || e.kind) +
-      ' <span style="color:var(--muted)">(' + esc(e.kind) + (e.due_date ? " · " + esc(String(e.due_date).slice(0, 10)) : "") +
-      ")</span></td><td>" + (e.amount != null ? money(e.amount) : "") +
-      '</td><td><button class="btn" style="padding:5px 12px;font-size:13px" data-delete-entry="' + esc(e.id) + '">Delete</button></td></tr>').join("") + "</table>"
-    : '<div class="empty">No goals or reminders yet — add your first one below.</div>';
-  $("moneyFormWrap").innerHTML =
-    '<form class="entryForm" id="moneyForm"><h3>Add goal or reminder</h3><div class="formGrid">' +
-    '<div><label>Type</label><select name="kind"><option value="goal">Goal</option><option value="reminder">Reminder</option></select></div>' +
-    '<div><label>Title</label><input name="title" required placeholder="e.g. Emergency fund"></div>' +
-    '<div><label>Amount ($) optional</label><input name="amount" type="number" step="0.01" min="0"></div>' +
-    '<div><label>Date (optional)</label><input name="dueDate" type="date"></div></div>' +
-    '<div class="rowBtns"><button class="btn primary" type="submit">Save</button></div><p class="msg" id="moneyMsg"></p></form>';
-  $("moneyForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    $("moneyMsg").textContent = "Saving...";
-    try {
-      const out = await apiFetch("/api/entries", { method: "POST", body: JSON.stringify({
-        persona: "money", kind: fd.get("kind"), title: fd.get("title"),
-        amount: fd.get("amount") === "" ? null : Number(fd.get("amount")),
-        dueDate: fd.get("dueDate") || null, data: {},
-      }) });
-      if (!out.res.ok) { $("moneyMsg").textContent = out.data.error || "Could not save. Please try again."; return; }
-      await loadUserData(false); renderMoney(); renderPersona(activePersona);
-    } catch { $("moneyMsg").textContent = "Service temporarily unavailable. Please try again shortly."; }
+  function amortize(P, r, payment, extra) {
+    let balance = P, months = 0, interest = 0;
+    while (balance > 0 && months < 1200) {
+      const i = balance * r; interest += i;
+      balance = balance + i - payment - extra; months++;
+      if (payment + extra <= i) break;
+    }
+    return { months, interest };
+  }
+  function calcEmi() {
+    const P = val("emiAmount"), annual = val("emiRate"), n = Math.max(1, val("emiMonths")), extra = val("emiExtra");
+    const r = annual/100/12;
+    const emi = r > 0 ? P * r * Math.pow(1+r,n) / (Math.pow(1+r,n)-1) : P/n;
+    const flatInterest = P * annual/100 * (n/12);
+    const base = amortize(P,r,emi,0), fast = amortize(P,r,emi,extra);
+    $(prefix+"-emiOut").textContent = money(Math.round(emi)) + " / month";
+    $(prefix+"-emiDetail").textContent = "Reducing-balance interest: " + money(Math.round(base.interest)) +
+      ". Flat-rate interest on the same loan would be " + money(Math.round(flatInterest)) +
+      " — always ask which method your lender uses. Paying " + money(extra) +
+      " extra monthly closes the loan in " + fast.months + " months instead of " + base.months +
+      " and saves about " + money(Math.max(0, Math.round(base.interest-fast.interest))) + " interest.";
+  }
+  function calcBusiness() {
+    const margin = val("bePrice") - val("beCost");
+    const units = margin > 0 ? Math.ceil(val("beFixed")/margin) : 0;
+    const profit150 = margin*150 - val("beFixed");
+    const roi = val("beInvest") > 0 ? (profit150*12/val("beInvest")*100) : 0;
+    $(prefix+"-beOut").textContent = margin > 0 ? units.toLocaleString() + " units" : "Price must exceed unit cost";
+    $(prefix+"-beDetail").textContent = margin > 0
+      ? "Margin per unit " + money(margin) + ". At 150 units a month, profit is about " + money(Math.round(profit150)) +
+        " monthly, roughly " + roi.toFixed(1) + "% yearly ROI on " + money(val("beInvest")) + " invested — an example, not a promise."
+      : "Increase price or reduce unit cost before scaling.";
+  }
+  [["psBalance","psRisk","psEntry","psStop"],["sipMonthly","sipYears","sipReturn","sipStep"],
+   ["emiAmount","emiRate","emiMonths","emiExtra"],["beFixed","bePrice","beCost","beInvest"]]
+   .forEach((ids,i) => ids.forEach((id) => $(prefix+"-"+id).addEventListener("input",
+     [calcPosition,calcSip,calcEmi,calcBusiness][i])));
+  document.querySelectorAll(`.calcTab[data-calc^="${prefix}-"]`).forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(`.calcTab[data-calc^="${prefix}-"]`).forEach((t)=>t.classList.remove("active"));
+      tab.classList.add("active");
+      ["pos","sip","emi","be"].forEach((k)=>$(prefix+"-"+k).classList.toggle("hidden", tab.dataset.calc !== prefix+"-"+k));
+    });
   });
-  document.querySelectorAll("#moneyList [data-delete-entry]").forEach((b) =>
-    b.addEventListener("click", async () => {
-      const out = await apiFetch("/api/entries/" + b.dataset.deleteEntry, { method: "DELETE" }).catch(() => null);
-      if (out && out.res.ok) { await loadUserData(false); renderMoney(); }
-    }));
+  calcPosition(); calcSip(); calcEmi(); calcBusiness();
+}
+function renderPublicCalculators() {
+  $("calcMountPublic").innerHTML = calculatorsHtml("pub");
+  bindCalculators("pub");
 }
 
-const tabs = $("personaTabs");
-Object.entries(PERSONA_META).forEach(([key, p], i) => {
-  const b = document.createElement("button");
-  b.className = "ptab" + (i === 0 ? " active" : ""); b.textContent = p.label; b.dataset.key = key;
-  b.addEventListener("click", () => {
-    document.querySelectorAll("#personaTabs .ptab").forEach((t) => t.classList.remove("active"));
-    b.classList.add("active"); renderPersona(key);
-  });
-  tabs.appendChild(b);
-});
-
-/* Journey */
-const JOURNEY = [["Learn", "Markets and money basics"], ["Plan", "Strategy, entry, exit, risk"], ["Execute", "Follow your rules"], ["Record", "Journal every decision"], ["Analyze", "Performance and mistakes"], ["Improve", "One fix at a time"], ["Grow", "Consistency and community"]];
-$("journeyGrid").innerHTML = JOURNEY.map((s, i) =>
-  '<div class="card step"><div class="n">' + (i + 1) + "</div><h3>" + s[0] + "</h3><p>" + s[1] + "</p></div>").join("");
-
-/* Calculators */
-const CALCS = [["position", "Position Size"], ["sip", "SIP & Step-Up"], ["emi", "EMI & Prepayment"], ["business", "Break-Even & ROI"]];
-const calcTabs = $("calcTabs");
-CALCS.forEach(([key, label], i) => {
-  const b = document.createElement("button");
-  b.className = "ptab" + (i === 0 ? " active" : ""); b.textContent = label;
-  b.addEventListener("click", () => {
-    calcTabs.querySelectorAll(".ptab").forEach((t) => t.classList.remove("active"));
-    b.classList.add("active");
-    document.querySelectorAll(".calcPane").forEach((pane) => pane.classList.toggle("hidden", pane.dataset.pane !== key));
-  });
-  calcTabs.appendChild(b);
-});
-const val = (id) => Number($(id).value) || 0;
-function calcPosition() {
-  const riskAmt = val("psBalance") * val("psRisk") / 100;
-  const dist = Math.abs(val("psEntry") - val("psStop"));
-  const units = dist > 0 ? riskAmt / dist : 0;
-  $("psOut").textContent = money(riskAmt);
-  $("psDetail").textContent = dist > 0
-    ? "Stop distance " + dist.toFixed(2) + " → position size about " + units.toFixed(2) + " units, so a stop-out loses only your planned risk."
-    : "Entry and stop loss cannot be the same price.";
-}
-function calcSip() {
-  const monthly = val("sipMonthly"), years = val("sipYears"), r = val("sipReturn") / 100 / 12, step = val("sipStep") / 100;
-  let value = 0, invested = 0, current = monthly;
-  for (let y = 0; y < years; y++) {
-    for (let m = 0; m < 12; m++) { value = (value + current) * (1 + r); invested += current; }
-    current *= (1 + step);
-  }
-  $("sipOut").textContent = money(Math.round(value));
-  $("sipDetail").textContent = "You invest " + money(Math.round(invested)) + " over " + years + " years. Growth shown uses your assumed return only — markets do not guarantee it.";
-}
-function amortize(principal, monthlyRate, payment, extra) {
-  let balance = principal, months = 0, interest = 0;
-  while (balance > 0 && months < 1200) {
-    const i = balance * monthlyRate; interest += i;
-    balance = balance + i - payment - extra; months++;
-    if (payment + extra <= i) break;
-  }
-  return { months, interest };
-}
-function calcEmi() {
-  const P = val("emiAmount"), annual = val("emiRate"), n = Math.max(1, val("emiMonths")), extra = val("emiExtra");
-  const r = annual / 100 / 12;
-  const emi = r > 0 ? P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1) : P / n;
-  const flatInterest = P * annual / 100 * (n / 12);
-  const base = amortize(P, r, emi, 0), fast = amortize(P, r, emi, extra);
-  $("emiOut").textContent = money(Math.round(emi)) + " / month";
-  $("emiDetail").textContent = "Reducing-balance interest: " + money(Math.round(base.interest)) +
-    ". Flat-rate interest on the same loan would be " + money(Math.round(flatInterest)) +
-    " — always ask which method your lender uses. Paying " + money(extra) +
-    " extra monthly closes the loan in " + fast.months + " months instead of " + base.months +
-    " and saves about " + money(Math.max(0, Math.round(base.interest - fast.interest))) + " interest.";
-}
-function calcBusiness() {
-  const margin = val("bePrice") - val("beCost");
-  const units = margin > 0 ? Math.ceil(val("beFixed") / margin) : 0;
-  const monthlyProfitAt150 = margin * 150 - val("beFixed");
-  const roi = val("beInvest") > 0 ? (monthlyProfitAt150 * 12 / val("beInvest") * 100) : 0;
-  $("beOut").textContent = margin > 0 ? units.toLocaleString() + " units" : "Price must exceed unit cost";
-  $("beDetail").textContent = margin > 0
-    ? "Margin per unit " + money(margin) + ". At 150 units a month, profit is about " + money(Math.round(monthlyProfitAt150)) +
-      " monthly, roughly " + roi.toFixed(1) + "% yearly ROI on " + money(val("beInvest")) + " invested — an example, not a promise."
-    : "Increase price or reduce unit cost before scaling.";
-}
-[["psBalance","psRisk","psEntry","psStop"], ["sipMonthly","sipYears","sipReturn","sipStep"],
- ["emiAmount","emiRate","emiMonths","emiExtra"], ["beFixed","bePrice","beCost","beInvest"]]
- .forEach((ids, i) => ids.forEach((id) => $(id).addEventListener("input",
-   [calcPosition, calcSip, calcEmi, calcBusiness][i])));
-calcPosition(); calcSip(); calcEmi(); calcBusiness();
-
-/* Accounts: real sign up and log in against the server API */
+/* ---------- Auth ---------- */
 const modal = $("loginModal");
 function openAuth(mode) {
   modal.classList.add("open");
-  const signup = mode === "signup";
-  $("loginPane").classList.toggle("hidden", signup);
-  $("signupPane").classList.toggle("hidden", !signup);
-  $("tabLogin").classList.toggle("active", !signup);
-  $("tabSignup").classList.toggle("active", signup);
+  const login = mode !== "signup";
+  $("loginForm").classList.toggle("hidden", !login);
+  $("signupForm").classList.toggle("hidden", login);
+  $("tabLogin").classList.toggle("active", login);
+  $("tabSignup").classList.toggle("active", !login);
   $("loginMsg").textContent = "";
 }
-function bindAuthButtons() {
-  document.querySelectorAll("[data-open-auth]").forEach((b) => {
-    if (b.dataset.bound) return;
-    b.dataset.bound = "1";
-    b.addEventListener("click", () => openAuth(b.dataset.openAuth));
-  });
-}
+$("closeAuth").addEventListener("click", () => modal.classList.remove("open"));
+modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
 $("tabLogin").addEventListener("click", () => openAuth("login"));
 $("tabSignup").addEventListener("click", () => openAuth("signup"));
-$("closeLogin").addEventListener("click", () => modal.classList.remove("open"));
-modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
-
+document.querySelectorAll("[data-auth]").forEach((b) =>
+  b.addEventListener("click", () => openAuth(b.dataset.auth)));
+function authHeaders() {
+  const token = localStorage.getItem("pv_token");
+  return token ? { "Content-Type":"application/json", "Authorization":"Bearer " + token } : null;
+}
 function authError(data, fallback) {
-  if (data && data.code === "SERVICE_UNAVAILABLE") {
+  if (data && data.code === "SERVICE_UNAVAILABLE")
     return "Accounts are not active on this server yet. The database connection is pending — please try again after setup is complete.";
-  }
+  if (data && data.code === "MAINTENANCE") return data.error;
+  if (data && /invalid credentials/i.test(data.error || ""))
+    return "Incorrect email/handle or password. Please check and try again.";
   return (data && data.error) || fallback;
 }
-async function finishAuth(data, message) {
-  localStorage.setItem("pv_token", data.token);
-  $("loginMsg").textContent = message;
-  await loadUserData(true);
-  setTimeout(() => {
-    modal.classList.remove("open");
-    document.getElementById("dashboards").scrollIntoView({ behavior: "smooth" });
-  }, 500);
+async function apiFetch(path, options) {
+  const headers = authHeaders() || { "Content-Type":"application/json" };
+  const res = await fetch(path, { ...(options||{}), headers: { ...headers, ...((options&&options.headers)||{}) } });
+  const data = await res.json().catch(() => ({}));
+  return { res, data };
 }
-$("loginBtn").addEventListener("click", async () => {
-  const identifier = $("loginId").value.trim(), password = $("loginPass").value;
-  if (!identifier || !password) { $("loginMsg").textContent = "Enter your email or handle and your password."; return; }
+async function finishAuth(data) {
+  localStorage.setItem("pv_token", data.token);
+  currentUser = data.user;
+  localStorage.setItem("pv_user", JSON.stringify(currentUser));
+  if (currentUser.base_currency && CUR[currentUser.base_currency]) {
+    displayCurrency = currentUser.base_currency;
+    localStorage.setItem("pv_currency", displayCurrency);
+  }
+  modal.classList.remove("open");
+  await enterApp();
+}
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
   $("loginMsg").textContent = "Checking...";
   try {
-    const { res, data } = await apiFetch("/api/auth/login", {
-      method: "POST", body: JSON.stringify({ identifier, password }) });
-    if (res.ok && data.token) {
-      await finishAuth(data, "Welcome back, " + (data.user.handle || data.user.email) + ".");
-    } else {
-      $("loginMsg").textContent = res.status === 401
-        ? "Incorrect email/handle or password. Please check and try again."
-        : authError(data, "Log in failed. Please try again.");
-    }
+    const res = await fetch("/api/auth/login", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ identifier: $("loginId").value.trim(), password: $("loginPassword").value }) });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.token) return finishAuth(data);
+    $("loginMsg").textContent = authError(data, "Log in failed. Please try again.");
   } catch { $("loginMsg").textContent = "Could not reach the server. Please check your connection and try again."; }
 });
-$("signupBtn").addEventListener("click", async () => {
-  const email = $("signupEmail").value.trim(), handle = $("signupHandle").value.trim(), password = $("signupPass").value;
-  if (!email.includes("@")) { $("loginMsg").textContent = "Enter a valid email address."; return; }
-  if (!handle) { $("loginMsg").textContent = "Choose a unique handle, for example @yourname."; return; }
-  if (password.length < 8) { $("loginMsg").textContent = "Password must be at least 8 characters."; return; }
+$("signupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
   $("loginMsg").textContent = "Creating your account...";
   try {
-    const { res, data } = await apiFetch("/api/auth/signup", {
-      method: "POST", body: JSON.stringify({ email, handle, password }) });
-    if (res.ok && data.token) {
-      await finishAuth(data, "Account created. Welcome to Parth Vision, " + (data.user.handle || data.user.email) + ".");
-    } else {
-      $("loginMsg").textContent = authError(data, "Could not create your account. Please try again.");
-    }
+    const res = await fetch("/api/auth/signup", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ email: $("signupEmail").value.trim(), handle: $("signupHandle").value.trim(),
+        password: $("signupPassword").value }) });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.token) return finishAuth(data);
+    $("loginMsg").textContent = authError(data, "Could not create your account. Please try again.");
   } catch { $("loginMsg").textContent = "Could not reach the server. Please check your connection and try again."; }
 });
-
 function renderAuthButtons() {
-  const wrap = $("authButtons");
-  if (currentUser) {
-    wrap.innerHTML = '<span style="color:var(--muted);font-size:14px">' +
-      esc(currentUser.handle || currentUser.email) + (currentUser.role === "admin" ? " · Admin" : "") +
-      '</span><button class="btn" id="logoutBtn">Log out</button>';
-    $("logoutBtn").addEventListener("click", () => {
-      localStorage.removeItem("pv_token");
-      currentUser = null; myEntries = []; myTrades = [];
-      $("adminPanel").classList.add("hidden");
-      renderAuthButtons(); renderPersona(activePersona); renderMoney();
-    });
-  } else {
-    wrap.innerHTML = '<button class="btn" data-open-auth="login">Log In</button>' +
-      '<button class="btn primary" data-open-auth="signup">Create Account</button>';
-    bindAuthButtons();
-  }
+  $("authButtons").innerHTML = currentUser
+    ? `<button class="btn gold" id="openAppBtn">Open Dashboard</button>`
+    : `<button class="btn" data-auth="login">Log In</button><button class="btn gold" data-auth="signup">Create Account</button>`;
+  document.querySelectorAll("#authButtons [data-auth]").forEach((b) =>
+    b.addEventListener("click", () => openAuth(b.dataset.auth)));
+  const open = $("openAppBtn");
+  if (open) open.addEventListener("click", enterApp);
 }
-
-async function loadUserData(announce) {
-  if (!localStorage.getItem("pv_token")) {
-    currentUser = null; myEntries = []; myTrades = [];
-    renderAuthButtons(); renderPersona(activePersona); renderMoney();
-    return;
-  }
-  try {
-    const me = await apiFetch("/api/me");
-    if (!me.res.ok) throw new Error("session");
-    currentUser = me.data.user;
-    const [entries, trades] = await Promise.all([apiFetch("/api/entries"), apiFetch("/api/trades")]);
-    myEntries = entries.res.ok ? (entries.data.entries || []) : [];
-    myTrades = trades.res.ok ? (trades.data.trades || []) : [];
-  } catch {
-    localStorage.removeItem("pv_token");
-    currentUser = null; myEntries = []; myTrades = [];
-    if (announce) $("loginMsg").textContent = "Your session has ended. Please log in again.";
-  }
+function logout() {
+  localStorage.removeItem("pv_token");
+  localStorage.removeItem("pv_user");
+  currentUser = null; entries = []; trades = []; dcaPlans = [];
+  $("appView").classList.add("hidden");
+  $("publicView").classList.remove("hidden");
   renderAuthButtons();
-  renderPersona(activePersona);
-  renderMoney();
-  if (currentUser && currentUser.role === "admin") $("adminPanel").classList.remove("hidden");
+  renderMarketsMount();
+  window.scrollTo({ top:0 });
 }
-bindAuthButtons();
-renderPersona("trader");
-renderMoney();
-loadUserData(false);
 
-/* USDT BEP20 wallet payments */
-let PAY = null;
-const payMsg = (t) => { $("payMsg").textContent = t; };
-function authHeaders() {
-  const t = localStorage.getItem("pv_token");
-  return t ? { "Content-Type": "application/json", Authorization: "Bearer " + t } : null;
+
+/* ---------- Member app ---------- */
+const APP_PAGES = [
+  ["dashboard","Dashboard"],["journal","Trading Journal"],["job","Job & Salary"],
+  ["business","Business"],["sip","SIP & Investment"],["emi","EMI & Loans"],
+  ["calculators","Calculators"],["goals","Goals & Reminders"],["markets","Markets"],
+  ["learn","Learn"],["membership","Membership"],["settings","Settings"],
+];
+let activePage = "dashboard", journalTab = "futures";
+const PERSONA_FORMS = {
+  job: { title:"Job & Salary", kinds:[["income","Income"],["expense","Expense"],["bill","Bill"],["goal","Savings Goal"]] },
+  business: { title:"Business", kinds:[["sale","Sale"],["expense","Expense"],["receivable","Receivable"],["payable","Payable"]] },
+  sip: { title:"SIP & Investment", kinds:[["sip","Monthly SIP"],["investment","Investment"],["goal","Goal"]] },
+  emi: { title:"EMI & Loans", kinds:[["loan","Loan (balance)"],["payment","EMI Payment"]] },
+  money: { title:"Goals & Reminders", kinds:[["goal","Goal"],["reminder","Reminder"]] },
+};
+function isPro() {
+  return currentUser && ["QUARTER_PASS","ANNUAL_VISION"].includes(currentUser.plan);
 }
+async function loadUserData() {
+  const [e, t, d] = await Promise.all([
+    apiFetch("/api/entries"), apiFetch("/api/trades"), apiFetch("/api/dca-plans"),
+  ]);
+  entries = e.data.entries || [];
+  trades = t.data.trades || [];
+  dcaPlans = d.data.plans || [];
+}
+async function enterApp() {
+  if (!currentUser) { openAuth("login"); return; }
+  const me = await apiFetch("/api/me").catch(() => null);
+  if (!me || !me.res.ok) { logout(); openAuth("login"); return; }
+  currentUser = me.data.user;
+  localStorage.setItem("pv_user", JSON.stringify(currentUser));
+  if (currentUser.base_currency && CUR[currentUser.base_currency]) displayCurrency = currentUser.base_currency;
+  await loadUserData();
+  $("publicView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  renderApp();
+  window.scrollTo({ top:0 });
+}
+function renderApp() {
+  const admin = currentUser.role === "admin";
+  const pages = [...APP_PAGES];
+  if (admin) pages.push(["admin","Admin Panel"]);
+  $("appView").innerHTML = `<div class="appShell">
+    <aside class="sidebar">
+      <a class="brand" href="#" id="appBrand"><span class="logoMark"></span>PARTH&nbsp;VISION</a>
+      <nav class="sideNav">
+        ${pages.map(([k,t])=>`<button data-page="${k}" class="${k===activePage?"active":""}">${t}${k==="admin"?' <span class="badge">Admin Only</span>':""}</button>`).join("")}
+        <button id="logoutBtn">Log Out</button>
+      </nav>
+    </aside>
+    <main class="appMain">
+      <div class="tickerBar" style="border:1px solid var(--line);border-radius:14px;margin-bottom:20px">
+        <div class="tickerTrack appTickerTrack">${tickerHtml()}</div></div>
+      <div class="appTop">
+        <h2 id="appPageTitle"></h2>
+        <div class="topRight">
+          <select class="currencySelect" id="currencySelect" aria-label="Display currency">${currencyOptions(displayCurrency)}</select>
+          <span class="userChip">${esc(currentUser.handle)}${admin?" · Admin":""} · ${isPro()?"Pro":"Free"}</span>
+        </div>
+      </div>
+      <p style="color:var(--muted);margin-bottom:24px">Totals show in ${esc(displayCurrency)}. Entries keep their own currency and convert automatically.</p>
+      <div id="appPageMount"></div>
+    </main>
+  </div>`;
+  document.querySelectorAll(".sideNav [data-page]").forEach((b) =>
+    b.addEventListener("click", () => { activePage = b.dataset.page; renderApp(); }));
+  $("logoutBtn").addEventListener("click", logout);
+  $("appBrand").addEventListener("click", (e) => { e.preventDefault(); activePage = "dashboard"; renderApp(); });
+  $("currencySelect").addEventListener("change", async (e) => {
+    displayCurrency = e.target.value;
+    localStorage.setItem("pv_currency", displayCurrency);
+    renderApp();
+    apiFetch("/api/account/settings", { method:"POST",
+      body: JSON.stringify({ baseCurrency: displayCurrency }) }).catch(() => {});
+  });
+  const titles = Object.fromEntries([...APP_PAGES, ["admin","Admin Panel"]]);
+  $("appPageTitle").textContent = titles[activePage] || "Dashboard";
+  renderAppPage();
+}
+function statCard(k, v, d) {
+  return `<div class="stat"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="d">${esc(d||"")}</div></div>`;
+}
+function personaEntries(persona, kind) {
+  return entries.filter((e) => e.persona === persona && (!kind || e.kind === kind));
+}
+function totalOf(list) { return sumConverted(list, "amount", "currency").total; }
+function healthScore() {
+  const income = totalOf(personaEntries("job","income"));
+  const expenses = totalOf(personaEntries("job","expense")) + totalOf(personaEntries("job","bill"));
+  const sip = totalOf(personaEntries("sip"));
+  const emi = totalOf(personaEntries("emi","payment"));
+  if (!income && !expenses && !sip && !emi) return null;
+  let score = 50; const reasons = [];
+  if (income > 0) {
+    const savingsRate = (income - expenses) / income;
+    score += Math.max(-25, Math.min(25, savingsRate * 60));
+    reasons.push("Savings rate " + Math.round(savingsRate*100) + "% of income");
+    const emiRatio = emi / income;
+    if (emiRatio > 0.4) { score -= 15; reasons.push("EMI is above 40% of income — reduce debt load first"); }
+    else if (emi > 0) reasons.push("EMI load is within a safer range");
+    if (sip > 0) { score += 10; reasons.push("Regular investing is active"); }
+  }
+  return { score: Math.max(0, Math.min(100, Math.round(score))), reasons };
+}
+function dashboardHtml() {
+  const fut = trades.filter((t)=>t.market_type!=="spot");
+  const spot = trades.filter((t)=>t.market_type==="spot");
+  const pnl = sumConverted(fut, "pnl", "currency").total;
+  const health = healthScore();
+  const cards = [
+    ["Trading (Futures)", fut.length ? fmtMoney(pnl, displayCurrency) : "—", fut.length + " journal trades · capital kept separate"],
+    ["Spot & DCA", spot.length ? fmtMoney(totalOf(spot.map((t)=>({amount:num(t.entry_price)*num(t.quantity||t.lot_size),currency:t.currency}))), displayCurrency) : "—", spot.length + " spot buys recorded"],
+    ["Job & Salary", personaEntries("job").length ? fmtMoney(totalOf(personaEntries("job","income"))-totalOf(personaEntries("job","expense")), displayCurrency) : "—", "Income minus expenses"],
+    ["Business", personaEntries("business").length ? fmtMoney(totalOf(personaEntries("business","sale"))-totalOf(personaEntries("business","expense")), displayCurrency) : "—", "Sales minus expenses"],
+    ["SIP & Investment", personaEntries("sip").length ? fmtMoney(totalOf(personaEntries("sip")), displayCurrency) : "—", personaEntries("sip").length + " SIP / investment entries"],
+    ["EMI & Loans", personaEntries("emi").length ? fmtMoney(totalOf(personaEntries("emi","loan")), displayCurrency) : "—", "Total loan balance recorded"],
+  ];
+  return `<div class="card" style="margin-bottom:18px">
+      <div class="dashHead"><h3>Money Command Center</h3><span class="badge">${isPro()?"Pro Member":"Free Starter"}</span></div>
+      ${health ? `<div class="grid g2"><div>${statCard("Money Health Score", health.score + " / 100", health.reasons.join(" · "))}
+        <div class="meter"><i style="width:${health.score}%"></i></div></div>
+        <div>${statCard("Display Currency", displayCurrency, "Change it any time from the selector above")}</div></div>`
+      : `<div class="empty">Your Money Health Score appears here once you add income, expenses, SIP or EMI entries.<br>Start with Job &amp; Salary or Trading Journal from the menu.</div>`}
+    </div>
+    <div class="grid g3">${cards.map(([k,v,d])=>statCard(k,v,d)).join("")}</div>
+    <div class="card" style="margin-top:18px"><h3>Goals &amp; reminders</h3>
+      ${personaEntries("money").length ? entryTable(personaEntries("money"))
+        : `<div class="empty">No goals or reminders yet — add your first in Goals &amp; Reminders.</div>`}
+    </div>`;
+}
+function entryTable(list) {
+  if (!list.length) return `<div class="empty">No entries yet — add your first below.</div>`;
+  return `<div class="tableWrap"><table><thead><tr><th>Title</th><th>Type</th><th>Amount</th><th>In ${esc(displayCurrency)}</th><th>Date</th><th></th></tr></thead>
+  <tbody>${list.map((e)=>`<tr>
+    <td><b>${esc(e.title || "Entry")}</b></td><td>${esc(e.kind)}</td>
+    <td>${e.amount===null?"—":fmtMoney(e.amount, e.currency)} <span style="color:var(--muted)">${esc(e.currency)}</span></td>
+    <td>${e.amount===null?"—":moneyIn(e.amount, e.currency)}</td>
+    <td>${e.due_date ? esc(String(e.due_date).slice(0,10)) : new Date(e.created_at).toLocaleDateString()}</td>
+    <td><button class="btn small danger" data-del-entry="${e.id}">Delete</button></td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+function entryFormHtml(persona) {
+  const conf = PERSONA_FORMS[persona];
+  return `<form class="entryForm" data-entry-form="${persona}">
+    <h3>Add entry</h3>
+    <div class="formGrid">
+      <div><label>Type</label><select name="kind">${conf.kinds.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select></div>
+      <div><label>Title</label><input name="title" placeholder="e.g. March salary" required></div>
+      <div><label>Amount</label><input name="amount" type="number" step="0.01" placeholder="0"></div>
+      <div><label>Currency</label><select name="currency">${currencyOptions(displayCurrency)}</select></div>
+      <div><label>Date / due date</label><input name="dueDate" type="date"></div>
+      <div><label>Note</label><input name="note" placeholder="Optional note"></div>
+    </div>
+    <div class="rowBtns"><button class="btn gold" type="submit">Save Entry</button></div>
+    <p class="msg" data-form-msg></p>
+  </form>`;
+}
+function personaPageHtml(persona) {
+  const list = personaEntries(persona);
+  let stats = "";
+  if (persona === "job") {
+    const inc = totalOf(personaEntries("job","income")), exp = totalOf(personaEntries("job","expense"))+totalOf(personaEntries("job","bill"));
+    stats = [statCard("Income", list.length?fmtMoney(inc,displayCurrency):"—","Total recorded"),
+      statCard("Expenses & Bills", list.length?fmtMoney(exp,displayCurrency):"—","Total recorded"),
+      statCard("Surplus", list.length?fmtMoney(inc-exp,displayCurrency):"—", inc?Math.round((inc-exp)/inc*100)+"% savings rate":"Add income to see savings rate")].join("");
+  } else if (persona === "business") {
+    const sale = totalOf(personaEntries("business","sale")), exp = totalOf(personaEntries("business","expense"));
+    stats = [statCard("Sales", list.length?fmtMoney(sale,displayCurrency):"—","Total recorded"),
+      statCard("Expenses", list.length?fmtMoney(exp,displayCurrency):"—","Total recorded"),
+      statCard("Net Profit", list.length?fmtMoney(sale-exp,displayCurrency):"—", sale?Math.round((sale-exp)/sale*100)+"% net margin":"Add sales to see margin")].join("");
+  } else if (persona === "sip") {
+    stats = [statCard("Monthly SIP", personaEntries("sip","sip").length?fmtMoney(totalOf(personaEntries("sip","sip")),displayCurrency):"—","Sum of SIP entries"),
+      statCard("Total Invested", list.length?fmtMoney(totalOf(list),displayCurrency):"—","All SIP and investments"),
+      statCard("Plans", String(personaEntries("sip","sip").length),"Active SIP entries")].join("");
+  } else if (persona === "emi") {
+    stats = [statCard("Loan Balance", personaEntries("emi","loan").length?fmtMoney(totalOf(personaEntries("emi","loan")),displayCurrency):"—","Total recorded balance"),
+      statCard("EMI Paid", personaEntries("emi","payment").length?fmtMoney(totalOf(personaEntries("emi","payment")),displayCurrency):"—","Total payments recorded"),
+      statCard("Loans", String(personaEntries("emi","loan").length),"Loans tracked")].join("");
+  } else {
+    stats = [statCard("Goals", String(personaEntries("money","goal").length),"Goals set"),
+      statCard("Reminders", String(personaEntries("money","reminder").length),"Reminders set"),
+      statCard("Goal Amount", list.length?fmtMoney(totalOf(list),displayCurrency):"—","Total goal value")].join("");
+  }
+  return `<div class="grid g3" style="margin-bottom:18px">${stats}</div>
+    <div class="card"><h3>${esc(PERSONA_FORMS[persona].title)} entries</h3>
+    ${entryTable(list)}${entryFormHtml(persona)}</div>`;
+}
+function bindEntryForms() {
+  document.querySelectorAll("[data-entry-form]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const msg = form.querySelector("[data-form-msg]");
+      msg.textContent = "Saving...";
+      const { res, data } = await apiFetch("/api/entries", { method:"POST", body: JSON.stringify({
+        persona: form.dataset.entryForm, kind: fd.get("kind"), title: fd.get("title"),
+        amount: fd.get("amount") === "" ? null : Number(fd.get("amount")),
+        currency: fd.get("currency"), dueDate: fd.get("dueDate") || null,
+        data: { note: fd.get("note") || "" } }) });
+      if (res.ok) { await loadUserData(); renderApp(); }
+      else msg.textContent = data.error || "Could not save. Please try again.";
+    });
+  });
+  document.querySelectorAll("[data-del-entry]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      await apiFetch("/api/entries/" + b.dataset.delEntry, { method:"DELETE" });
+      await loadUserData(); renderApp();
+    }));
+}
+
+
+/* ---------- Trading Journal: Futures + Spot & DCA ---------- */
+function journalHtml() {
+  const fut = trades.filter((t) => t.market_type !== "spot");
+  const spot = trades.filter((t) => t.market_type === "spot");
+  let body = "";
+  if (journalTab === "futures") {
+    const wins = fut.filter((t)=>num(t.pnl)>0), losses = fut.filter((t)=>num(t.pnl)<0);
+    const grossWin = sumConverted(wins,"pnl","currency").total;
+    const grossLoss = Math.abs(sumConverted(losses,"pnl","currency").total);
+    const net = sumConverted(fut,"pnl","currency").total;
+    body = `<div class="grid g4" style="margin-bottom:18px">
+      ${statCard("Net P&L", fut.length?fmtMoney(net,displayCurrency):"—", fut.length+" futures trades")}
+      ${statCard("Win Rate", fut.length?Math.round(wins.length/fut.length*100)+"%":"—", wins.length+" wins · "+losses.length+" losses")}
+      ${statCard("Profit Factor", grossLoss? (grossWin/grossLoss).toFixed(2) : "—", "Gross win ÷ gross loss")}
+      ${statCard("Long / Short", fut.length? fut.filter((t)=>t.side==="BUY").length+" / "+fut.filter((t)=>t.side==="SELL").length : "—", "Your direction split")}
+    </div>
+    <div class="card"><h3>Futures trades</h3>
+      ${fut.length ? `<div class="tableWrap"><table><thead><tr><th>Pair</th><th>Side</th><th>Entry</th><th>Exit</th><th>Leverage</th><th>Qty/Lot</th><th>P&L</th><th>Date</th><th></th></tr></thead>
+      <tbody>${fut.map((t)=>`<tr><td><b>${esc(t.symbol)}</b></td>
+        <td><span class="badge ${t.side==="BUY"?"green":"red"}">${t.side==="BUY"?"Long":"Short"}</span></td>
+        <td>${t.entry_price??"—"}</td><td>${t.exit_price??"—"}</td><td>${t.leverage?esc(t.leverage)+"x":"—"}</td>
+        <td>${t.quantity??t.lot_size??"—"}</td>
+        <td class="${num(t.pnl)>=0?"up":"down"}">${moneyIn(t.pnl,t.currency)}</td>
+        <td>${new Date(t.traded_at).toLocaleDateString()}</td>
+        <td><button class="btn small danger" data-del-trade="${t.id}">Delete</button></td></tr>`).join("")}
+      </tbody></table></div>` : `<div class="empty">No futures trades yet — add your first below. Record every trade, win or loss.</div>`}
+      <form class="entryForm" id="futuresForm"><h3>Add futures trade</h3>
+        <div class="formGrid">
+          <div><label>Pair / symbol</label><input name="symbol" placeholder="XAUUSD / BTCUSDT" required></div>
+          <div><label>Direction</label><select name="side"><option value="BUY">Long</option><option value="SELL">Short</option></select></div>
+          <div><label>Entry price</label><input name="entryPrice" type="number" step="any"></div>
+          <div><label>Exit price</label><input name="exitPrice" type="number" step="any"></div>
+          <div><label>Leverage (x)</label><input name="leverage" type="number" step="any" placeholder="1"></div>
+          <div><label>Quantity / lot</label><input name="quantity" type="number" step="any"></div>
+          <div><label>P&L</label><input name="pnl" type="number" step="any" placeholder="0"></div>
+          <div><label>Currency</label><select name="currency">${currencyOptions(displayCurrency)}</select></div>
+          <div><label>Mindset</label><select name="mindset"><option>Calm / Disciplined</option><option>Fearful</option><option>Greedy</option><option>Revenge</option><option>FOMO</option></select></div>
+          <div><label>Notes</label><input name="notes" placeholder="Why did you take it?"></div>
+        </div>
+        <div class="rowBtns"><button class="btn gold" type="submit">Save Trade</button></div>
+        <p class="msg" data-form-msg></p>
+      </form>
+    </div>`;
+  } else {
+    const byCoin = {};
+    for (const t of spot) {
+      const qty = num(t.quantity || t.lot_size), invested = num(t.entry_price) * qty;
+      byCoin[t.symbol] = byCoin[t.symbol] || { qty:0, invested:0, currency:t.currency, favourite:false, buys:0 };
+      byCoin[t.symbol].qty += qty;
+      const conv = convert(invested, t.currency || "USD", displayCurrency);
+      byCoin[t.symbol].invested += conv === null ? 0 : conv;
+      byCoin[t.symbol].favourite = byCoin[t.symbol].favourite || Boolean(t.is_favourite);
+      byCoin[t.symbol].buys++;
+    }
+    const holdings = Object.entries(byCoin);
+    const totalInvested = holdings.reduce((a,[,h])=>a+h.invested,0);
+    body = `<div class="grid g3" style="margin-bottom:18px">
+      ${statCard("Total Invested", spot.length?fmtMoney(totalInvested,displayCurrency):"—", spot.length+" spot buys")}
+      ${statCard("Coins Held", String(holdings.length), "Separate from futures data")}
+      ${statCard("DCA Plans", String(dcaPlans.length), dcaPlans.filter((p)=>p.status==="WATCHING").length+" filled / watching")}
+    </div>
+    <div class="card" style="margin-bottom:18px"><h3>Holdings (weighted average buy)</h3>
+      ${holdings.length ? `<div class="tableWrap"><table><thead><tr><th>Coin</th><th>Quantity</th><th>Avg Buy (${esc(displayCurrency)})</th><th>Invested</th><th>Buys</th><th>Favourite</th></tr></thead>
+      <tbody>${holdings.map(([sym,h])=>`<tr><td><b>${esc(sym)}</b></td><td>${h.qty}</td>
+        <td>${h.qty?fmtMoney(h.invested/h.qty,displayCurrency):"—"}</td>
+        <td>${fmtMoney(h.invested,displayCurrency)}</td><td>${h.buys}</td>
+        <td>${h.favourite?"★ Favourite":"—"}</td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="empty">No spot holdings yet — record your first spot buy below.</div>`}
+    </div>
+    <div class="card"><h3>Spot buys</h3>
+      ${spot.length ? `<div class="tableWrap"><table><thead><tr><th>Coin</th><th>Buy Price</th><th>Quantity</th><th>Invested</th><th>Date</th><th></th><th></th></tr></thead>
+      <tbody>${spot.map((t)=>`<tr><td><b>${esc(t.symbol)}</b></td><td>${t.entry_price??"—"}</td>
+        <td>${t.quantity??t.lot_size??"—"}</td>
+        <td>${moneyIn(num(t.entry_price)*num(t.quantity||t.lot_size), t.currency)}</td>
+        <td>${new Date(t.traded_at).toLocaleDateString()}</td>
+        <td><button class="btn small" data-fav-trade="${t.id}" data-fav="${t.is_favourite?"0":"1"}">${t.is_favourite?"★":"☆"} Favourite</button></td>
+        <td><button class="btn small danger" data-del-trade="${t.id}">Delete</button></td></tr>`).join("")}
+      </tbody></table></div>` : `<div class="empty">No spot buys yet — add your first below.</div>`}
+      <form class="entryForm" id="spotForm"><h3>Add spot buy / DCA</h3>
+        <div class="formGrid">
+          <div><label>Coin</label><input name="symbol" placeholder="BTC / ETH / SOL" required></div>
+          <div><label>Buy price</label><input name="entryPrice" type="number" step="any" required></div>
+          <div><label>Quantity</label><input name="quantity" type="number" step="any" required></div>
+          <div><label>Currency</label><select name="currency">${currencyOptions(displayCurrency)}</select></div>
+          <div><label>Favourite coin?</label><select name="isFavourite"><option value="">No</option><option value="1">Yes ★</option></select></div>
+          <div><label>Notes</label><input name="notes" placeholder="DCA plan, reason..."></div>
+        </div>
+        <div class="rowBtns"><button class="btn gold" type="submit">Save Spot Buy</button></div>
+        <p class="msg" data-form-msg></p>
+      </form>
+      <form class="entryForm" id="dcaPlanForm"><h3>Create DCA plan</h3>
+        <div class="formGrid">
+          <div><label>Symbol</label><input name="symbol" placeholder="SOLUSDT" required></div>
+          <div><label>Total capital (USD)</label><input name="totalCapitalUsd" type="number" step="any" required></div>
+          <div><label>Entry price</label><input name="entryPrice" type="number" step="any" required></div>
+          <div><label>Tranches</label><input name="tranches" type="number" value="4" min="1" max="5"></div>
+          <div><label>Dip per tranche (%)</label><input name="dipPct" type="number" step="any" value="10"></div>
+          <div><label>Exit gain (%)</label><input name="exitGainPct" type="number" step="any" value="5"></div>
+        </div>
+        <div class="rowBtns"><button class="btn" type="submit">Create DCA Plan</button></div>
+        <p class="msg" data-form-msg></p>
+        ${dcaPlans.length ? `<div class="tableWrap" style="margin-top:14px"><table><thead><tr><th>Symbol</th><th>Tranche</th><th>Planned Buy</th><th>Allocation</th><th>Status</th></tr></thead>
+        <tbody>${dcaPlans.map((p)=>`<tr><td><b>${esc(p.symbol)}</b></td><td>${p.tranche_no}</td><td>${p.planned_buy_price}</td>
+          <td>$${p.allocation_usd}</td><td>${esc(p.status)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      </form>
+    </div>`;
+  }
+  return `<div class="tabsRow">
+      <button class="ptab${journalTab==="futures"?" active":""}" data-journal="futures">Futures Journal</button>
+      <button class="ptab${journalTab==="spot"?" active":""}" data-journal="spot">Spot &amp; DCA Journal</button>
+    </div>${body}`;
+}
+function bindJournal() {
+  document.querySelectorAll("[data-journal]").forEach((b) =>
+    b.addEventListener("click", () => { journalTab = b.dataset.journal; renderApp(); }));
+  const submitTrade = async (form, marketType) => {
+    const fd = new FormData(form);
+    const msg = form.querySelector("[data-form-msg]");
+    msg.textContent = "Saving...";
+    const payload = { marketType, symbol: fd.get("symbol"), side: fd.get("side") || "BUY",
+      entryPrice: fd.get("entryPrice") === "" ? null : Number(fd.get("entryPrice")),
+      exitPrice: fd.get("exitPrice") === "" || fd.get("exitPrice") === null ? null : Number(fd.get("exitPrice")),
+      leverage: fd.get("leverage") ? Number(fd.get("leverage")) : null,
+      quantity: fd.get("quantity") ? Number(fd.get("quantity")) : null,
+      lotSize: fd.get("quantity") ? Number(fd.get("quantity")) : 0.01,
+      pnl: fd.get("pnl") ? Number(fd.get("pnl")) : 0,
+      currency: fd.get("currency"), mindset: fd.get("mindset") || "Calm / Disciplined",
+      isFavourite: fd.get("isFavourite") === "1", notes: fd.get("notes") || "" };
+    const { res, data } = await apiFetch("/api/trades", { method:"POST", body: JSON.stringify(payload) });
+    if (res.ok) { await loadUserData(); renderApp(); }
+    else msg.textContent = data.error || "Could not save. Please try again.";
+  };
+  const ff = $("futuresForm"); if (ff) ff.addEventListener("submit", (e)=>{e.preventDefault();submitTrade(ff,"futures");});
+  const sf = $("spotForm"); if (sf) sf.addEventListener("submit", (e)=>{e.preventDefault();submitTrade(sf,"spot");});
+  const df = $("dcaPlanForm");
+  if (df) df.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(df);
+    const msg = df.querySelector("[data-form-msg]");
+    const { res, data } = await apiFetch("/api/dca-plans", { method:"POST", body: JSON.stringify({
+      symbol: fd.get("symbol"), totalCapitalUsd: Number(fd.get("totalCapitalUsd")),
+      entryPrice: Number(fd.get("entryPrice")), tranches: Number(fd.get("tranches")),
+      dipPct: Number(fd.get("dipPct")), exitGainPct: Number(fd.get("exitGainPct")) }) });
+    if (res.ok) { await loadUserData(); renderApp(); }
+    else msg.textContent = data.error || "Could not create plan.";
+  });
+  document.querySelectorAll("[data-del-trade]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      await apiFetch("/api/trades/" + b.dataset.delTrade, { method:"DELETE" });
+      await loadUserData(); renderApp();
+    }));
+  document.querySelectorAll("[data-fav-trade]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      await apiFetch("/api/trades/" + b.dataset.favTrade, { method:"PATCH",
+        body: JSON.stringify({ isFavourite: b.dataset.fav === "1" }) });
+      await loadUserData(); renderApp();
+    }));
+}
+
+/* ---------- Other app pages ---------- */
+function learnHtml() {
+  return `<div class="grid g2">
+    ${[["Crypto","Custody, stablecoins, market structure and risk — before money goes in."],
+       ["Forex & Gold","Pairs, lot size, pip value, news risk and position sizing with dollar examples."],
+       ["Business Models","MLM and business-model maths, judged with numbers not promises."],
+       ["Financial Knowledge","Salary, SIP, loans and budgeting in rupees for Indian households."]]
+      .map(([t,d])=>`<div class="card"><h3>${t}</h3><p>${d}</p>
+        <p style="margin-top:12px"><span class="badge">Hindi videos · Zero hype</span></p></div>`).join("")}
+  </div>
+  <div class="card" style="margin-top:18px"><h3>Zero-hype standard</h3>
+  <p>No signals, no guaranteed returns, no fake income screenshots. Education and risk awareness only — your decisions remain yours.</p></div>`;
+}
+function membershipHtml() {
+  const expiry = currentUser.plan_expires_at
+    ? new Date(currentUser.plan_expires_at).toLocaleDateString() : null;
+  return `<div class="grid g2">
+    <div class="card"><h3>Your plan</h3>
+      <div class="price" style="font-size:36px">${isPro() ? "Pro Yearly" : "Free Starter"}</div>
+      <p>${isPro() ? "Premium is active" + (expiry ? " until " + expiry : "") + "."
+        : "You are on the free plan. Upgrade any time — wallet payment activates Premium automatically after on-chain verification."}</p>
+      <p style="margin-top:12px">Account: ${esc(currentUser.handle)} · ${esc(currentUser.email)}</p>
+    </div>
+    <div class="card proCard"><h3>Upgrade / renew Pro</h3>
+      <p>Pay <b>${PAY ? PAY.amountUsdt : 12} USDT</b> on BNB Smart Chain (BEP20) from any EVM wallet.
+      Premium activates automatically once the transaction is verified on-chain.
+      The admin can also grant Premium manually.</p>
+      <div class="rowBtns"><button class="btn gold" id="appUpgradeBtn">Go to Payment</button></div>
+    </div>
+  </div>`;
+}
+function settingsHtml() {
+  return `<div class="card" style="max-width:640px"><h3>Profile &amp; currency</h3>
+    <p>Handle ${esc(currentUser.handle)} · ${esc(currentUser.email)} · Plan ${isPro()?"Pro":"Free"}</p>
+    <form id="settingsForm">
+      <label>Base / display currency</label>
+      <select name="baseCurrency">${currencyOptions(displayCurrency)}</select>
+      <label>Country</label>
+      <input name="country" value="${esc(currentUser.country || "")}" placeholder="e.g. India">
+      <div class="rowBtns"><button class="btn gold" type="submit">Save Settings</button></div>
+      <p class="msg" data-form-msg></p>
+    </form>
+    <form id="passwordForm" class="entryForm"><h3>Change password</h3>
+      <label>Current password</label><input name="oldPassword" type="password" autocomplete="current-password">
+      <label>New password (at least 8 characters)</label><input name="newPassword" type="password" autocomplete="new-password">
+      <div class="rowBtns"><button class="btn" type="submit">Change Password</button></div>
+      <p class="msg" data-form-msg></p>
+    </form>
+  </div>`;
+}
+function bindSettings() {
+  const sf = $("settingsForm");
+  if (sf) sf.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(sf);
+    displayCurrency = fd.get("baseCurrency");
+    localStorage.setItem("pv_currency", displayCurrency);
+    const { res, data } = await apiFetch("/api/account/settings", { method:"POST",
+      body: JSON.stringify({ baseCurrency: displayCurrency, country: fd.get("country") }) });
+    if (res.ok) { currentUser.country = fd.get("country"); renderApp(); }
+    else sf.querySelector("[data-form-msg]").textContent = data.error || "Could not save settings.";
+  });
+  const pf = $("passwordForm");
+  if (pf) pf.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(pf);
+    const { res, data } = await apiFetch("/api/account/password", { method:"POST",
+      body: JSON.stringify({ oldPassword: fd.get("oldPassword"), newPassword: fd.get("newPassword") }) });
+    pf.querySelector("[data-form-msg]").textContent = res.ok ? "Password changed." : (data.error || "Could not change password.");
+  });
+  const up = $("appUpgradeBtn");
+  if (up) up.addEventListener("click", () => {
+    $("appView").classList.add("hidden");
+    $("publicView").classList.remove("hidden");
+    renderAuthButtons();
+    document.getElementById("paymentPanel").scrollIntoView({ behavior:"smooth" });
+  });
+}
+
+
+/* ---------- Admin Panel (admin account only) ---------- */
+let adminTab = "overview", adminRange = "7d", adminData = null, adminMembers = null;
+function barChart(rows, labelKey, valueKey) {
+  if (!rows || !rows.length) return `<div class="empty">No traffic recorded in this range yet.</div>`;
+  const max = Math.max(...rows.map((r)=>num(r[valueKey])), 1);
+  return `<div class="chartBox">${rows.map((r)=>`<div class="barCol" title="${esc(r[labelKey])}: ${r[valueKey]}">
+    <i style="height:${Math.max(3, Math.round(num(r[valueKey])/max*130))}px"></i>
+    <span>${esc(String(r[labelKey]).slice(5) || r[labelKey])}</span></div>`).join("")}</div>`;
+}
+function rankTable(rows, cols) {
+  if (!rows || !rows.length) return `<div class="empty">No data yet.</div>`;
+  return `<div class="tableWrap"><table><thead><tr>${cols.map((c)=>`<th>${c[0]}</th>`).join("")}</tr></thead>
+  <tbody>${rows.map((r)=>`<tr>${cols.map((c)=>`<td>${esc(r[c[1]] ?? "—")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+async function loadAdmin() {
+  const [dash, members] = await Promise.all([
+    apiFetch("/api/admin/dashboard?range=" + adminRange),
+    apiFetch("/api/admin/members" + ($("memberSearch") && $("memberSearch").value
+      ? "?q=" + encodeURIComponent($("memberSearch").value) : "")),
+  ]);
+  adminData = dash.data; adminMembers = members.data;
+}
+function adminHtml() {
+  const tabs = [["overview","Overview"],["traffic","Traffic & Visitors"],["insights","Trading Insights"],
+    ["members","Members & Payments"],["payment","Payment Settings"],["customise","Customise"]];
+  let body = `<div class="empty">Loading admin data...</div>`;
+  if (adminData && adminData.overview) {
+    const o = adminData.overview, t = adminData.traffic, ins = adminData.insights;
+    if (adminTab === "overview") {
+      body = `<div class="grid g4">
+        ${statCard("Total Users", o.totalUsers, o.new7d+" new in 7 days")}
+        ${statCard("Active Today", o.activeToday, o.active7d+" in 7d · "+o.active30d+" in 30d")}
+        ${statCard("Visitors Today", o.visitorsToday, o.visitorsInRange+" in selected range")}
+        ${statCard("Pro Members", o.proMembers, o.conversionPct+"% conversion")}
+        ${statCard("Revenue (USDT)", o.revenueUsdt, o.approvedPayments+" approved payments")}
+        ${statCard("Pending Payments", o.pendingPayments, "Waiting for review")}
+        ${statCard("Payments (30d)", o.approved30d, "Approved in last 30 days")}
+        ${statCard("Total Visits", o.visitsTotal, "All recorded page visits")}
+      </div>`;
+    } else if (adminTab === "traffic") {
+      body = `<div class="tabsRow">${[["today","Today"],["7d","7 Days"],["30d","30 Days"]]
+        .map(([k,t2])=>`<button class="ptab${adminRange===k?" active":""}" data-range="${k}">${t2}</button>`).join("")}</div>
+      <div class="card" style="margin-bottom:18px"><div class="dashHead"><h3>Visitors by hour (IST)</h3>
+        <span class="badge">Peak: ${t.peakHour===null?"—":t.peakHour+":00"}</span></div>
+        ${barChart(t.hourly,"hr","cnt")}</div>
+      <div class="card" style="margin-bottom:18px"><h3>Visitors by day (30 days)</h3>
+        ${barChart(t.daily.map((d)=>({day:String(d.day).slice(0,10),cnt:d.cnt})),"day","cnt")}</div>
+      <div class="grid g3">
+        <div class="card"><h3>Top pages</h3>${rankTable(t.topPages,[["Page","path"],["Visits","cnt"]])}</div>
+        <div class="card"><h3>Devices</h3>${rankTable(t.devices,[["Device","device"],["Visits","cnt"]])}</div>
+        <div class="card"><h3>Sources</h3>${rankTable(t.sources,[["Source","source"],["Visits","cnt"]])}</div>
+      </div>`;
+    } else if (adminTab === "insights") {
+      const s = ins.splits || {};
+      body = `<p class="msg" style="margin:0 0 16px">${esc(ins.privacy || "")}</p>
+      <div class="grid g4" style="margin-bottom:18px">
+        ${statCard("Futures Trades", s.futures ?? 0, "All members combined")}
+        ${statCard("Spot Buys", s.spot ?? 0, "All members combined")}
+        ${statCard("Long / Short", (s.longs??0)+" / "+(s.shorts??0), "Direction motive split")}
+        ${statCard("DCA Plans", ins.dca ? ins.dca.plans : 0, ins.dca ? ins.dca.members+" members · "+ins.dca.filled+" filled" : "")}
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3>Most-traded pairs</h3>${rankTable(ins.topPairs,[["Pair","symbol"],["Journal","market_type"],["Trades","cnt"]])}</div>
+        <div class="card"><h3>Favourite &amp; most-bought coins</h3>${rankTable(ins.topCoins,[["Coin","symbol"],["Buys","buys"],["Favourites","favourites"]])}</div>
+      </div>`;
+    } else if (adminTab === "members") {
+      const members = (adminMembers && adminMembers.members) || [];
+      const payments = (adminMembers && adminMembers.payments) || [];
+      body = `<div class="card" style="margin-bottom:18px"><h3>Members</h3>
+        <p style="margin-bottom:12px">Wallet payments verified on-chain activate Premium automatically. Manual grants are admin-only.</p>
+        <div class="formGrid"><div><label>Search handle or email</label>
+          <input id="memberSearch" placeholder="Search members"></div></div>
+        <div class="rowBtns"><button class="btn small" id="memberSearchBtn">Search</button></div>
+        <div class="tableWrap" style="margin-top:16px"><table>
+        <thead><tr><th>Member</th><th>Plan</th><th>Expiry</th><th>Joined</th><th>Last Active</th><th>Premium Control</th></tr></thead>
+        <tbody>${members.length ? members.map((m)=>{
+          const pro = ["QUARTER_PASS","ANNUAL_VISION"].includes(m.plan);
+          return `<tr><td><b>${esc(m.handle)}</b><br><span style="color:var(--muted)">${esc(m.email)}</span></td>
+          <td><span class="badge ${pro?"":"grey"}">${pro?"Pro":"Free"}</span></td>
+          <td>${m.plan_expires_at?new Date(m.plan_expires_at).toLocaleDateString():"—"}</td>
+          <td>${new Date(m.created_at).toLocaleDateString()}</td>
+          <td>${m.last_active_at?new Date(m.last_active_at).toLocaleDateString():"—"}</td>
+          <td>${pro
+            ? `<button class="btn small danger" data-premium="remove" data-email="${esc(m.email)}">Remove Premium</button>`
+            : `<button class="btn small gold" data-premium="grant" data-email="${esc(m.email)}">Grant Premium</button>`}</td></tr>`;
+        }).join("") : `<tr><td colspan="6">No members found.</td></tr>`}</tbody></table></div>
+        <p class="msg" id="memberMsg"></p></div>
+      <div class="card"><h3>Payments</h3>
+        ${payments.length ? `<div class="tableWrap"><table>
+        <thead><tr><th>Member</th><th>Amount</th><th>Status</th><th>Tx Hash</th><th>Date</th><th>Review</th></tr></thead>
+        <tbody>${payments.map((p)=>`<tr><td>${esc(p.email)}</td><td>${p.amount_usd} USDT</td>
+          <td><span class="badge ${p.status==="APPROVED"?"green":p.status==="REJECTED"?"red":""}">${esc(p.status)}</span>
+          ${p.verification_note?`<br><span style="color:var(--muted);font-size:12.5px">${esc(p.verification_note)}</span>`:""}</td>
+          <td class="tickPrice" style="font-size:12px">${esc(String(p.tx_hash).slice(0,14))}...</td>
+          <td>${new Date(p.created_at).toLocaleDateString()}</td>
+          <td>${p.status==="UNDER_MANUAL_REVIEW"
+            ? `<button class="btn small gold" data-review="APPROVE" data-id="${p.id}">Approve</button>
+               <button class="btn small danger" data-review="REJECT" data-id="${p.id}">Reject</button>` : "—"}</td></tr>`).join("")}
+        </tbody></table></div>` : `<div class="empty">No payments yet.</div>`}
+      </div>`;
+    } else if (adminTab === "payment") {
+      body = `<div class="card" style="max-width:680px"><span class="badge">Admin Only</span>
+        <h3 style="margin-top:14px">Payment Settings</h3>
+        <p>Set the BEP20 wallet address that receives Pro payments. Until an address is set, the website tells users payments are not configured and shows no address.</p>
+        <label for="adminPayAddress">Receiving address (BEP20)</label>
+        <input id="adminPayAddress" placeholder="0x..." autocomplete="off" spellcheck="false"
+          value="${PAY && PAY.receivingAddress ? esc(PAY.receivingAddress) : ""}">
+        <label for="adminPayAmount">Pro price (USDT / year)</label>
+        <input id="adminPayAmount" type="number" min="0" step="0.01" value="${PAY ? PAY.amountUsdt : 12}">
+        <div class="rowBtns"><button class="btn gold" id="adminPaySave">Save Payment Settings</button></div>
+        <p class="msg" id="adminPayMsg"></p></div>`;
+    } else if (adminTab === "customise") {
+      const site = (adminData.config && adminData.config.site) || {};
+      const feats = site.features || {};
+      const disabled = site.tickerDisabled || [];
+      const symbols = marketItems.map((i)=>i.symbol);
+      body = `<div class="card" style="max-width:760px"><h3>Customise website</h3>
+        <form id="customiseForm">
+          <label>Announcement banner (public site, blank = hidden)</label>
+          <input name="announcement" value="${esc(site.announcement || "")}" placeholder="e.g. Pro Yearly now live">
+          <label>Pro plan name</label>
+          <input name="planName" value="${esc((adminData.config||{}).annualVisionName || "Annual Vision")}">
+          ${[["journal","Trading Journal"],["dca","Spot & DCA"],["calculators","Calculators"],["learn","Learn"],["markets","Markets"]]
+            .map(([k,t2])=>`<div class="switchRow"><span>${t2}</span>
+              <input type="checkbox" name="feat-${k}" ${feats[k]!==false?"checked":""}></div>`).join("")}
+          <div class="switchRow"><span><b>Maintenance mode</b> (members cannot log in)</span>
+            <input type="checkbox" name="maintenanceMode" ${site.maintenanceMode?"checked":""}></div>
+          <label>Ticker symbols shown (uncheck to hide)</label>
+          <div class="grid g4" style="gap:8px">
+            ${symbols.map((s)=>`<label style="margin:0;font-size:13.5px">
+              <input type="checkbox" name="tick" value="${esc(s)}" ${disabled.includes(s)?"":"checked"} style="width:auto"> ${esc(s)}</label>`).join("")}
+          </div>
+          <div class="rowBtns"><button class="btn gold" type="submit">Save Customisation</button></div>
+          <p class="msg" data-form-msg></p>
+        </form></div>`;
+    }
+  }
+  return `<p class="msg" style="margin:0 0 14px">Visible only to the admin account. Members never see this panel.</p>
+    <div class="tabsRow">${tabs.map(([k,t])=>`<button class="ptab${adminTab===k?" active":""}" data-admin-tab="${k}">${t}</button>`).join("")}</div>
+    ${body}`;
+}
+function bindAdmin() {
+  document.querySelectorAll("[data-admin-tab]").forEach((b) =>
+    b.addEventListener("click", async () => { adminTab = b.dataset.adminTab; await loadAdmin(); renderApp(); }));
+  document.querySelectorAll("[data-range]").forEach((b) =>
+    b.addEventListener("click", async () => { adminRange = b.dataset.range; await loadAdmin(); renderApp(); }));
+  const searchBtn = $("memberSearchBtn");
+  if (searchBtn) searchBtn.addEventListener("click", async () => { await loadAdmin(); renderApp(); });
+  document.querySelectorAll("[data-premium]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const { res, data } = await apiFetch("/api/admin/members/premium", { method:"POST",
+        body: JSON.stringify({ email: b.dataset.email, action: b.dataset.premium, months: 12 }) });
+      if (res.ok) { await loadAdmin(); renderApp(); }
+      else { const m = $("memberMsg"); if (m) m.textContent = data.error || "Could not update premium."; }
+    }));
+  document.querySelectorAll("[data-review]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      await apiFetch("/api/admin/payments/review", { method:"POST",
+        body: JSON.stringify({ paymentId: b.dataset.id, decision: b.dataset.review }) });
+      await loadAdmin(); renderApp();
+    }));
+  const save = $("adminPaySave");
+  if (save) save.addEventListener("click", async () => {
+    const address = $("adminPayAddress").value.trim();
+    const amount = Number($("adminPayAmount").value);
+    if (address && !/^0x[0-9a-fA-F]{40}$/.test(address)) {
+      $("adminPayMsg").textContent = "Enter a valid BEP20 address (0x + 40 hex characters), or leave it empty to disable payments.";
+      return;
+    }
+    if (!(amount > 0)) { $("adminPayMsg").textContent = "Enter a positive USDT amount."; return; }
+    $("adminPayMsg").textContent = "Saving...";
+    const { res, data } = await apiFetch("/api/admin/payment-settings", { method:"POST",
+      body: JSON.stringify({ receivingAddress: address, amountUsdt: amount }) });
+    if (res.ok) {
+      $("adminPayMsg").textContent = "Saved. Users can now pay " + amount + " USDT (BEP20) to this address.";
+      await loadConfig(); loadPaymentConfig();
+    } else $("adminPayMsg").textContent = data.error || "Could not save payment settings.";
+  });
+  const cf = $("customiseForm");
+  if (cf) cf.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(cf);
+    const features = {};
+    for (const k of ["journal","dca","calculators","learn","markets"]) features[k] = fd.get("feat-"+k) === "on";
+    const shown = fd.getAll("tick");
+    const tickerDisabled = marketItems.map((i)=>i.symbol).filter((s)=>!shown.includes(s));
+    const { res, data } = await apiFetch("/api/admin/customise", { method:"POST", body: JSON.stringify({
+      announcement: fd.get("announcement"), planName: fd.get("planName"), features,
+      maintenanceMode: fd.get("maintenanceMode") === "on", tickerDisabled }) });
+    const msg = cf.querySelector("[data-form-msg]");
+    if (res.ok) { msg.textContent = "Saved and applied to the public website."; await loadConfig(); renderTickers(); await loadAdmin(); }
+    else msg.textContent = data.error || "Could not save customisation.";
+  });
+}
+
+/* ---------- App page router ---------- */
+function renderAppPage() {
+  const mount = $("appPageMount");
+  if (activePage === "dashboard") mount.innerHTML = dashboardHtml();
+  else if (activePage === "journal") {
+    mount.innerHTML = featureOn("journal") ? journalHtml()
+      : `<div class="empty">Trading Journal is temporarily unavailable.</div>`;
+    bindJournal();
+  }
+  else if (["job","business","sip","emi"].includes(activePage)) {
+    mount.innerHTML = personaPageHtml(activePage); bindEntryForms();
+  }
+  else if (activePage === "goals") { mount.innerHTML = personaPageHtml("money"); bindEntryForms(); }
+  else if (activePage === "calculators") {
+    mount.innerHTML = featureOn("calculators")
+      ? `<p style="color:var(--muted);margin-bottom:18px">Calculators follow your display currency (${esc(displayCurrency)}).</p>` + calculatorsHtml("app")
+      : `<div class="empty">Calculators are temporarily unavailable.</div>`;
+    if (featureOn("calculators")) bindCalculators("app");
+  }
+  else if (activePage === "markets") {
+    mount.innerHTML = featureOn("markets") ? `<div id="appMarketsMount">${marketsHtml()}</div>`
+      : `<div class="empty">Markets are temporarily unavailable.</div>`;
+    bindMarkets();
+  }
+  else if (activePage === "learn") mount.innerHTML = featureOn("learn") ? learnHtml()
+    : `<div class="empty">Learn is temporarily unavailable.</div>`;
+  else if (activePage === "membership") { mount.innerHTML = membershipHtml(); bindSettings(); }
+  else if (activePage === "settings") { mount.innerHTML = settingsHtml(); bindSettings(); }
+  else if (activePage === "admin") {
+    if (currentUser.role !== "admin") { activePage = "dashboard"; renderApp(); return; }
+    mount.innerHTML = adminHtml(); bindAdmin();
+    if (!adminData) loadAdmin().then(() => { if (activePage === "admin") renderApp(); });
+  }
+}
+
+/* ---------- Wallet payments (preserved flow) ---------- */
+function payMsg(t) { const el = $("payMsg"); if (el) el.textContent = t; }
+
 function usdtToWeiHex(amount) {
   const str = String(amount).trim();
   if (!/^\d+(\.\d{1,18})?$/.test(str)) return null;
@@ -992,12 +1609,12 @@ async function loadPaymentConfig() {
   $("payAmount").textContent = amt;
   $("proPrice").textContent = "$" + PAY.amountUsdt;
   $("connectPayBtn").textContent = "Pay " + amt + " (BEP20)";
-  $("adminPayAmount").value = PAY.amountUsdt;
+  if ($("adminPayAmount")) $("adminPayAmount").value = PAY.amountUsdt;
   if (PAY.configured && PAY.receivingAddress) {
     $("payConfigMsg").textContent = "Network: BNB Smart Chain (BEP20) · Token: USDT · Amount: " + amt + " for one year of Pro.";
     $("payAddress").textContent = PAY.receivingAddress;
     $("manualPay").classList.remove("hidden");
-    $("adminPayAddress").value = PAY.receivingAddress;
+    if ($("adminPayAddress")) $("adminPayAddress").value = PAY.receivingAddress;
   } else {
     $("payConfigMsg").textContent = "Payments are not configured yet. The admin has not set a receiving wallet address, so please do not send any payment yet. You can still connect your wallet below.";
     $("manualPay").classList.add("hidden");
@@ -1130,37 +1747,29 @@ $("connectPayBtn").addEventListener("click", async () => {
   }
 });
 /* Admin payment settings: visible only to a logged-in admin */
-async function maybeShowAdmin() {
-  const headers = authHeaders();
-  if (!headers) return;
-  try {
-    const res = await fetch("/api/me", { headers });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok && data.user && data.user.role === "admin") $("adminPanel").classList.remove("hidden");
-  } catch { /* not logged in */ }
-}
-$("adminPaySave").addEventListener("click", async () => {
-  const headers = authHeaders();
-  if (!headers) { $("adminPayMsg").textContent = "Log in as admin first."; return; }
-  const receivingAddress = $("adminPayAddress").value.trim();
-  const amountUsdt = Number($("adminPayAmount").value);
-  if (receivingAddress && !/^0x[0-9a-fA-F]{40}$/.test(receivingAddress)) {
-    $("adminPayMsg").textContent = "Enter a valid BEP20 address (0x + 40 hex characters), or leave it empty to disable payments."; return;
+
+
+/* ---------- Init ---------- */
+(async () => {
+  renderAuthButtons();
+  renderPublicCalculators();
+  await loadConfig();
+  loadPaymentConfig();
+  await loadFx();
+  renderPublicCalculators();
+  loadTicker(); loadCalendar(); loadStrength();
+  setInterval(loadTicker, 60000);
+  setInterval(loadStrength, 60000);
+  setInterval(loadCalendar, 5*60000);
+  fetch("/api/visit", { method:"POST", headers: authHeaders() || {"Content-Type":"application/json"},
+    body: JSON.stringify({ path: location.pathname, referrer: document.referrer }) }).catch(() => {});
+  if (currentUser && localStorage.getItem("pv_token")) {
+    const me = await apiFetch("/api/me").catch(() => null);
+    if (me && me.res.ok) { currentUser = me.data.user; renderAuthButtons(); }
+    else { localStorage.removeItem("pv_token"); localStorage.removeItem("pv_user"); currentUser = null; renderAuthButtons(); }
   }
-  if (!(amountUsdt > 0)) { $("adminPayMsg").textContent = "Enter a positive USDT amount."; return; }
-  $("adminPayMsg").textContent = "Saving...";
-  try {
-    const res = await fetch("/api/admin/payment-settings", { method: "POST", headers,
-      body: JSON.stringify({ receivingAddress, amountUsdt }) });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) { $("adminPayMsg").textContent = "Saved. Users can now pay " + amountUsdt + " USDT (BEP20) to this address."; loadPaymentConfig(); }
-    else $("adminPayMsg").textContent = data.error || "Could not save payment settings.";
-  } catch { $("adminPayMsg").textContent = "Server not reachable. Settings were not saved."; }
-});
-loadPaymentConfig();
-maybeShowAdmin();
-fetch("/api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: "/" }) }).catch(() => {});
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+})();
+
 </script>
 </body>
 </html>
