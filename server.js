@@ -1,14 +1,14 @@
 "use strict";
 /*
- * Parth Vision platform server (v4.1)
+ * Parth Vision platform server (v4.2)
  * - Serves the English-only frontend (index.html, sw.js)
  * - Preserves the v3 API contracts: auth, trades, DCA, watchlist,
  *   DCA plans, manual payments, admin overview/pricing/review
  * - Adds a generic per-user entries API for the five persona dashboards
  *   (trader, job, business, sip, emi) plus money goals/reminders
- * - Without DATABASE_URL it runs in demo mode: static site + health/config
- *   only, so the design can be previewed anywhere. Real accounts and saved
- *   data require PostgreSQL via DATABASE_URL. No secrets live in this repo.
+ * - Accounts and saved data require PostgreSQL via DATABASE_URL. Without
+ *   it, account APIs return a clear service-unavailable response.
+ *   No secrets live in this repo.
  */
 try { require("dotenv").config(); } catch { /* dotenv optional locally */ }
 const http = require("http");
@@ -164,7 +164,7 @@ async function verifyUsdtPayment(txHash, receivingAddress, requiredWei) {
 }
 
 async function initDb() {
-  if (!pool) { console.log("Demo mode: DATABASE_URL not set, accounts and saved data disabled."); return; }
+  if (!pool) { console.log("DATABASE_URL not set: accounts and saved data are unavailable."); return; }
   await pool.query(`
     CREATE TABLE IF NOT EXISTS app_config (
       id INT PRIMARY KEY DEFAULT 1,
@@ -288,7 +288,7 @@ async function initDb() {
 }
 
 async function authUser(req) {
-  if (!pool) return { user: null, reason: "DEMO_MODE" };
+  if (!pool) return { user: null, reason: "SERVICE_UNAVAILABLE" };
   const raw = req.headers.authorization || req.headers["x-auth-token"] || "";
   const token = raw.startsWith("Bearer ") ? raw.slice(7).trim() : String(raw).trim();
   if (!token) return { user: null, reason: "MISSING_TOKEN" };
@@ -362,15 +362,15 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "4.1.0",
-        mode: pool ? "database" : "demo",
+        ok: true, service: "parth-vision", version: "4.2.0",
+        database: pool ? "connected" : "unavailable",
         features: ["personas", "money-command-center", "entries", "trades", "dca", "watchlist", "dca-plans", "payments", "wallet-payments", "admin"],
       });
     }
     if (req.method === "GET" && p === "/api/config") return sendJson(res, 200, { config: await configPayload() });
 
     if (!pool && p.startsWith("/api/")) {
-      return sendJson(res, 503, { error: "Demo mode: set DATABASE_URL to enable accounts and saved data.", code: "DEMO_MODE" });
+      return sendJson(res, 503, { error: "Service temporarily unavailable. Please try again shortly.", code: "SERVICE_UNAVAILABLE" });
     }
 
     if (req.method === "POST" && p === "/api/visit") {
@@ -450,7 +450,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     /* Generic persona entries: one API powers Job, Business, SIP, EMI,
-       Money goals/reminders and trader notes/withdrawals/levels. */
+       Money goals/reminders and trader notes/withdrawals. */
     if (p === "/api/entries" && req.method === "GET") {
       const user = await requireUser(req, res); if (!user) return;
       const persona = url.searchParams.get("persona") || "";
@@ -767,5 +767,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 initDb()
-  .then(() => server.listen(PORT, () => console.log(`Parth Vision server running on ${PORT} (${pool ? "database" : "demo"} mode)`)))
+  .then(() => server.listen(PORT, () => console.log(`Parth Vision server running on ${PORT} (database ${pool ? "connected" : "unavailable"})`)))
   .catch((err) => { console.error("Database init failed:", err.message); process.exit(1); });
