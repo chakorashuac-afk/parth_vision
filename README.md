@@ -284,3 +284,9 @@ mouse-tilt 3D parallax, gentle float, glowing ring pulse and light
 sweep. No wobble/shake. Member app unchanged. Brand-colour YouTube
 (red play button) and Instagram (gradient camera) icons in header,
 About section and footer. CSS/GPU only, prefers-reduced-motion respected.
+Avatar guides on the homepage: Smart Questioner (female) and Premium
+Mentor (male), optimised embedded images (~19 KB each), gentle float,
+glow rings, rotating doubt/answer speech bubbles, links to Instagram
+and YouTube. Layered 3D background across the public homepage
+(aurora orbs, particles, perspective grid, mouse/scroll parallax).
+Help button label is now only "💬 Help".
