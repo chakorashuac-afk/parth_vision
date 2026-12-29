@@ -135,13 +135,21 @@ ul.tick li::before{content:"✓";position:absolute;left:2px;color:var(--green);f
 .ctaCard h2{margin-top:0}
 .ctaCard p{color:var(--muted);max-width:640px;margin:0 auto 26px;line-height:1.7}
 footer{border-top:1px solid var(--line);padding:52px 0 40px;color:var(--muted);font-size:14.5px;background:rgba(4,7,15,.6)}
-.foot-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:34px}
+.foot-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1.2fr;gap:30px}
 .foot-grid a.brand{display:flex;align-items:center;gap:13px;color:var(--text)}
 .footLogo{width:58px;height:58px;flex:none;border-radius:50%;background:var(--logo) center/cover no-repeat;border:1px solid rgba(103,199,255,.5);box-shadow:0 0 18px rgba(84,200,255,.4)}
 .foot-grid h4{font-family:"Sora",sans-serif;color:var(--text);font-size:15px;margin-bottom:14px}
 .foot-grid ul{list-style:none;display:grid;gap:9px}
 .foot-grid ul a:hover{color:var(--text)}
 .footNote{margin-top:16px;line-height:1.65;max-width:380px}
+.socialRow{display:inline-flex;gap:8px;align-items:center}
+.socialBtn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--muted);font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap}
+.socialBtn:hover{color:var(--gold);border-color:var(--gold)}
+.socialBtn.iconOnly{padding:7px}
+.aboutGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.valueList{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:12px 0 0;padding:0;list-style:none}
+.valueList li{color:var(--muted);font-size:14px}.valueList b{color:var(--text)}
+@media(max-width:880px){.aboutGrid{grid-template-columns:1fr}.valueList{grid-template-columns:1fr}}
 .footBottom{margin-top:38px;padding-top:22px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13.5px}
 .modal{position:fixed;inset:0;background:rgba(2,5,12,.82);display:none;place-items:center;z-index:90;padding:18px}
 .modal.open{display:grid}
@@ -349,6 +357,59 @@ input[type="date"],input[type="datetime-local"]{min-width:0;max-width:100%}
 .weekdayPick{display:flex;gap:6px;flex-wrap:wrap}.weekdayPick label{display:flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 10px;cursor:pointer}
 .viewToggle{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:880px){.schedWeek{grid-template-columns:1fr}.schedDay{min-height:0}.schedItem{flex-wrap:wrap}}
+
+/* ---- Cinematic public homepage (member app untouched) ---- */
+#publicView main{position:relative;overflow:hidden}
+.heroWrap{position:relative;isolation:isolate}
+.heroWrap::before{content:"";position:absolute;inset:-40px -10% auto;height:720px;z-index:-2;background:
+ radial-gradient(560px 340px at 18% 8%,rgba(103,199,255,.20),transparent 65%),
+ radial-gradient(620px 380px at 84% 0%,rgba(232,182,76,.16),transparent 65%),
+ radial-gradient(900px 520px at 50% 110%,rgba(47,123,255,.16),transparent 70%);
+ animation:aurora 14s ease-in-out infinite alternate}
+.heroWrap::after{content:"";position:absolute;left:-20%;right:-20%;bottom:-6px;height:300px;z-index:-1;pointer-events:none;
+ background:linear-gradient(rgba(103,199,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(103,199,255,.16) 1px,transparent 1px);
+ background-size:56px 56px;transform:perspective(520px) rotateX(62deg);transform-origin:bottom;
+ -webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.85),transparent 88%);mask-image:linear-gradient(to top,rgba(0,0,0,.85),transparent 88%)}
+@keyframes aurora{from{transform:translate3d(-2%,0,0) scale(1)}to{transform:translate3d(2%,2%,0) scale(1.06)}}
+.stars{position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:
+ radial-gradient(1.6px 1.6px at 12% 22%,rgba(255,255,255,.9),transparent 60%),
+ radial-gradient(1.3px 1.3px at 28% 64%,rgba(246,207,125,.9),transparent 60%),
+ radial-gradient(1.8px 1.8px at 46% 14%,rgba(255,255,255,.8),transparent 60%),
+ radial-gradient(1.3px 1.3px at 63% 42%,rgba(103,199,255,.95),transparent 60%),
+ radial-gradient(1.7px 1.7px at 78% 18%,rgba(255,255,255,.85),transparent 60%),
+ radial-gradient(1.3px 1.3px at 90% 56%,rgba(246,207,125,.9),transparent 60%),
+ radial-gradient(1.4px 1.4px at 36% 86%,rgba(255,255,255,.7),transparent 60%),
+ radial-gradient(1.5px 1.5px at 70% 82%,rgba(103,199,255,.8),transparent 60%);
+ animation:twinkle 5s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.45}to{opacity:1}}
+.candleFloat{position:absolute;z-index:-1;pointer-events:none;opacity:.5;filter:drop-shadow(0 0 14px rgba(103,199,255,.45));animation:floaty 7s ease-in-out infinite alternate}
+.candleFloat i{display:block;width:14px;margin:0 auto;border-radius:3px}
+.candleFloat::before,.candleFloat::after{content:"";display:block;width:2px;height:22px;margin:0 auto;background:currentColor}
+.cf1{left:3%;top:16%;color:#3ddc97}.cf1 i{height:74px;background:linear-gradient(#3ddc97,#1d9e6c)}
+.cf2{left:47%;top:6%;color:#ff6b7a;animation-delay:-2s}.cf2 i{height:52px;background:linear-gradient(#ff8a96,#d94a5c)}
+.cf3{right:3%;bottom:14%;color:#e8b64c;animation-delay:-4s}.cf3 i{height:88px;background:linear-gradient(#f6cf7d,#c9962e)}
+@keyframes floaty{from{transform:translateY(-9px)}to{transform:translateY(11px)}}
+#publicView .hero>*{animation:heroIn 1s cubic-bezier(.2,.8,.25,1) both}
+#publicView .hero>.stage{animation-delay:.18s}
+@keyframes heroIn{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+#publicView .stage>div{animation:logoFloat 7s ease-in-out infinite alternate;will-change:transform}
+@keyframes logoFloat{from{transform:translateY(-7px)}to{transform:translateY(9px)}}
+#publicView .logoCard{cursor:default;overflow:hidden;will-change:transform;transition:box-shadow .5s ease;
+ box-shadow:0 44px 110px rgba(47,123,255,.45),0 18px 44px rgba(0,0,0,.55),0 0 0 1px rgba(246,207,125,.35),0 0 64px rgba(232,182,76,.22)}
+#publicView .logoCard::before{content:"";position:absolute;inset:-14px;border-radius:44px;border:1px solid rgba(103,199,255,.5);
+ box-shadow:0 0 34px rgba(103,199,255,.35),inset 0 0 34px rgba(103,199,255,.18);animation:ringPulse 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes ringPulse{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:1;transform:scale(1.018)}}
+#publicView .logoCard::after{content:"";position:absolute;top:-30%;bottom:-30%;left:-70%;width:46%;pointer-events:none;
+ background:linear-gradient(100deg,transparent,rgba(255,255,255,.20) 45%,rgba(246,207,125,.30) 55%,transparent);
+ transform:skewX(-18deg);animation:shineSweep 6.5s ease-in-out infinite}
+@keyframes shineSweep{0%,55%{left:-70%}88%,100%{left:135%}}
+#publicView section.reveal{opacity:0;transform:translateY(36px);transition:opacity .85s ease,transform .85s cubic-bezier(.2,.8,.25,1)}
+#publicView section.reveal.in{opacity:1;transform:none}
+@media(max-width:880px){.cf2{display:none}.candleFloat{opacity:.32}}
+@media(prefers-reduced-motion:reduce){
+ #publicView .hero>*,#publicView .stage>div,#publicView .logoCard::before,#publicView .logoCard::after,
+ .heroWrap::before,.stars,.candleFloat{animation:none!important}
+ #publicView section.reveal{opacity:1;transform:none;transition:none}}
 </style>
 </head>
 <body>
@@ -361,14 +422,16 @@ input[type="date"],input[type="datetime-local"]{min-width:0;max-width:100%}
     <label class="burger" for="menuToggle" aria-label="Menu"><span></span><span></span><span></span></label>
     <nav>
       <a href="#personas">Dashboards</a><a href="#markets">Markets</a><a href="#journey">Journey</a>
-      <a href="#tools">Tools</a><a href="#learn">Learn</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+      <a href="#tools">Tools</a><a href="#learn">Learn</a><a href="#about">About</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
     </nav>
+    <span class="socialRow"><a class="socialBtn iconOnly" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener" title="Parth Vision on YouTube" aria-label="YouTube"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg></a><a class="socialBtn iconOnly" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener" title="Parth Vision on Instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg></a></span>
     <div id="authButtons"></div>
   </div>
   <div class="tickerBar" aria-label="Market prices"><div class="tickerTrack" id="publicTicker"></div><span class="tickerUpdated">Updating prices...</span></div>
 </header>
 
 <main id="top">
+  <div class="heroWrap"><div class="stars"></div><span class="candleFloat cf1"><i></i></span><span class="candleFloat cf2"><i></i></span><span class="candleFloat cf3"><i></i></span>
   <div class="wrap hero">
     <div>
       <p class="eyebrow">Trade With Purpose · Build With Vision</p>
@@ -387,12 +450,13 @@ input[type="date"],input[type="datetime-local"]{min-width:0;max-width:100%}
     </div>
     <div class="stage">
       <div>
-        <div class="logoCard" id="logoCard" aria-label="Parth Vision logo. Drag to rotate."></div>
-        <p class="dragHint">Drag the logo to rotate · See Beyond. Think Bigger. Lead Forward.</p>
+        <div class="logoCard" id="logoCard" aria-label="Parth Vision logo"></div>
+        <p class="dragHint">See Beyond. Think Bigger. Lead Forward.</p>
       </div>
     </div>
   </div>
 
+  </div>
   <div class="marquee"><div class="marqueeTrack" id="marqueeTrack"></div></div>
 
   <section id="personas"><div class="wrap">
@@ -437,6 +501,53 @@ input[type="date"],input[type="datetime-local"]{min-width:0;max-width:100%}
       <div class="card"><h3>Disciplined growth</h3><p>Capital growth with hard risk rules, reserve buffers and payout discipline. A target map, never a guarantee — losses are part of trading.</p></div>
       <div class="card"><h3>Core values</h3><p>Knowledge over blind following. Sustainable growth over unrealistic promises. Personal responsibility for every decision.</p></div>
       <div class="card"><h3>Zero-hype standard</h3><p>No signals. No profit promises. No overnight-rich claims. Every paid promotion disclosed. Education and risk awareness only.</p></div>
+    </div>
+  </div></section>
+
+
+  <section id="about"><div class="wrap">
+    <p class="eyebrow">About Parth Vision</p>
+    <h2>Trade With Purpose. Build With Vision.</h2>
+    <p class="sub">See Beyond. Think Bigger. Lead Forward. Parth Vision is a trading education, technology, performance intelligence and global trading community ecosystem. Its purpose is simple: help traders become disciplined, analytical and consistent — with structured education, a trading journal and dashboard, risk management, performance analytics and a community that learns together.</p>
+    <div class="aboutGrid">
+      <div class="card"><h3>The Vision</h3>
+        <p>Most traders do not fail for lack of tips — they fail for lack of system. Parth Vision replaces noise, hype and blind following with a clear journey:</p>
+        <p style="margin-top:10px"><b>Learn → Plan → Execute → Record → Analyze → Improve → Grow</b></p>
+        <ul class="valueList">
+          <li><b>Discipline</b> over Emotion</li><li><b>Risk Management</b> over Greed</li>
+          <li><b>Process</b> over Prediction</li><li><b>Consistency</b> over Short-term Results</li>
+          <li><b>Knowledge</b> over Blind Following</li><li><b>Sustainable Growth</b> over Unrealistic Promises</li>
+        </ul>
+        <p style="margin-top:12px">Four learning pillars: <b>Crypto</b>, <b>Forex</b>, <b>MLM / Business Models</b> and <b>Financial Knowledge</b> — explained with research and evidence, in plain language.</p>
+      </div>
+      <div class="card"><h3>YouTube — PARTH VISION</h3>
+        <p>Faceless, documentary-style Hindi videos that explain the real maths and risk behind Crypto, Forex, business models and financial decisions.</p>
+        <ul class="tick" style="margin-top:12px">
+          <li><b>Daily Shorts</b> — one clear idea every day</li>
+          <li><b>Sunday long videos</b> — deep, step-by-step explainers</li>
+          <li>Channel: <b>@PARTHVISION-PC</b></li>
+        </ul>
+        <div class="rowBtns" style="margin-top:14px"><a class="btn gold" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg>&nbsp; Subscribe on YouTube</a></div>
+      </div>
+      <div class="card"><h3>Instagram — @parthvision.pv</h3>
+        <p>Daily Hindi reels on trading discipline, risk, crypto and money maths — short, honest and practical.</p>
+        <ul class="tick" style="margin-top:12px">
+          <li><b>Daily reel at 7:30 PM IST</b> (weekends 8:00 PM IST)</li>
+          <li>Worked examples, not income screenshots</li>
+          <li>Account: <b>@parthvision.pv</b></li>
+        </ul>
+        <div class="rowBtns" style="margin-top:14px"><a class="btn gold" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg>&nbsp; Follow on Instagram</a></div>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card"><h3>This website — your money system</h3>
+        <p>One login for trader, job/salary earner, business owner, SIP investor and EMI payer. Trading Journal (Futures and Spot &amp; DCA), five money dashboards, Smart EMI and SIP calculators, live Markets with economic calendar and currency strength, price alerts, Schedule Planning, and a Help Assistant that answers in Hindi and English.</p>
+        <p style="margin-top:10px">Markets and tools are <b>free</b>. Pro Yearly is <b>12 USDT/year</b> (BEP20) for unlimited entries, full analytics and reports.</p>
+      </div>
+      <div class="card"><h3>Zero-hype standard</h3>
+        <p>Parth Vision is <b>education and risk awareness only</b>. We do not sell signals, never promise or imply profit, never show fake income screenshots, and disclose every paid promotion. Trading involves real risk, including loss of capital — anyone promising guaranteed returns is not telling you the truth.</p>
+        <p style="margin-top:10px"><b>Hype is easy. System, risk and discipline are the work.</b></p>
+      </div>
     </div>
   </div></section>
 
@@ -530,9 +641,15 @@ input[type="date"],input[type="datetime-local"]{min-width:0;max-width:100%}
       <li><a href="#learn">Business Models</a></li><li><a href="#learn">Financial Knowledge</a></li>
     </ul></div>
     <div><h4>Company</h4><ul>
-      <li><a href="#journey">Our Journey</a></li><li><a href="#faq">FAQ</a></li>
-      <li><a href="#pricing">Membership</a></li>
+      <li><a href="#about">About Parth Vision</a></li><li><a href="#journey">Our Journey</a></li>
+      <li><a href="#faq">FAQ</a></li><li><a href="#pricing">Membership</a></li>
     </ul></div>
+    <div><h4>Follow Parth Vision</h4><ul>
+      <li><a href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener">YouTube · @PARTHVISION-PC</a></li>
+      <li><a href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener">Instagram · @parthvision.pv</a></li>
+      <li>Daily reel 7:30 PM IST</li><li>Sunday long video on YouTube</li>
+    </ul>
+    <div class="socialRow" style="margin-top:12px"><a class="socialBtn" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg> YouTube</a><a class="socialBtn" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg> Instagram</a></div></div>
   </div>
   <div class="footBottom"><span>© Parth Vision. Education and risk awareness only.</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
 </div></footer>
@@ -706,15 +823,26 @@ $("journeySteps").innerHTML = JOURNEY.map(([t,d],i) =>
 const MARQUEE = ["Discipline Over Emotion","Risk Management Over Greed","Process Over Prediction","Consistency Over Short-Term Results","Knowledge Over Blind Following","Sustainable Growth"];
 $("marqueeTrack").innerHTML = [...MARQUEE,...MARQUEE].map((t) => `<span><b>◆</b> ${esc(t)}</span>`).join("");
 
-/* Logo drag rotate */
+/* Logo cinematic tilt (slow, elegant; no wobble) + section reveal */
 (() => {
-  const card = $("logoCard"); let down=false,sx=0,sy=0,rx=0,ry=0;
-  card.addEventListener("pointerdown",(e)=>{down=true;sx=e.clientX;sy=e.clientY;card.setPointerCapture(e.pointerId);});
-  card.addEventListener("pointermove",(e)=>{ if(!down) return;
-    ry += (e.clientX-sx)*0.35; rx -= (e.clientY-sy)*0.25; rx=Math.max(-28,Math.min(28,rx)); sx=e.clientX;sy=e.clientY;
-    card.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`; });
-  card.addEventListener("pointerup",()=>{down=false;});
-  card.addEventListener("pointercancel",()=>{down=false;});
+  const card = $("logoCard");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (card && !reduce && window.matchMedia("(hover:hover)").matches) {
+    let tx=0, ty=0, cx=0, cy=0, raf=null;
+    const step=()=>{ cx+=(tx-cx)*0.055; cy+=(ty-cy)*0.055;
+      card.style.transform=`rotateX(${cx.toFixed(2)}deg) rotateY(${cy.toFixed(2)}deg)`;
+      if (Math.abs(tx-cx)>0.01||Math.abs(ty-cy)>0.01) raf=requestAnimationFrame(step); else raf=null; };
+    const kick=()=>{ if(!raf) raf=requestAnimationFrame(step); };
+    card.addEventListener("pointermove",(e)=>{ const r=card.getBoundingClientRect();
+      ty=((e.clientX-r.left)/r.width-0.5)*13; tx=-((e.clientY-r.top)/r.height-0.5)*11; kick(); });
+    card.addEventListener("pointerleave",()=>{ tx=0; ty=0; kick(); });
+  }
+  const secs=document.querySelectorAll("#publicView main section");
+  if (!reduce && "IntersectionObserver" in window) {
+    secs.forEach((el)=>el.classList.add("reveal"));
+    const io=new IntersectionObserver((es)=>es.forEach((e)=>{ if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);} }),{threshold:0.08});
+    secs.forEach((el)=>io.observe(el));
+  }
 })();
 
 /* ---------- Markets: ticker, calendar, strength ---------- */
@@ -3773,6 +3901,21 @@ hi:"Schedule reminder आपके task time से पहले बजता �
 hg:"Schedule reminder task time se pehle bajta hai (5/15/30/60 min pehle) sound + popup ke saath. Sound ke liye ek baar Price Alerts se Enable Alert Sound permission do. Due-soon task gold highlight hoga."},
 );
 
+
+PV_KB.push(
+{id:"about-vision",page:"learn",k:["about parth vision","parth vision kya","vision kya","purpose","पार्थ विज़न क्या","विज़न","about","company"],
+en:"About Parth Vision — Trade With Purpose. Build With Vision. See Beyond. Think Bigger. Lead Forward.\nParth Vision is a trading education, technology and financial intelligence ecosystem. Purpose: disciplined, analytical, consistent traders. Journey: Learn → Plan → Execute → Record → Analyze → Improve → Grow. Four pillars: Crypto, Forex, MLM/Business Models, Financial Knowledge. Zero hype: education only, no signals, no profit promises. Full details: About section on the homepage.",
+hi:"Parth Vision के बारे में — Trade With Purpose. Build With Vision. See Beyond. Think Bigger. Lead Forward.\nयह trading education, technology और financial intelligence का ecosystem है। मकसद: disciplined, analytical और consistent trader बनाना। Journey: Learn → Plan → Execute → Record → Analyze → Improve → Grow. चार pillars: Crypto, Forex, MLM/Business Models, Financial Knowledge. Zero hype: सिर्फ़ education, कोई signal नहीं, profit की कोई guarantee नहीं। पूरी जानकारी homepage के About section में है।",
+hg:"Parth Vision ke baare me — Trade With Purpose. Build With Vision. See Beyond. Think Bigger. Lead Forward.\nYe trading education, technology aur financial intelligence ka ecosystem hai. Maksad: disciplined, analytical, consistent trader banana. Journey: Learn → Plan → Execute → Record → Analyze → Improve → Grow. Chaar pillars: Crypto, Forex, MLM/Business Models, Financial Knowledge. Zero hype: sirf education, koi signal nahi, profit ki guarantee nahi. Poori jaankari homepage ke About section me hai."},
+{id:"youtube-channel",page:"learn",k:["youtube","channel","subscribe","long video","shorts","यूट्यूब","चैनल"],
+en:"Parth Vision on YouTube: PARTH VISION (@PARTHVISION-PC) — https://www.youtube.com/@PARTHVISION-PC\nDaily Shorts plus a deep long video every Sunday, in Hindi, faceless documentary style: Crypto, Forex, business models and financial knowledge with real maths and risk. Education only, no signals.",
+hi:"Parth Vision YouTube पर: PARTH VISION (@PARTHVISION-PC) — https://www.youtube.com/@PARTHVISION-PC\nरोज़ Shorts और हर रविवार एक deep long video, Hindi में: Crypto, Forex, business models और financial knowledge, असली maths और risk के साथ। सिर्फ़ education, कोई signal नहीं।",
+hg:"Parth Vision YouTube par: PARTH VISION (@PARTHVISION-PC) — https://www.youtube.com/@PARTHVISION-PC\nRoz Shorts aur har Sunday ek deep long video, Hindi me: Crypto, Forex, business models aur financial knowledge, asli maths aur risk ke saath. Sirf education, koi signal nahi."},
+{id:"instagram-account",page:"learn",k:["instagram","insta","reel kab","follow","इंस्टाग्राम","रील कब"],
+en:"Parth Vision on Instagram: @parthvision.pv — https://www.instagram.com/parthvision.pv\nA new Hindi reel every day at 7:30 PM IST (weekends 8:00 PM IST): trading discipline, risk, crypto and money maths with worked examples. No fake income screenshots, ever.",
+hi:"Parth Vision Instagram पर: @parthvision.pv — https://www.instagram.com/parthvision.pv\nरोज़ शाम 7:30 बजे IST नई Hindi reel (weekend 8:00 PM IST): trading discipline, risk, crypto और money maths, worked examples के साथ। Fake income screenshot कभी नहीं।",
+hg:"Parth Vision Instagram par: @parthvision.pv — https://www.instagram.com/parthvision.pv\nRoz shaam 7:30 PM IST nayi Hindi reel (weekend 8:00 PM IST): trading discipline, risk, crypto aur money maths, worked examples ke saath. Fake income screenshot kabhi nahi."}
+);
 const PV_PAGE_LABEL = {dashboard:"Dashboard",journal:"Trading Journal",job:"Job & Salary",business:"Business",sip:"SIP & Investment",emi:"EMI & Loans",calculators:"Calculators",goals:"Goals & Reminders",schedule:"Schedule Planning",markets:"Markets",learn:"Learn",membership:"Membership",settings:"Settings",admin:"Admin Panel"};
 const PV_TXT = {
   hello:{en:"Namaste! I am your Parth Vision Help Assistant. Ask me anything about using this platform — journal, alerts, EMI/SIP planners, charts, news — or trading education like candlestick patterns. Hindi ya English, dono chalega.",

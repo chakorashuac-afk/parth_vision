@@ -265,3 +265,22 @@ stacked in two mini-columns (Open over Close, High over Low), and the
 current price sits clear of the source badge, coloured green/red with
 an up/down arrow by tick direction (vs candle open when unchanged).
 Header verified with zero overlap at 1280/1024/768/390 widths.
+
+## v5.7.0 About Parth Vision
+
+Public homepage gains a full "About Parth Vision" section: vision and
+taglines, purpose, Learn-to-Grow journey, core values, four pillars,
+YouTube PARTH VISION (@PARTHVISION-PC, daily Shorts + Sunday long
+videos, Subscribe), Instagram @parthvision.pv (daily reel 7:30 PM IST,
+weekends 8 PM, Follow), what the website offers with free tools and
+12 USDT/year Pro, and the zero-hype education-only disclaimer.
+YouTube/Instagram icon links in header and footer. Help Assistant
+knowledge entries for vision/YouTube/Instagram in English, Hindi and
+Roman Hinglish. No invented subscriber counts or stats.
+Cinematic public homepage: aurora gradient, star particles, perspective
+grid floor, floating candlesticks, headline reveal, scroll-reveal
+sections, and a premium logo treatment — large crisp real logo, slow
+mouse-tilt 3D parallax, gentle float, glowing ring pulse and light
+sweep. No wobble/shake. Member app unchanged. Brand-colour YouTube
+(red play button) and Instagram (gradient camera) icons in header,
+About section and footer. CSS/GPU only, prefers-reduced-motion respected.
