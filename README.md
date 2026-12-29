@@ -290,3 +290,14 @@ glow rings, rotating doubt/answer speech bubbles, links to Instagram
 and YouTube. Layered 3D background across the public homepage
 (aurora orbs, particles, perspective grid, mouse/scroll parallax).
 Help button label is now only "💬 Help".
+
+## v5.7.1 homepage overlap fix
+
+Cinematic background layers now sit strictly behind content with
+reduced opacity, so headings/text are never sliced or washed out.
+Ticker "Updated" pill reserves its own space outside the scrolling
+track (fade mask at track edges) — prices never pass under it.
+Logo-card shine is a soft narrow sweep and the glow ring sits inside
+the card, so the PARTH VISION wording is never covered. Header logo
+has safe padding and header social icons hide on small phones so the
+logo is never clipped.
