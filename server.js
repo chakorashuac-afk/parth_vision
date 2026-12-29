@@ -165,7 +165,7 @@ async function verifyUsdtPayment(txHash, receivingAddress, requiredWei) {
 
 async function initDb() {
   if (!pool) { console.log("DATABASE_URL not set: accounts and saved data are unavailable."); return; }
-  await pool.query(`
+  const migrationSql = `
     CREATE TABLE IF NOT EXISTS app_config (
       id INT PRIMARY KEY DEFAULT 1,
       quarter_pass_name TEXT NOT NULL DEFAULT 'Quarter Pass',
@@ -390,7 +390,13 @@ async function initDb() {
     CREATE INDEX IF NOT EXISTS idx_entries_member ON platform_entries (member_id, persona, kind);
     CREATE INDEX IF NOT EXISTS idx_trades_member ON trades (member_id);
     CREATE INDEX IF NOT EXISTS idx_watchlist_member ON watchlist (member_id, symbol);
-  `);
+  `;
+  /* Run each statement separately: one legacy-schema surprise must never
+     roll back every migration or stop the server from starting. */
+  for (const stmt of migrationSql.split(";").map((x) => x.trim()).filter(Boolean)) {
+    try { await pool.query(stmt); }
+    catch (err) { console.warn("Migration statement skipped:", stmt.slice(0, 80), "-", err.message); }
+  }
   try {
     await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_tx_hash_unique ON payments (LOWER(tx_hash))");
   } catch (err) {
