@@ -78,6 +78,10 @@ ul.tick li{padding:7px 0 7px 28px;position:relative;color:var(--muted)}
 ul.tick li::before{content:"✓";position:absolute;left:2px;color:var(--green);font-weight:900}
 .modal{position:fixed;inset:0;background:rgba(2,5,12,.8);display:none;place-items:center;z-index:90;padding:18px}
 .modal.open{display:grid}
+.payBox{margin-top:22px;text-align:left}
+.addr{word-break:break-all;background:rgba(4,10,24,.8);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+.rowBtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.hidden{display:none!important}
 .modalCard{width:min(440px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:30px}
 .msg{margin-top:14px;font-size:14px;color:var(--gold2);min-height:20px}
 footer{border-top:1px solid var(--line);padding:44px 0;color:var(--muted);font-size:14px}
@@ -233,15 +237,45 @@ footer{border-top:1px solid var(--line);padding:44px 0;color:var(--muted);font-s
 <section id="pricing"><div class="wrap">
   <div class="eyebrow">Membership</div>
   <h2>Simple yearly pricing</h2>
-  <p class="sub">Proposed launch pricing shown below. No fake discounts, no invented user counts, no income claims.</p>
+  <p class="sub">Pay in USDT on BNB Smart Chain (BEP20) from any EVM wallet. No fake discounts, no invented user counts, no income claims.</p>
   <div class="grid g2">
     <div class="card"><h3>Free Starter</h3><div class="price">$0</div>
       <ul class="tick"><li>Basic dashboard and persona profiles</li><li>Free calculators</li><li>Limited journal and budget entries</li><li>Free lessons and videos</li><li>33-Level model preview</li></ul>
       <div style="height:18px"></div><button class="btn" data-open-login>Start Free</button></div>
-    <div class="card" style="border-color:rgba(242,182,60,.6)"><span class="badge">PROPOSED LAUNCH PRICE</span>
-      <h3 style="margin-top:10px">Pro Yearly</h3><div class="price">$12 <small>/ year</small></div>
+    <div class="card" style="border-color:rgba(242,182,60,.6)"><span class="badge">USDT · BEP20</span>
+      <h3 style="margin-top:10px">Pro Yearly</h3><div class="price"><span id="proPrice">$12</span> <small>/ year</small></div>
       <ul class="tick"><li>Unlimited journal, budget, SIP, EMI and business entries</li><li>Full performance and mistake analytics</li><li>33-Level personal tracker with payout records</li><li>Goals, reminders and detailed reports</li><li>Community and weekly league</li><li>Future AI insights from your own data — never signals</li></ul>
-      <div style="height:18px"></div><button class="btn gold" data-open-login>Join Pro</button></div>
+      <div style="height:18px"></div><button class="btn gold" id="joinProBtn">Join Pro — Pay with Wallet</button></div>
+  </div>
+  <div class="card payBox" id="paymentPanel">
+    <h3>Pay for Pro Yearly — <span id="payAmount">12 USDT</span> on BEP20</h3>
+    <p>Connect any EVM wallet (MetaMask, Trust Wallet and similar), switch to BNB Smart Chain, and pay directly from this page. Log in first so the payment activates your own account. Your plan activates automatically after the payment is verified on-chain.</p>
+    <p class="msg" id="payConfigMsg">Loading payment details...</p>
+    <div id="manualPay" class="hidden">
+      <label>Receiving address (USDT, BNB Smart Chain / BEP20 only)</label>
+      <div class="addr" id="payAddress"></div>
+      <div class="rowBtns"><button class="btn" id="copyAddressBtn">Copy Address</button></div>
+      <p style="color:var(--muted)">Sending on any other network, or a different token, will not activate your plan.</p>
+    </div>
+    <div class="rowBtns">
+      <button class="btn gold" id="connectPayBtn">Connect Wallet &amp; Pay 12 USDT (BEP20)</button>
+    </div>
+    <div style="height:14px"></div>
+    <label>Already paid manually? Paste your transaction hash</label>
+    <input id="txHashInput" type="text" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <div class="rowBtns"><button class="btn" id="submitTxBtn">Submit Transaction Hash</button></div>
+    <p class="msg" id="payMsg"></p>
+  </div>
+  <div class="card payBox hidden" id="adminPanel">
+    <span class="badge">ADMIN ONLY</span>
+    <h3 style="margin-top:10px">Payment Settings</h3>
+    <p>Set the BEP20 wallet address that receives Pro payments, and the plan price in USDT. Users pay this address directly from their own wallet.</p>
+    <label>Receiving wallet address (BEP20)</label>
+    <input id="adminPayAddress" type="text" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <label>Pro Yearly price (USDT)</label>
+    <input id="adminPayAmount" type="number" min="0" step="0.01" value="12">
+    <div class="rowBtns"><button class="btn primary" id="adminPaySave">Save Payment Settings</button></div>
+    <p class="msg" id="adminPayMsg"></p>
   </div>
 </div></section>
 
@@ -444,6 +478,7 @@ $("loginBtn").addEventListener("click", async () => {
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.token) {
       localStorage.setItem("pv_token", data.token);
+      maybeShowAdmin();
       $("loginMsg").textContent = "Welcome back, " + (data.user.handle || data.user.email) + ".";
       setTimeout(() => { modal.classList.remove("open"); document.getElementById("dashboards").scrollIntoView({ behavior: "smooth" }); }, 700);
     } else {
@@ -455,6 +490,145 @@ $("loginBtn").addEventListener("click", async () => {
     $("loginMsg").textContent = "Server not reachable. Use Explore Demo Dashboard.";
   }
 });
+/* USDT BEP20 wallet payments */
+let PAY = null;
+const payMsg = (t) => { $("payMsg").textContent = t; };
+function authHeaders() {
+  const t = localStorage.getItem("pv_token");
+  return t ? { "Content-Type": "application/json", Authorization: "Bearer " + t } : null;
+}
+function usdtToWeiHex(amount) {
+  const str = String(amount).trim();
+  if (!/^\d+(\.\d{1,18})?$/.test(str)) return null;
+  const parts = str.split("."), whole = parts[0], frac = parts[1] || "";
+  const wei = BigInt(whole) * 10n ** 18n + BigInt((frac + "0".repeat(18)).slice(0, 18));
+  return wei;
+}
+function transferCalldata(to, amountUsdt) {
+  const wei = usdtToWeiHex(amountUsdt);
+  if (wei === null || !/^0x[0-9a-fA-F]{40}$/.test(to)) return null;
+  return "0xa9059cbb" + to.slice(2).toLowerCase().padStart(64, "0") + wei.toString(16).padStart(64, "0");
+}
+async function loadPaymentConfig() {
+  try {
+    const res = await fetch("/api/config");
+    const data = await res.json().catch(() => ({}));
+    PAY = data.config && data.config.payment;
+  } catch { PAY = null; }
+  if (!PAY) { $("payConfigMsg").textContent = "Payment details could not be loaded. Please refresh the page."; return; }
+  const amt = PAY.amountUsdt + " USDT";
+  $("payAmount").textContent = amt;
+  $("proPrice").textContent = "$" + PAY.amountUsdt;
+  $("connectPayBtn").textContent = "Connect Wallet & Pay " + amt + " (BEP20)";
+  $("adminPayAmount").value = PAY.amountUsdt;
+  if (PAY.configured && PAY.receivingAddress) {
+    $("payConfigMsg").textContent = "Network: BNB Smart Chain (BEP20) · Token: USDT · Amount: " + amt + " for one year of Pro.";
+    $("payAddress").textContent = PAY.receivingAddress;
+    $("manualPay").classList.remove("hidden");
+    $("adminPayAddress").value = PAY.receivingAddress;
+  } else {
+    $("payConfigMsg").textContent = "Payments are not configured yet. The admin has not set a receiving wallet address, so please do not send any payment yet.";
+    $("manualPay").classList.add("hidden");
+  }
+}
+async function submitTxHash(txHash, fromAddress, attempt) {
+  const headers = authHeaders();
+  if (!headers) { payMsg("Please log in first, then submit the transaction hash so it activates your account."); modal.classList.add("open"); return; }
+  payMsg("Verifying your payment on-chain...");
+  try {
+    const res = await fetch("/api/payments", { method: "POST", headers,
+      body: JSON.stringify({ txHash, planCode: "ANNUAL_VISION", fromAddress: fromAddress || undefined }) });
+    const data = await res.json().catch(() => ({}));
+    if (data.verified) { payMsg("Payment verified on-chain. Your Pro plan is now active. Welcome to Parth Vision Pro."); return; }
+    if (res.ok && (attempt || 0) < 5) {
+      payMsg("Payment submitted and waiting for on-chain confirmation. Checking again shortly...");
+      setTimeout(() => submitTxHash(txHash, fromAddress, (attempt || 0) + 1), 7000);
+      return;
+    }
+    payMsg(data.message || data.error || "Payment submitted. It will activate after verification or admin review.");
+  } catch { payMsg("Could not reach the server. Keep your transaction hash safe and submit it again in a few minutes."); }
+}
+$("joinProBtn").addEventListener("click", () =>
+  document.getElementById("paymentPanel").scrollIntoView({ behavior: "smooth" }));
+$("copyAddressBtn").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("payAddress").textContent.trim()); payMsg("Receiving address copied. Send USDT on BNB Smart Chain (BEP20) only."); }
+  catch { payMsg("Copy failed. Please copy the address manually and double-check every character."); }
+});
+$("submitTxBtn").addEventListener("click", () => {
+  const h = $("txHashInput").value.trim();
+  if (!/^0x[0-9a-fA-F]{64}$/.test(h)) { payMsg("Enter a valid transaction hash (0x followed by 64 hex characters)."); return; }
+  submitTxHash(h, null, 0);
+});
+$("connectPayBtn").addEventListener("click", async () => {
+  if (!PAY || !PAY.configured) { payMsg("Payments are not configured yet. Please do not send any payment until the admin sets the receiving address."); return; }
+  if (!authHeaders()) { payMsg("Please log in first so the payment activates your own account, then connect your wallet."); modal.classList.add("open"); return; }
+  const eth = window.ethereum;
+  if (!eth) {
+    payMsg("No EVM wallet found in this browser. Install MetaMask or Trust Wallet, or pay manually to the receiving address above and paste the transaction hash.");
+    return;
+  }
+  try {
+    payMsg("Connecting wallet...");
+    const accounts = await eth.request({ method: "eth_requestAccounts" });
+    const from = accounts && accounts[0];
+    if (!from) { payMsg("No wallet account was shared. Please approve the connection in your wallet."); return; }
+    try {
+      await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] });
+    } catch (switchErr) {
+      if (switchErr && switchErr.code === 4902) {
+        await eth.request({ method: "wallet_addEthereumChain", params: [{
+          chainId: "0x38", chainName: "BNB Smart Chain",
+          nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 },
+          rpcUrls: ["https://bsc-dataseed.binance.org"],
+          blockExplorerUrls: ["https://bscscan.com"],
+        }] });
+      } else { throw switchErr; }
+    }
+    const data = transferCalldata(PAY.receivingAddress, PAY.amountUsdt);
+    if (!data) { payMsg("Payment details are invalid. Please contact support before paying."); return; }
+    payMsg("Confirm the " + PAY.amountUsdt + " USDT transfer in your wallet. Check the amount and network (BNB Smart Chain) before approving.");
+    const txHash = await eth.request({ method: "eth_sendTransaction",
+      params: [{ from, to: PAY.tokenContract, value: "0x0", data }] });
+    $("txHashInput").value = txHash;
+    payMsg("Transaction sent: " + txHash + " — now verifying on-chain.");
+    submitTxHash(txHash, from, 0);
+  } catch (err) {
+    if (err && err.code === 4001) payMsg("You rejected the request in your wallet. No payment was sent.");
+    else if (err && err.code === -32002) payMsg("A wallet request is already open. Please finish it in your wallet, then try again.");
+    else if (err && /insufficient/i.test(String(err.message || ""))) payMsg("Insufficient balance: you need " + PAY.amountUsdt + " USDT plus a small amount of BNB for network fees on BNB Smart Chain.");
+    else payMsg("Wallet payment could not be completed: " + ((err && err.message) || "unknown error") + ". You can also pay manually to the address above.");
+  }
+});
+/* Admin payment settings: visible only to a logged-in admin */
+async function maybeShowAdmin() {
+  const headers = authHeaders();
+  if (!headers) return;
+  try {
+    const res = await fetch("/api/me", { headers });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.user && data.user.role === "admin") $("adminPanel").classList.remove("hidden");
+  } catch { /* not logged in */ }
+}
+$("adminPaySave").addEventListener("click", async () => {
+  const headers = authHeaders();
+  if (!headers) { $("adminPayMsg").textContent = "Log in as admin first."; return; }
+  const receivingAddress = $("adminPayAddress").value.trim();
+  const amountUsdt = Number($("adminPayAmount").value);
+  if (receivingAddress && !/^0x[0-9a-fA-F]{40}$/.test(receivingAddress)) {
+    $("adminPayMsg").textContent = "Enter a valid BEP20 address (0x + 40 hex characters), or leave it empty to disable payments."; return;
+  }
+  if (!(amountUsdt > 0)) { $("adminPayMsg").textContent = "Enter a positive USDT amount."; return; }
+  $("adminPayMsg").textContent = "Saving...";
+  try {
+    const res = await fetch("/api/admin/payment-settings", { method: "POST", headers,
+      body: JSON.stringify({ receivingAddress, amountUsdt }) });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) { $("adminPayMsg").textContent = "Saved. Users can now pay " + amountUsdt + " USDT (BEP20) to this address."; loadPaymentConfig(); }
+    else $("adminPayMsg").textContent = data.error || "Could not save payment settings.";
+  } catch { $("adminPayMsg").textContent = "Server not reachable. Settings were not saved."; }
+});
+loadPaymentConfig();
+maybeShowAdmin();
 fetch("/api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: "/" }) }).catch(() => {});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script>

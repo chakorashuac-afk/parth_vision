@@ -27,9 +27,14 @@ a guarantee. Trading capital is always kept separate from life money.
     — one generic per-user API powering Job, Business, SIP, EMI, Money goals
     and reminders, and trader notes/withdrawals/levels.
     `GET /api/summary` returns per-persona totals.
-  - Payments: manual plan payment submission with admin review
-    (`POST /api/payments`, admin approve/reject). A card/UPI gateway
-    (Razorpay vs Stripe) is not integrated yet — that decision is pending.
+  - Payments: USDT on BNB Smart Chain (BEP20). Users connect any EVM
+    wallet (MetaMask, Trust Wallet, ...) on the pricing page and pay the
+    Pro Yearly price (default 12 USDT) directly; a manual address + tx-hash
+    option is kept as fallback. `POST /api/payments` verifies the transfer
+    on-chain via BSC RPC (receipt success, USDT Transfer event, recipient,
+    amount, replay protection) and activates the plan automatically.
+    Anything that cannot be verified is queued for admin manual review
+    instead of activating.
   - Admin: overview analytics, pricing config, payment review, member removal.
   - `GET /api/health`, `GET /api/config`, `POST /api/visit`.
 - `sw.js` — service worker (offline shell cache + push notification display).
@@ -70,9 +75,28 @@ database (for example Supabase or Neon):
 ## Membership
 
 - **Free Starter** — basic dashboard, free calculators, limited entries.
-- **Pro Yearly** — proposed launch price **$12/year** (final price and the
-  payment gateway are still to be decided). Unlimited entries, full
-  analytics, 33-Level tracker, reminders, reports and community.
+- **Pro Yearly** — **12 USDT/year**, paid in USDT on BNB Smart Chain
+  (BEP20) from any EVM wallet. Unlimited entries, full analytics,
+  33-Level tracker, reminders, reports and community.
+
+## Payments setup (admin)
+
+1. Log in with the admin account and open the pricing section — an
+   **Admin Only → Payment Settings** panel appears.
+2. Paste the BEP20 wallet address that should receive payments and set the
+   price in USDT (default 12), then save. The address is stored in the
+   database (`app_config.payment_address`); `PAYMENT_RECEIVING_ADDRESS`
+   in the environment is only a fallback.
+3. Until an address is set, the website tells users payments are not
+   configured yet and shows no address.
+4. Users log in, connect their wallet, switch to BNB Smart Chain and pay.
+   The server verifies the transaction on-chain (USDT contract
+   `0x55d398326f99059fF775485246999027B3197955`, 18 decimals) using
+   `BSC_RPC_URL` and activates Pro automatically. Unverifiable or pending
+   payments wait in the admin review queue — they never activate on an
+   unverified hash alone.
+5. Test with a small real payment first after deploying, and confirm the
+   plan activates before announcing payments publicly.
 
 ## Safety rules
 

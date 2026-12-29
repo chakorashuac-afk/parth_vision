@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Parth Vision platform server (v4)
+ * Parth Vision platform server (v4.1)
  * - Serves the English-only frontend (index.html, sw.js)
  * - Preserves the v3 API contracts: auth, trades, DCA, watchlist,
  *   DCA plans, manual payments, admin overview/pricing/review
@@ -23,6 +23,16 @@ const ADMIN_HANDLE = (process.env.ADMIN_HANDLE || "").trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const ADMIN_RESET_PASSWORD = process.env.ADMIN_RESET_PASSWORD === "true";
 const ROOT = __dirname;
+/* USDT (BEP20) wallet payments: $12 yearly plan by default. The receiving
+   address is set by the admin in the platform (stored in app_config) or via
+   PAYMENT_RECEIVING_ADDRESS as a fallback. It is never hardcoded here. */
+const BSC_CHAIN_ID = 56;
+const USDT_BEP20_CONTRACT = "0x55d398326f99059fF775485246999027B3197955";
+const USDT_DECIMALS = 18;
+const BSC_RPC_URL = process.env.BSC_RPC_URL || "https://bsc-dataseed.binance.org";
+const ENV_PAYMENT_ADDRESS = (process.env.PAYMENT_RECEIVING_ADDRESS || "").trim();
+const ENV_PAYMENT_AMOUNT = Number(process.env.PAYMENT_AMOUNT_USDT || 12);
+const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
 let pool = null;
 if (DATABASE_URL) {
@@ -91,6 +101,66 @@ function num(v, fallback = null) {
   if (v === "" || v === null || v === undefined) return fallback;
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
+}
+
+function isEvmAddress(v) { return /^0x[0-9a-fA-F]{40}$/.test(String(v || "").trim()); }
+function isTxHash(v) { return /^0x[0-9a-fA-F]{64}$/.test(String(v || "").trim()); }
+/* Decimal USDT amount -> smallest units (18 decimals), exact via BigInt. */
+function usdtToWei(amount) {
+  const str = String(amount).trim();
+  if (!/^\d+(\.\d{1,18})?$/.test(str)) return null;
+  const [whole, frac = ""] = str.split(".");
+  return BigInt(whole) * 10n ** 18n + BigInt((frac + "0".repeat(18)).slice(0, 18));
+}
+function weiToUsdt(wei) {
+  const w = BigInt(wei), base = 10n ** 18n;
+  const frac = (w % base).toString().padStart(18, "0").replace(/0+$/, "");
+  return frac ? `${w / base}.${frac}` : `${w / base}`;
+}
+/* Simple in-memory rate limit for payment submission. */
+const paymentAttempts = new Map();
+function paymentRateLimited(key) {
+  const now = Date.now(), windowMs = 10 * 60 * 1000, max = 12;
+  const hits = (paymentAttempts.get(key) || []).filter((t) => now - t < windowMs);
+  hits.push(now); paymentAttempts.set(key, hits);
+  return hits.length > max;
+}
+async function bscRpc(method, params) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(BSC_RPC_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      signal: ctrl.signal,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || data.error) throw new Error("BSC RPC error");
+    return data.result;
+  } finally { clearTimeout(timer); }
+}
+/* Verify a USDT BEP20 transfer on-chain. Returns one of:
+   {state:"verified", from, amountWei} | {state:"pending"} |
+   {state:"failed"} | {state:"mismatch", reason} | {state:"unavailable"} */
+async function verifyUsdtPayment(txHash, receivingAddress, requiredWei) {
+  let receipt;
+  try { receipt = await bscRpc("eth_getTransactionReceipt", [txHash]); }
+  catch { return { state: "unavailable" }; }
+  if (!receipt) return { state: "pending" };
+  if (receipt.status !== "0x1") return { state: "failed" };
+  const wantTo = "0x" + receivingAddress.slice(2).toLowerCase().padStart(64, "0");
+  for (const log of receipt.logs || []) {
+    if (String(log.address || "").toLowerCase() !== USDT_BEP20_CONTRACT.toLowerCase()) continue;
+    const topics = log.topics || [];
+    if (String(topics[0] || "").toLowerCase() !== TRANSFER_TOPIC) continue;
+    if (String(topics[2] || "").toLowerCase() !== wantTo) continue;
+    let amountWei;
+    try { amountWei = BigInt(log.data); } catch { continue; }
+    if (amountWei < requiredWei) return { state: "mismatch", reason: "Amount below plan price." };
+    const from = topics[1] ? "0x" + String(topics[1]).slice(-40) : null;
+    return { state: "verified", from, amountWei };
+  }
+  return { state: "mismatch", reason: "No USDT transfer to the receiving address in this transaction." };
 }
 
 async function initDb() {
@@ -185,10 +255,20 @@ async function initDb() {
       created_at TIMESTAMPTZ DEFAULT NOW(),
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS payment_address TEXT;
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS from_address TEXT;
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS verified_amount_usdt NUMERIC(18,6);
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS verification_status TEXT;
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS verification_note TEXT;
     CREATE INDEX IF NOT EXISTS idx_entries_member ON platform_entries (member_id, persona, kind);
     CREATE INDEX IF NOT EXISTS idx_trades_member ON trades (member_id);
     CREATE INDEX IF NOT EXISTS idx_watchlist_member ON watchlist (member_id, symbol);
   `);
+  try {
+    await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_tx_hash_unique ON payments (LOWER(tx_hash))");
+  } catch (err) {
+    console.warn("Unique tx_hash index not created (existing duplicates?):", err.message);
+  }
   if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     const handle = normalizeHandle(ADMIN_HANDLE || "@ashutoshadmin");
     const existing = await pool.query("SELECT password_hash FROM users WHERE email=$1", [ADMIN_EMAIL]);
@@ -247,9 +327,19 @@ const DEFAULT_CONFIG = {
   quarterPassPriceUsd: 4, annualListPriceUsd: 16, annualOfferPriceUsd: 12,
   annualDiscountPct: 25, network: "BNB Smart Chain (BEP20)", token: "USDT",
 };
+function paymentConfig(amountUsdt, receivingAddress) {
+  const addr = isEvmAddress(receivingAddress) ? receivingAddress.trim()
+    : isEvmAddress(ENV_PAYMENT_ADDRESS) ? ENV_PAYMENT_ADDRESS : null;
+  return {
+    amountUsdt: Number(amountUsdt) > 0 ? Number(amountUsdt) : 12,
+    chain: "BNB Smart Chain (BEP20)", chainId: BSC_CHAIN_ID,
+    token: "USDT", tokenContract: USDT_BEP20_CONTRACT, tokenDecimals: USDT_DECIMALS,
+    receivingAddress: addr, configured: Boolean(addr),
+  };
+}
 
 async function configPayload() {
-  if (!pool) return { ...DEFAULT_CONFIG };
+  if (!pool) return { ...DEFAULT_CONFIG, payment: paymentConfig(ENV_PAYMENT_AMOUNT, null) };
   const cfg = (await pool.query("SELECT * FROM app_config WHERE id=1")).rows[0] || {};
   const q = num(cfg.quarter_pass_price_usd, 4), al = num(cfg.annual_list_price_usd, 16), ao = num(cfg.annual_offer_price_usd, 12);
   return {
@@ -258,6 +348,7 @@ async function configPayload() {
     quarterPassPriceUsd: q, annualListPriceUsd: al, annualOfferPriceUsd: ao,
     annualDiscountPct: discountPct(al, ao),
     network: cfg.network || DEFAULT_CONFIG.network, token: cfg.token || "USDT",
+    payment: paymentConfig(ao, cfg.payment_address),
   };
 }
 
@@ -271,9 +362,9 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "4.0.0",
+        ok: true, service: "parth-vision", version: "4.1.0",
         mode: pool ? "database" : "demo",
-        features: ["personas", "money-command-center", "entries", "trades", "dca", "watchlist", "dca-plans", "payments", "admin"],
+        features: ["personas", "money-command-center", "entries", "trades", "dca", "watchlist", "dca-plans", "payments", "wallet-payments", "admin"],
       });
     }
     if (req.method === "GET" && p === "/api/config") return sendJson(res, 200, { config: await configPayload() });
@@ -523,19 +614,78 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && p === "/api/payments") {
       const user = await requireUser(req, res); if (!user) return;
+      if (paymentRateLimited(user.member_id + ":" + (req.socket.remoteAddress || ""))) {
+        return sendJson(res, 429, { error: "Too many payment submissions. Please wait a few minutes and try again." });
+      }
       const b = await readBody(req);
-      const txHash = String(b.txHash || "").trim();
+      const txHash = String(b.txHash || "").trim().toLowerCase();
       const planCode = b.planCode === "QUARTER_PASS" ? "QUARTER_PASS" : "ANNUAL_VISION";
-      if (!txHash) return sendJson(res, 400, { error: "Transaction hash required." });
-      const dup = await pool.query("SELECT 1 FROM payments WHERE LOWER(tx_hash)=LOWER($1) LIMIT 1", [txHash]);
-      if (dup.rowCount) return sendJson(res, 409, { error: "Transaction hash already submitted." });
+      if (!isTxHash(txHash)) return sendJson(res, 400, { error: "A valid BEP20 transaction hash (0x + 64 hex characters) is required." });
+      const claimedFrom = isEvmAddress(b.fromAddress) ? String(b.fromAddress).trim() : null;
       const cfg = await configPayload();
-      const amount = planCode === "QUARTER_PASS" ? cfg.quarterPassPriceUsd : cfg.annualOfferPriceUsd;
-      const ins = await pool.query(
-        `INSERT INTO payments (id,member_id,email,plan_code,network,amount_usd,tx_hash,status)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,'UNDER_MANUAL_REVIEW') RETURNING *`,
-        [crypto.randomUUID(), user.member_id, user.email, planCode, cfg.network, amount, txHash]);
-      return sendJson(res, 201, { payment: ins.rows[0] });
+      const amount = planCode === "QUARTER_PASS" ? cfg.quarterPassPriceUsd : cfg.payment.amountUsdt;
+      const requiredWei = usdtToWei(amount);
+      if (requiredWei === null) return sendJson(res, 500, { error: "Plan price is not configured correctly." });
+
+      /* Replay protection: a hash can only ever pay once. The same member may
+         resubmit their own still-unverified hash to re-run verification. */
+      const existing = (await pool.query("SELECT * FROM payments WHERE LOWER(tx_hash)=LOWER($1) LIMIT 1", [txHash])).rows[0];
+      if (existing && existing.member_id !== user.member_id) {
+        return sendJson(res, 409, { error: "Transaction hash already submitted." });
+      }
+      if (existing && existing.status === "APPROVED") {
+        return sendJson(res, 200, { payment: existing, verified: true, message: "Payment already verified and plan active." });
+      }
+
+      let verdict;
+      if (!cfg.payment.configured) {
+        verdict = { state: "unavailable", reason: "Receiving address not configured by admin yet." };
+      } else {
+        verdict = await verifyUsdtPayment(txHash, cfg.payment.receivingAddress, requiredWei);
+      }
+
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        let payment;
+        if (existing) {
+          payment = (await client.query("SELECT * FROM payments WHERE id=$1 FOR UPDATE", [existing.id])).rows[0];
+        } else {
+          payment = (await client.query(
+            `INSERT INTO payments (id,member_id,email,plan_code,network,amount_usd,tx_hash,status,from_address)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,'UNDER_MANUAL_REVIEW',$8) RETURNING *`,
+            [crypto.randomUUID(), user.member_id, user.email, planCode, cfg.network, amount, txHash, claimedFrom])).rows[0];
+        }
+        if (verdict.state === "verified") {
+          payment = (await client.query(
+            `UPDATE payments SET status='APPROVED', reviewed_by='auto-onchain', reviewed_at=NOW(),
+             from_address=COALESCE($2,from_address), verified_amount_usdt=$3,
+             verification_status='VERIFIED_ONCHAIN', verification_note=NULL
+             WHERE id=$1 RETURNING *`,
+            [payment.id, verdict.from, weiToUsdt(verdict.amountWei)])).rows[0];
+          await client.query("UPDATE users SET plan=$1 WHERE email=$2", [payment.plan_code, payment.email]);
+        } else {
+          const note = verdict.state === "pending" ? "Transaction not confirmed on-chain yet."
+            : verdict.state === "failed" ? "Transaction failed on-chain."
+            : verdict.reason || "Could not verify on-chain; queued for admin review.";
+          payment = (await client.query(
+            `UPDATE payments SET status='UNDER_MANUAL_REVIEW',
+             verification_status=$2, verification_note=$3 WHERE id=$1 RETURNING *`,
+            [payment.id, verdict.state.toUpperCase(), note])).rows[0];
+        }
+        await client.query("COMMIT");
+        const verified = verdict.state === "verified";
+        return sendJson(res, existing ? 200 : 201, {
+          payment, verified,
+          message: verified
+            ? "Payment verified on-chain. Your plan is now active."
+            : "Payment submitted. It will activate after on-chain verification or admin review.",
+        });
+      } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
+        if (err && err.code === "23505") return sendJson(res, 409, { error: "Transaction hash already submitted." });
+        throw err;
+      } finally { client.release(); }
     }
 
     if (req.method === "GET" && p === "/api/admin/overview") {
@@ -569,8 +719,27 @@ const server = http.createServer(async (req, res) => {
       const admin = await requireAdmin(req, res); if (!admin) return;
       const b = await readBody(req);
       const q = num(b.quarterPassPriceUsd, 4), al = num(b.annualListPriceUsd, 16), ao = num(b.annualOfferPriceUsd, 12);
+      if (q <= 0 || al <= 0 || ao <= 0) return sendJson(res, 400, { error: "Prices must be positive." });
       await pool.query("UPDATE app_config SET quarter_pass_price_usd=$1,annual_list_price_usd=$2,annual_offer_price_usd=$3,updated_at=NOW() WHERE id=1", [q, al, ao]);
       return sendJson(res, 200, { config: await configPayload(), annualDiscountPct: discountPct(al, ao) });
+    }
+    if (req.method === "POST" && p === "/api/admin/payment-settings") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const b = await readBody(req);
+      const address = String(b.receivingAddress ?? "").trim();
+      const amount = num(b.amountUsdt, null);
+      if (address && !isEvmAddress(address)) {
+        return sendJson(res, 400, { error: "Receiving address must be a valid EVM address (0x + 40 hex characters)." });
+      }
+      if (amount === null || amount <= 0 || amount > 10000 || usdtToWei(amount) === null) {
+        return sendJson(res, 400, { error: "Plan amount must be a positive USDT amount." });
+      }
+      await pool.query(
+        "UPDATE app_config SET payment_address=$1, annual_offer_price_usd=$2, updated_at=NOW() WHERE id=1",
+        [address || null, amount]);
+      await pool.query("INSERT INTO audit_logs (id,actor,action,details) VALUES ($1,$2,'payment-settings',$3)",
+        [crypto.randomUUID(), admin.email, JSON.stringify({ receivingAddress: address || null, amountUsdt: amount })]);
+      return sendJson(res, 200, { config: await configPayload() });
     }
     if (req.method === "POST" && p === "/api/admin/payments/review") {
       const admin = await requireAdmin(req, res); if (!admin) return;
