@@ -319,3 +319,43 @@ video links after upload, publish/hide toggle. Links are validated to
 YouTube/Instagram https URLs. Seeding is idempotent by slug and never
 overwrites admin edits or links; legacy starter cards are unpublished, not
 deleted. Production mapping: learn-research-video-plan.md in the goal files.
+
+## v5.9.0 Learn research expansion — 61 topics
+
+Learn expanded from 25 to 61 researched topics. New categories: Crypto
+Coins Fundamental (Bitcoin, Ethereum, Solana, BNB, XRP, Dogecoin,
+Cardano, Chainlink, Avalanche, Polygon — project, use case,
+supply/tokenomics, adoption signals, risks; education only, no price
+prediction or buy/sell advice), Blockchain Basics (blockchain, wallets
+and seed phrase, gas fees, Layer 1 vs Layer 2, DeFi and staking,
+exchange vs self-custody and scams), Forex News Analysis (CPI, NFP,
+FOMC and interest rates, DXY, gold-news relation, reading an economic
+calendar), Salary Person (CTC vs in-hand, PF/EPF, income tax basics,
+salary budget system, increment negotiation and side-income truth),
+Student (pocket money and first bank account, UPI safety, skill vs
+degree, student loan and the F&O/crypto trap) and Business (cashflow
+vs profit, revenue vs margin, GST and invoices, business loans,
+inventory and marketing budget).
+
+Audience filter chips: All, Trader, Crypto, Forex, Salary, Student,
+Business, Financial Knowledge (mapped to categories). Every article is
+date-stamped "Research updated Dec 2026 — verify latest"; coin research
+is education, not advice, and project data changes. Video link fields
+remain empty with "Video coming soon" until upload; planned-video notes
+map each topic to an existing reel/long or a new video needed.
+
+Ticker time label now shows only HH:MM:SS, placed above the ticker strip
+at the top-right so it never sits over moving prices. Chart header:
+Full Screen (⛶) and Close (✕) are icon-only at the far right with the
+empty space before them intentionally kept. Chart header current price
+syncs on every 1-second ticker poll with a live dot; note the
+TradingView widget's internal feed and our free ticker source can differ
+by a few seconds/source — the header uses the fastest free source.
+
+Daily Update work log: Schedule Planning has an admin-only "Daily
+Update" tab (normal members never see it; API enforces admin role).
+Each day's short update records what was done, research, new topics,
+video growth plan and next steps. Admin can add/edit/delete entries
+(one per date, additive daily_work_log table). Seeded with the
+30 Dec 2026 entry. Launch Plan now also adds a daily 9:00-9:30 PM
+"Daily Update likho" repeat task.

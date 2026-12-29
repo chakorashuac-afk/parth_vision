@@ -227,7 +227,8 @@ details.optional summary{cursor:pointer;color:var(--muted);font-weight:700}
 .tvHead{display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap;padding:2px 0 8px;min-width:0}
 .tvHead>*{flex:0 1 auto;min-width:0}
 .tvHead h3{margin:0;font-size:14px}
-.tvHead .spacer{flex:1}
+.tvHead .spacer{flex:1 1 auto;min-width:10px}
+#chartFull{margin-left:auto}
 .tvBrand{display:inline-flex;align-items:center;gap:5px;font-family:Sora,sans-serif;font-weight:800;font-size:11.5px;letter-spacing:.1em;color:var(--gold);white-space:nowrap}
 .tvLogo{width:19px;height:19px;flex:none;border-radius:50%;background:var(--logo) center/cover no-repeat;display:inline-block;box-shadow:0 0 0 1px rgba(232,182,76,.55)}
 .tvSym{font-family:Sora,sans-serif;font-weight:700;font-size:13px;color:var(--text);white-space:nowrap}
@@ -249,11 +250,15 @@ details.optional summary{cursor:pointer;color:var(--muted);font-weight:700}
  .ohlcStrip{order:6}
  .tvMeta{order:7}
  .tvHead .swBox{order:8}
- .tvHead .tvBtn{order:9}
+ .tvHead .spacer{order:9}
+ .tvHead .tvBtn{order:10}
 }
 .tvMeta [data-chart-clock]{color:var(--blue2);font-weight:700;font-size:12.5px}
 .tvCd b{color:var(--gold);font-weight:700}
 .tvBtn{padding:5px 11px!important;font-size:12px!important}
+.tvIconBtn{padding:4px 9px!important;font-size:14px!important;line-height:1}
+.liveDot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#34d399;margin-right:5px;vertical-align:middle;box-shadow:0 0 6px #34d399;transition:opacity .2s}
+.liveDot.pulse{opacity:.35}
 .swBox{display:inline-flex;align-items:center;gap:5px;background:rgba(103,199,255,.07);border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 10px;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .swBox b{color:var(--text);font-variant-numeric:tabular-nums;font-size:12.5px;min-width:62px;text-align:center}
 .swBox.running b{color:var(--green)}
@@ -456,11 +461,11 @@ body{background:radial-gradient(1100px 600px at 80% -10%,rgba(47,123,255,.14),tr
 .candleFloat{opacity:.26}
 #publicView .card{background:rgba(10,19,42,.86)}
 /* ticker: pill reserves its own space, prices never pass under it */
-.tickerBar{display:flex;align-items:center;gap:10px;padding-right:10px}
+.tickerBar{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:2px 10px 0}
 .tickerViewport{flex:1 1 auto;min-width:0;overflow:hidden;
  -webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 34px),transparent);
  mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 34px),transparent)}
-.tickerUpdated{position:static;transform:none;flex:none;margin:6px 0;background:rgba(4,7,15,.94)}
+.tickerUpdated{position:static;transform:none;flex:none;order:-1;align-self:flex-end;margin:2px 0 0;padding:1px 8px;font-size:10.5px;background:transparent;border:none;color:var(--muted)}
 .tickerTrack{padding-right:0!important}
 /* logo card: soft narrow shine only, ring inside card, wording never covered */
 #publicView .logoCard::before{inset:10px;border-radius:24px}
@@ -472,8 +477,8 @@ body{background:radial-gradient(1100px 600px at 80% -10%,rgba(47,123,255,.14),tr
 .logoMark{flex:none;margin-left:2px}
 @media(max-width:880px){
  .wrap.nav{padding-left:16px;padding-right:16px}
- .tickerBar{padding-right:6px;gap:6px}
- .tickerUpdated{margin:5px 0}
+ .tickerBar{padding:2px 6px 0}
+ .tickerUpdated{margin:1px 0 0}
 }
 @media(max-width:640px){
  header .socialRow{display:none}
@@ -500,7 +505,7 @@ body{background:radial-gradient(1100px 600px at 80% -10%,rgba(47,123,255,.14),tr
     <span class="socialRow"><a class="socialBtn iconOnly" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener" title="Parth Vision on YouTube" aria-label="YouTube"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg></a><a class="socialBtn iconOnly" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener" title="Parth Vision on Instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg></a></span>
     <div id="authButtons"></div>
   </div>
-  <div class="tickerBar" aria-label="Market prices"><div class="tickerViewport"><div class="tickerTrack" id="publicTicker"></div></div><span class="tickerUpdated">Updating prices...</span></div>
+  <div class="tickerBar" aria-label="Market prices"><div class="tickerViewport"><div class="tickerTrack" id="publicTicker"></div></div><span class="tickerUpdated">--:--:--</span></div>
 </header>
 
 <main id="top">
@@ -1003,7 +1008,7 @@ function renderTickers() {
     }
   });
   if (tickerUpdatedAt) {
-    const label = "Updated " + tickerUpdatedAt.toLocaleTimeString([], {hour12:false}) + " · hold";
+    const label = tickerUpdatedAt.toLocaleTimeString([], {hour12:false});
     document.querySelectorAll(".tickerUpdated").forEach((el) => { el.textContent = label; });
   }
   /* Keep Markets table + calendar pair price fresh without re-rendering. */
@@ -1036,6 +1041,7 @@ async function loadTicker() {
   } catch { /* keep last prices */ }
   tickerLoading = false;
   renderTickers();
+  if (typeof ohlcPriceTick === "function") ohlcPriceTick(); /* chart header price syncs on every 1s tick */
 }
 /* Touch / hold / drag to pause and scrub the ticker; auto-resume when idle. */
 (() => {
@@ -1204,7 +1210,7 @@ function marketsHtml() {
     <span style="color:var(--muted);font-size:13px">${fmtUpdated(marketsUpdatedAt)} · Tap any symbol for its chart</span>
     <button class="btn small" data-refresh="markets">Refresh</button></div>
   <div class="tickerBar" style="border:1px solid var(--line);border-radius:14px;margin-bottom:18px">
-    <div class="tickerViewport"><div class="tickerTrack appTickerTrack">${tickerHtml()}</div></div><span class="tickerUpdated">Updating prices...</span></div>
+    <div class="tickerViewport"><div class="tickerTrack appTickerTrack">${tickerHtml()}</div></div><span class="tickerUpdated">--:--:--</span></div>
   <div class="grid g2" style="margin-bottom:18px">${fearGreedHtml()}${watchlistHtml()}</div>
   <div style="margin-bottom:18px">${gainersHtml()}</div>
   ${groups.map(([g,title]) => `<div class="card" style="margin-bottom:18px"><h3>${title}</h3>
@@ -1516,6 +1522,8 @@ function ohlcPriceTick() {
     cur.classList.toggle("up", dir > 0);
     cur.classList.toggle("down", dir < 0);
     ohlcPrevPrice = item.price;
+    const dot = document.querySelector("[data-live-dot]");
+    if (dot) { dot.classList.add("pulse"); setTimeout(() => dot.classList.remove("pulse"), 220); }
   }
 }
 async function loadOhlc() {
@@ -1549,7 +1557,7 @@ function openChart(sym) {
       <span class="tvSym">${esc(sym)} Chart</span>
       <span class="badge tvBadge">${esc(tv)}</span>
       <span class="ohlcStrip" data-ohlc-strip>
-        <span class="cur" data-ohlc-cur>—</span>
+        <span class="cur"><span class="liveDot" data-live-dot title="Live price, updates every second"></span><span data-ohlc-cur>—</span></span>
         <span class="ohlcCol"><span><span class="ohlcTf">1H</span> O <b data-ohlc-o>—</b></span><span>&nbsp;&nbsp;&nbsp;C <b data-ohlc-c>—</b></span></span>
         <span class="ohlcCol"><span>H <b data-ohlc-h>—</b></span><span>L <b data-ohlc-l>—</b></span></span>
         <span class="ohlcNote" data-ohlc-note></span>
@@ -1560,8 +1568,9 @@ function openChart(sym) {
           <span class="tvCd">4H close in <b data-cd-4h>-:--:--</b></span>
         </span></span>
       ${stopwatchHtml()}
-      <button class="btn small tvBtn" id="chartFull" title="Full screen">&#x26F6; Full Screen</button>
-      <button class="btn small tvBtn" id="chartClose">Close</button></div>
+      <span class="spacer"></span>
+      <button class="btn small tvBtn tvIconBtn" id="chartFull" title="Full screen" aria-label="Full screen">&#x26F6;</button>
+      <button class="btn small tvBtn tvIconBtn" id="chartClose" title="Close" aria-label="Close">&#x2715;</button></div>
 
     <div id="tvChart" class="tvChart"><div class="chartLoading"><div><div class="spin"></div>Loading chart from TradingView...<br><small>Drawing tools load inside the chart.</small></div></div></div>
     <p class="tvNote">Drawing tools are inside the
@@ -1902,7 +1911,7 @@ function renderApp() {
     </aside>
     <main class="appMain">
       <div class="tickerBar" style="border:1px solid var(--line);border-radius:14px;margin-bottom:20px">
-        <div class="tickerViewport"><div class="tickerTrack appTickerTrack">${tickerHtml()}</div></div><span class="tickerUpdated">Updating prices...</span></div>
+        <div class="tickerViewport"><div class="tickerTrack appTickerTrack">${tickerHtml()}</div></div><span class="tickerUpdated">--:--:--</span></div>
       <div class="appTop">
         <h2 id="appPageTitle"></h2>
         <div class="topRight">
@@ -2676,6 +2685,7 @@ function pvCheckNotifications() {
 let priceAlerts = [], reminders = [], watchItems = [], lessons = [], adminLessons = [], fearGreed = null;
 let learnQuery="", learnCat="All", learnOpenId=null;
 let scheduleTasks = [], scheduleOccurrences = [], scheduleView = "today", scheduleWeekOffset = 0, editingScheduleId = null;
+let dailyLogEntries = null, editingDailyLog = null;
 const pvSeenSchedule = new Set(); let pvScheduleSeeded = false;
 let notifications = { count: 0, triggeredAlerts: [], dueReminders: [] };
 let referralInfo = null;
@@ -3124,7 +3134,44 @@ const SCHED_TEMPLATES = {
     {title:"Family time",category:"Family",startTime:"20:00",endTime:"21:00",repeatRule:"daily",reminderMinutes:15},
     {title:"Plan tomorrow",category:"Personal",startTime:"22:30",endTime:"22:45",repeatRule:"daily",reminderMinutes:5}]}
 };
+
+function dailyLogHtml(){
+  if(currentUser.role!=="admin") return "";
+  const ed = editingDailyLog;
+  const list = dailyLogEntries===null ? `<div class="empty">Loading daily updates...</div>`
+    : dailyLogEntries.length ? dailyLogEntries.map(e=>`<div class="schedItem" style="align-items:flex-start">
+        <div style="flex:1;min-width:200px"><div class="schedTitle">${esc(e.title)}</div>
+        <div class="schedMeta">${esc(e.date)} · Admin only</div>
+        <div style="white-space:pre-wrap;margin-top:8px;line-height:1.65;font-size:14px">${esc(e.body)}</div></div>
+        <div class="rowBtns" style="margin:0"><button class="btn small" data-daily-edit="${e.id}">Edit</button>
+        <button class="btn small danger" data-daily-del="${e.id}">Delete</button></div></div>`).join("")
+    : `<div class="empty">No daily update yet — write today's short update below.</div>`;
+  return `<div class="card" style="margin-bottom:18px"><h3>Daily Update — Work Log (Admin Only)</h3>
+    <p style="color:var(--muted)">Roz ka short update: aaj kya kiya, kis par research hui, naye topics kya laane hain, video growth kaise badhega, nayi cheez kaise aayegi. Sirf admin account ko dikhta hai.</p>
+    ${list}</div>
+  <div class="card"><h3>${ed?"Edit daily update":"Write today's update"}</h3>
+    <form id="dailyLogForm"><div class="formGrid">
+      <div><label>Date</label><input name="date" type="date" required value="${ed?esc(ed.date):schedToday()}"></div>
+      <div><label>Title</label><input name="title" required placeholder="e.g. 30 Dec 2026 — aaj ka kaam" value="${ed?esc(ed.title):""}"></div>
+    </div>
+    <label>Short update (one point per line)</label>
+    <textarea name="body" rows="9" style="width:100%" placeholder="Today done:\n- ...\nResearch:\n- ...\nNew topics:\n- ...\nVideo growth plan:\n- ...\nNext:\n- ...">${ed?esc(ed.body):""}</textarea>
+    <div class="rowBtns"><button class="btn gold" type="submit">${ed?"Save Update":"Save Daily Update"}</button>
+    ${ed?`<button class="btn" type="button" id="dailyCancelEdit">Cancel edit</button>`:""}</div>
+    <p class="msg" data-form-msg></p></form></div>`;
+}
+async function loadDailyLog(){
+  const {res,data}=await apiFetch("/api/admin/work-log");
+  dailyLogEntries = res.ok ? (data.entries||[]) : [];
+}
 function scheduleHtml(){
+  if(scheduleView==="daily" && currentUser.role==="admin"){
+    return `<div class="card" style="margin-bottom:18px"><div class="dashHead"><h3>Schedule Planning</h3></div>
+    <div class="viewToggle" style="margin-top:6px">
+      <button class="btn small" data-sched-view="today">Today</button>
+      <button class="btn small" data-sched-view="week">Week View</button>
+      <button class="btn small gold" data-sched-view="daily">Daily Update</button></div></div>` + dailyLogHtml();
+  }
   const range = scheduleRange(); const today = range.today;
   const todays = schedOccOn(today);
   const done = todays.filter(o=>o.done).length;
@@ -3152,6 +3199,7 @@ function scheduleHtml(){
     <div class="viewToggle" style="margin-top:14px">
       <button class="btn small ${scheduleView==="today"?"gold":""}" data-sched-view="today">Today</button>
       <button class="btn small ${scheduleView==="week"?"gold":""}" data-sched-view="week">Week View</button>
+      ${currentUser.role==="admin"?`<button class="btn small ${scheduleView==="daily"?"gold":""}" data-sched-view="daily">Daily Update</button>`:""}
     </div>
     <div class="schedCats"><button class="btn small gold" id="launchPlanBtn">＋ Parth Vision Launch Plan (till 15 Jan)</button>
       ${Object.entries(SCHED_TEMPLATES).map(([k,t])=>
@@ -3187,8 +3235,28 @@ function scheduleHtml(){
   </div>`;
 }
 function bindSchedule(){
-  document.querySelectorAll("[data-sched-view]").forEach(b=>b.addEventListener("click",()=>{
-    scheduleView=b.dataset.schedView; renderApp(); }));
+  document.querySelectorAll("[data-sched-view]").forEach(b=>b.addEventListener("click",async()=>{
+    scheduleView=b.dataset.schedView;
+    if(scheduleView==="daily" && dailyLogEntries===null) await loadDailyLog();
+    renderApp(); }));
+  document.querySelectorAll("[data-daily-edit]").forEach(b=>b.addEventListener("click",()=>{
+    editingDailyLog=(dailyLogEntries||[]).find(e=>e.id===b.dataset.dailyEdit)||null; renderApp();
+    const f=$("dailyLogForm"); if(f) f.scrollIntoView({behavior:"smooth"}); }));
+  document.querySelectorAll("[data-daily-del]").forEach(b=>b.addEventListener("click",async()=>{
+    if(!confirm("Delete this daily update?")) return;
+    await apiFetch("/api/admin/work-log/"+b.dataset.dailyDel,{method:"DELETE"});
+    editingDailyLog=null; await loadDailyLog(); renderApp(); }));
+  const dailyCancel=$("dailyCancelEdit");
+  if(dailyCancel) dailyCancel.addEventListener("click",()=>{ editingDailyLog=null; renderApp(); });
+  const dailyForm=$("dailyLogForm");
+  if(dailyForm) dailyForm.addEventListener("submit",async e=>{ e.preventDefault();
+    const fd=new FormData(dailyForm); const msg=dailyForm.querySelector("[data-form-msg]");
+    const {res,data}=await apiFetch("/api/admin/work-log",{method:"POST",body:JSON.stringify({
+      date:fd.get("date"),title:fd.get("title"),body:fd.get("body")||""})});
+    if(res.ok){ editingDailyLog=null; pvShowToast("Daily Update saved","Aaj ka update work log me jud gaya.","success");
+      await loadDailyLog(); renderApp(); }
+    else msg.textContent=data.error||"Could not save daily update.";
+  });
   const prev=$("schedPrevWeek"), next=$("schedNextWeek");
   if(prev) prev.addEventListener("click",async()=>{ scheduleWeekOffset--; await loadFreeData(); renderApp(); });
   if(next) next.addEventListener("click",async()=>{ scheduleWeekOffset++; await loadFreeData(); renderApp(); });
@@ -3300,7 +3368,8 @@ function bindReminders(){
   }));
 }
 
-const LEARN_CATS=["All","Trading Basics","Crypto","Forex & Gold","Business Models","Financial Knowledge"];
+const LEARN_CATS=["All","Trader","Crypto","Forex","Salary","Student","Business","Financial Knowledge"];
+const LEARN_AUDIENCE={"Trader":["Trading Basics","Forex & Gold","Forex News Analysis"],"Crypto":["Crypto","Crypto Coins Fundamental","Blockchain Basics"],"Forex":["Forex & Gold","Forex News Analysis"],"Salary":["Salary Person","Financial Knowledge"],"Student":["Student","Financial Knowledge"],"Business":["Business","Business Models"],"Financial Knowledge":["Financial Knowledge","Salary Person","Student","Business"]};
 const YT_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg>';
 const IG_SVG='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#d62976"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg>';
 function watchButtons(l){
@@ -3329,12 +3398,12 @@ function lessonsHtml(){
     <p class="learnMeta">${esc(open.category)} · ${esc(open.difficulty||"Beginner")} · ${open.reading_minutes||3} min read${open.tags?" · "+esc(open.tags):""}</p>
     <h3 style="font-size:26px;margin:6px 0">${esc(open.title)}</h3><p>${esc(open.description||"")}</p>
     ${watchButtons(open)}${articleHtml(open.article)}
-    <p class="learnMeta" style="margin-top:18px">Education and risk awareness only. No signals, no profit promises. Verify facts from official sources before any decision.</p></div>`;
+    <p class="learnMeta" style="margin-top:18px">Research updated Dec 2026 — facts and rules change, verify the latest from official sources. Education and risk awareness only, not financial advice. No signals, no profit promises.</p></div>`;
   const q=learnQuery.trim().toLowerCase();
-  const list=lessons.filter(l=>(learnCat==="All"||l.category===learnCat)&&(!q||[l.title,l.description,l.article,l.tags,l.category].join(" ").toLowerCase().includes(q)));
+  const list=lessons.filter(l=>(learnCat==="All"||(LEARN_AUDIENCE[learnCat]||[learnCat]).includes(l.category))&&(!q||[l.title,l.description,l.article,l.tags,l.category].join(" ").toLowerCase().includes(q)));
   return `<div class="card"><h3>Learn — Research Library</h3>
   <p>Read the full research on every topic, then watch the long video and short video when they are uploaded. Zero hype, worked examples, risks first.</p>
-  <input id="learnSearch" placeholder="Search topics — risk, SIP, gold, MLM..." value="${esc(learnQuery)}" style="width:100%;margin-top:10px">
+  <input id="learnSearch" placeholder="Search topics — Bitcoin, CPI, salary, GST, student..." value="${esc(learnQuery)}" style="width:100%;margin-top:10px">
   <div class="learnChips">${LEARN_CATS.map(c=>`<button data-learn-cat="${esc(c)}" class="${learnCat===c?"on":""}">${esc(c)}</button>`).join("")}</div>
   <p class="learnMeta">${list.length} topic${list.length===1?"":"s"}</p></div>
   <div class="grid g2" style="margin-top:16px">${list.length?list.map(l=>`<div class="card">
@@ -3375,7 +3444,7 @@ function bindReferral(){
 }
 
 function adminLessonsHtml(){
-  const cats=["Trading Basics","Crypto","Forex & Gold","Business Models","Financial Knowledge"];
+  const cats=["Trading Basics","Crypto","Crypto Coins Fundamental","Blockchain Basics","Forex & Gold","Forex News Analysis","Business Models","Financial Knowledge","Salary Person","Student","Business"];
   return `<div class="card" style="margin-top:18px;max-width:900px"><h3>Learn Research Topics (admin)</h3>
   <p style="color:var(--muted)">Add or edit a topic. After uploading a video, paste its link here — the Watch button appears on the topic automatically. Leave a link empty until the video is uploaded.</p>
   <form id="lessonForm"><input type="hidden" name="id"><div class="formGrid">
@@ -3994,9 +4063,9 @@ en:"Job & Salary: add income, expense, bill and savings-goal entries; Budget Pla
 hi:"Job & Salary: income, expense, bill और savings-goal entries डालें; Budget Planner plan vs actual तुलना करेगा। Business: sales, expenses, receivable, payable entries डालें, invoice बनाएँ और GST calculator इस्तेमाल करें। हर section की अपनी currency setting रहती है।",
 hg:"Job & Salary: income, expense, bill entries daalo. Business: sales, expenses, receivable, payable daalo, invoice banao, GST calculator use karo."},
 {id:"learn",page:"learn",k:["learn","lesson","course","सीखना","पढ़ना"],
-en:"Learn is a research library: Trading Basics, Crypto, Forex & Gold, Business Models and Financial Knowledge. Open any topic to read the full research with worked examples, risks and a checklist. Watch buttons appear when the long video (YouTube) and short video (Instagram + YouTube Shorts) are uploaded; until then it honestly says Video coming soon. Use search and category filters. Education only: no signals, no profit promises.",
+en:"Learn is a research library of 61 topics: Trading, Crypto coins fundamental research (Bitcoin, Ethereum, Solana and more), Blockchain, Forex news analysis (CPI, NFP, FOMC), Business Models, Financial Knowledge, plus Salary Person, Student and Business guides. Use the audience chips — Trader, Crypto, Forex, Salary, Student, Business. Open any topic to read the full research with worked examples, risks and a checklist. Watch buttons appear when the long video (YouTube) and short video (Instagram + YouTube Shorts) are uploaded; until then it honestly says Video coming soon. Use search and category filters. Education only: no signals, no profit promises.",
 hi:"Learn section में चार pillars हैं — Crypto, Forex & Gold, Business Models और Financial Knowledge — admin द्वारा जोड़े गए lessons के साथ। सिर्फ़ education और risk awareness: कोई signal नहीं, कोई profit promise नहीं।",
-hg:"Learn ek research library hai: Trading Basics, Crypto, Forex & Gold, Business Models, Financial Knowledge. Koi bhi topic kholo, poori research padho — example, risk aur checklist ke saath. Video upload hone par Watch button aayega: long video YouTube par, short Instagram aur YouTube Shorts par. Tab tak Video coming soon dikhega. Search aur category filter bhi hai. Sirf education, koi signal ya profit promise nahi."},
+hg:"Learn ek research library hai, 61 topics: Trading, har bade coin ki fundamental research (Bitcoin, Ethereum, Solana...), Blockchain, Forex news analysis (CPI, NFP, FOMC), Business Models, Financial Knowledge, aur Salary, Student, Business guides. Upar audience chips hain — Trader, Crypto, Forex, Salary, Student, Business. Koi bhi topic kholo, poori research padho — example, risk aur checklist ke saath. Video upload hone par Watch button aayega: long video YouTube par, short Instagram aur YouTube Shorts par. Tab tak Video coming soon dikhega. Search aur category filter bhi hai. Sirf education, koi signal ya profit promise nahi."},
 {id:"signup",page:"dashboard",k:["sign up","signup","account banana","login","register","अकाउंट","लॉगिन"],
 en:"Create account: tap Sign Up, enter email, a unique handle and a password of at least 8 characters. Then log in with email or handle + password. If it says email/handle already registered, use Log In instead. Your data is private to your account.",
 hi:"Account बनाना: Sign Up दबाएँ, email, unique handle और कम से कम 8 character का password डालें। फिर email या handle + password से login करें। अगर “already registered” आए तो Log In इस्तेमाल करें। आपका data सिर्फ़ आपके account में private रहता है।",
