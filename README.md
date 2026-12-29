@@ -248,3 +248,11 @@ formatting and mobile layout fixes.
 Stacked 1H/4H candle-close countdowns and a live OHLC strip in the chart
 header (current price ticking from the ticker, O/H/L/C for 15m/1H/4H/1D
 from Kraken for crypto; forex/gold show price only on the free feed).
+
+## v5.6.2 launch schedule
+
+Schedule Planning gains a one-click "Parth Vision Launch Plan (till
+15 Jan)" template (36 entries: launch checks, daily reel uploads in the
+approved order, 9 PM performance checks, Sunday long videos, 15 Jan
+report). Idempotent — re-clicking adds nothing. The @parthvisionpv
+account is seeded automatically on schedule load.

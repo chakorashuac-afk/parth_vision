@@ -945,7 +945,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.6.1",
+        ok: true, service: "parth-vision", version: "5.6.2",
         database: pool ? "connected" : "unavailable",
         features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","referral","help-assistant","schedule-planning"],
       });
@@ -1506,12 +1506,65 @@ const server = http.createServer(async (req, res) => {
       const doneSet = new Set(done.map(d=>d.task_id+"|"+schedDateStr(d.occurrence_date)));
       return { tasks: tasks.map(normTask), occurrences: expandSchedule(tasks, doneSet, fromStr, toStr) };
     }
+
+    /* Parth Vision launch plan till 15 Jan 2027 (IST times as local schedule times). */
+    const LAUNCH_PLAN = (() => {
+      const t = [];
+      const add = (title, category, startDate, startTime, notes) =>
+        t.push({ title, category, startDate, startTime, endTime:null, repeatRule:"once",
+          weekdays:[], monthDay:null, reminderMinutes:15, notes: notes || "" });
+      add("Website glitch fixes + testing report review","Work","2026-12-30","10:00","v5.6 fixes live check");
+      add("Instagram profile setup decision — name field, bio, highlights","Content","2026-12-30","12:00","@parthvision.pv");
+      add("Launch final check — reels, covers, captions ready verify","Content","2026-12-31","18:00");
+      const reels = [[1,1],[2,8],[3,3],[4,6],[5,12],[6,4],[7,11],[8,7],[9,13],[10,2],[11,5],[12,10],[13,14],[14,9],[15,15]];
+      for (const [day, reel] of reels) {
+        const date = "2027-01-" + String(day).padStart(2,"0");
+        const dow = new Date(date + "T00:00:00Z").getUTCDay();
+        const time = (dow === 0 || dow === 6) ? "20:00" : "19:30";
+        const extra = day === 1 ? " — Hype nahi System (Launch Day)" : "";
+        add("Upload Reel " + reel + extra + " — Instagram @parthvision.pv + YouTube Shorts @PARTHVISION-PC",
+          "Content", date, time, "Daily reel upload");
+        add("Performance report check — views, watch time, shares/saves","Content",date,"21:00");
+      }
+      add("YouTube Long Video 1 — Trading mein Loss kyun hota hai","Content","2027-01-03","11:00","Sunday long video");
+      add("YouTube Long Video 2 — Crypto mein paisa lagane se pehle 7 sawaal","Content","2027-01-10","11:00","Sunday long video");
+      add("First 14 reels performance report — kaun si chali, kyun, best time aage","Work","2027-01-15","21:30");
+      return t;
+    })();
+    async function seedLaunchPlan(user) {
+      const existing = (await pool.query(
+        "SELECT title, start_date, start_time FROM schedule_tasks WHERE member_id=$1 AND active=TRUE",
+        [user.member_id])).rows;
+      const have = new Set(existing.map(r => r.title + "|" + schedDateStr(r.start_date) + "|" + String(r.start_time).slice(0,5)));
+      let added = 0;
+      for (const item of LAUNCH_PLAN) {
+        const key = item.title + "|" + item.startDate + "|" + item.startTime;
+        if (have.has(key)) continue;
+        await pool.query(
+          `INSERT INTO schedule_tasks (id,member_id,title,category,start_date,start_time,end_time,repeat_rule,weekdays,month_day,reminder_minutes,notes)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+          [crypto.randomUUID(),user.member_id,item.title,item.category,item.startDate,item.startTime,null,
+           "once","[]",null,15,item.notes]);
+        added++;
+      }
+      return { added, total: LAUNCH_PLAN.length };
+    }
     if (req.method === "GET" && p === "/api/schedule") {
       const user = await requireUser(req, res); if (!user) return;
       const today = new Date().toISOString().slice(0,10);
       const from = validDateStr(url.searchParams.get("from")) ? url.searchParams.get("from") : today;
       const to = validDateStr(url.searchParams.get("to")) ? url.searchParams.get("to") : from;
+      if (String(user.handle || "").toLowerCase() === "@parthvisionpv") {
+        try { await seedLaunchPlan(user); } catch { /* template button remains available */ }
+      }
       return sendJson(res, 200, await schedulePayload(user, from, to));
+    }
+    if (req.method === "POST" && p === "/api/schedule/launch-plan") {
+      const user = await requireUser(req, res); if (!user) return;
+      const r = await seedLaunchPlan(user);
+      return sendJson(res, 200, { ok:true, added:r.added, total:r.total,
+        message: r.added ? "Parth Vision Launch Plan added (" + r.added + " entries)."
+          : "Launch Plan already in your schedule — nothing duplicated." });
     }
     if (req.method === "POST" && p === "/api/schedule/tasks") {
       const user = await requireUser(req, res); if (!user) return;

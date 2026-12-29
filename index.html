@@ -2908,7 +2908,8 @@ function scheduleHtml(){
       <button class="btn small ${scheduleView==="today"?"gold":""}" data-sched-view="today">Today</button>
       <button class="btn small ${scheduleView==="week"?"gold":""}" data-sched-view="week">Week View</button>
     </div>
-    <div class="schedCats">${Object.entries(SCHED_TEMPLATES).map(([k,t])=>
+    <div class="schedCats"><button class="btn small gold" id="launchPlanBtn">＋ Parth Vision Launch Plan (till 15 Jan)</button>
+      ${Object.entries(SCHED_TEMPLATES).map(([k,t])=>
       `<button class="btn small" data-sched-template="${k}">＋ ${t.label} template</button>`).join("")}</div>
     <p style="color:var(--muted);font-size:12.5px">Templates add editable starter tasks for today onwards — change or delete any of them.</p>
   </div>
@@ -2946,6 +2947,12 @@ function bindSchedule(){
   const prev=$("schedPrevWeek"), next=$("schedNextWeek");
   if(prev) prev.addEventListener("click",async()=>{ scheduleWeekOffset--; await loadFreeData(); renderApp(); });
   if(next) next.addEventListener("click",async()=>{ scheduleWeekOffset++; await loadFreeData(); renderApp(); });
+  const lp=$("launchPlanBtn");
+  if(lp) lp.addEventListener("click",async()=>{
+    const {res,data}=await apiFetch("/api/schedule/launch-plan",{method:"POST",body:"{}"});
+    if(res.ok){ pvShowToast("Launch Plan",data.message,"success"); await loadFreeData(); renderApp(); }
+    else pvShowToast("Could not add Launch Plan",data.error||"Please try again.","alert");
+  });
   document.querySelectorAll("[data-sched-template]").forEach(b=>b.addEventListener("click",async()=>{
     const tpl=SCHED_TEMPLATES[b.dataset.schedTemplate]; if(!tpl) return;
     const tasks=tpl.tasks.map(t=>({...t,startDate:schedToday()}));
