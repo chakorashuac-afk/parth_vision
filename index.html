@@ -257,6 +257,38 @@ details.optional summary{cursor:pointer;color:var(--muted);font-weight:700}
 .invoiceBox h3{color:#111}.invoiceBox p{color:#333}
 @media print{body *{visibility:hidden}.invoicePreview,.invoicePreview *{visibility:visible}.invoicePreview{position:absolute;inset:0;margin:0}.invoiceBox{box-shadow:none}}
 .appMain{overflow-x:hidden;min-width:0}.card{min-width:0}.grid>*{min-width:0}
+
+/* Help Assistant */
+.pvHelpBtn{position:fixed;right:18px;bottom:18px;z-index:150;display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#e8b64c,#f6cf7d);color:#14100a;border:none;border-radius:999px;padding:12px 18px;font-family:Sora,sans-serif;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(232,182,76,.5)}
+.pvHelpBtn:hover{filter:brightness(1.06)}
+.pvHelpPanel{position:fixed;right:18px;bottom:78px;z-index:151;width:min(400px,calc(100vw - 24px));height:min(600px,calc(100dvh - 110px));display:none;flex-direction:column;background:#081126;border:1px solid rgba(103,199,255,.35);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.65);overflow:hidden}
+.pvHelpPanel.open{display:flex}
+.pvHelpHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px;background:linear-gradient(135deg,rgba(47,123,255,.25),rgba(232,182,76,.14));border-bottom:1px solid var(--line)}
+.pvHelpHead .t{font-family:Sora,sans-serif;font-weight:800;font-size:15px;color:var(--text)}
+.pvHelpHead .s{font-size:11.5px;color:var(--muted)}
+.pvHelpHead .sp{flex:1}
+.pvHelpLang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.pvHelpLang button{background:transparent;color:var(--muted);border:none;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer}
+.pvHelpLang button.on{background:var(--gold);color:#14100a}
+.pvHelpIconBtn{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:5px 9px;cursor:pointer;font-size:12px;font-weight:700}
+.pvHelpMsgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.pvMsg{max-width:88%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.55;white-space:pre-line;word-wrap:break-word}
+.pvMsg.bot{align-self:flex-start;background:rgba(13,24,52,.9);border:1px solid var(--line);color:var(--text);border-bottom-left-radius:4px}
+.pvMsg.user{align-self:flex-end;background:linear-gradient(135deg,#2f7bff,#1d5fd6);color:#fff;border-bottom-right-radius:4px}
+.pvMsg .pvGo{display:inline-block;margin-top:9px;background:var(--gold);color:#14100a;border:none;border-radius:999px;padding:6px 14px;font-weight:800;font-size:12.5px;cursor:pointer}
+.pvChips{display:flex;flex-wrap:wrap;gap:7px;padding:0 14px 10px}
+.pvChip{background:rgba(103,199,255,.1);border:1px solid rgba(103,199,255,.35);color:var(--blue2);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.pvChip:hover{background:rgba(103,199,255,.2)}
+.pvHelpForm{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.pvHelpForm input{flex:1;background:rgba(4,7,15,.7);border:1px solid var(--line);border-radius:999px;padding:11px 16px;color:var(--text);font-size:14px;outline:none;min-width:0}
+.pvHelpForm input:focus{border-color:var(--gold)}
+.pvHelpSend{background:linear-gradient(135deg,#e8b64c,#f6cf7d);color:#14100a;border:none;border-radius:999px;padding:11px 18px;font-weight:800;cursor:pointer;font-family:Sora,sans-serif}
+.pvTyping{display:inline-flex;gap:4px;padding:4px 2px}
+.pvTyping i{width:7px;height:7px;border-radius:50%;background:var(--blue2);animation:pvBlink 1s infinite}
+.pvTyping i:nth-child(2){animation-delay:.2s}.pvTyping i:nth-child(3){animation-delay:.4s}
+@keyframes pvBlink{0%,100%{opacity:.25}50%{opacity:1}}
+@media(max-width:640px){.pvHelpPanel{right:0;left:0;bottom:0;width:100vw;height:100dvh;border-radius:0}.pvHelpBtn{right:14px;bottom:14px;padding:11px 15px}}
+
 </style>
 </head>
 <body>
@@ -3119,6 +3151,496 @@ $("connectPayBtn").addEventListener("click", async () => {
 });
 /* Admin payment settings: visible only to a logged-in admin */
 
+
+/* ---------- Parth Vision Help Assistant (free, built-in knowledge) ----------
+   Text-only assistant. No paid AI API: curated knowledge base with intent
+   matching in English, Hindi (Devanagari) and Roman Hinglish, plus live
+   platform data (ticker, calendar, strength) already loaded by the page.
+   Education only: never gives buy/sell signals or price predictions.
+   An admin may later connect their own free API key; it works fully without. */
+const PV_KB = [
+{id:"add-trade",page:"journal",k:["add trade","new trade","trade add","trade kaise","ट्रेड कैसे","ट्रेड जोड़","journal me trade","save trade","entry exit sl tp"],
+en:"Add a Futures trade — step by step:\n1) Log in → Trading Journal → tap ＋ Add Trade.\n2) Choose pair, Long/Short, entry price, SL, TP, trailing SL, exit price and lot size.\n3) P&L fills automatically, with pips and points right below it. TP hit = Win, SL hit = Loss, trailing exit is marked separately.\n4) Add mindset and a note, then Save. A 10-second overview report shows, then the trade joins your journal and dashboard automatically.",
+hi:"Futures trade जोड़ना — step by step:\n1) Login करें → Trading Journal → ＋ Add Trade दबाएँ।\n2) Pair, Long/Short, entry price, SL, TP, trailing SL, exit price और lot size भरें।\n3) P&L अपने आप आएगा, उसके नीचे pips और points भी। TP hit = Win, SL hit = Loss, trailing exit अलग से mark होगा।\n4) Mindset और note लिखकर Save दबाएँ। 10 second की overview report आएगी, फिर trade अपने आप journal और dashboard में जुड़ जाएगी।",
+hg:"Futures trade add karna — step by step:\n1) Login karo → Trading Journal → ＋ Add Trade dabao.\n2) Pair, Long/Short, entry price, SL, TP, trailing SL, exit price aur lot size bharo.\n3) P&L automatic aayega, uske neeche pips aur points bhi. TP hit = Win, SL hit = Loss.\n4) Mindset aur note likhkar Save dabao. 10 second ki overview report aayegi, phir trade apne aap journal aur dashboard me jud jayegi."},
+{id:"spot-dca",page:"journal",k:["spot","dca","coin buy","average price","स्पॉट","औसत","buy coin"],
+en:"Spot & DCA Journal:\n1) Trading Journal → Spot & DCA tab → ＋ Add Spot Buy.\n2) Enter coin, buy price, quantity and date. Invested amount, current value and P&L % calculate automatically.\n3) Buying the same coin again updates your weighted average buy price.\n4) DCA plans and favourite coins are maintained separately from Futures data.",
+hi:"Spot & DCA Journal:\n1) Trading Journal → Spot & DCA tab → ＋ Add Spot Buy।\n2) Coin, buy price, quantity और date भरें। Invested amount, current value और P&L % अपने आप calculate होगा।\n3) वही coin फिर खरीदने पर weighted average buy price update हो जाएगा।\n4) DCA plans और favourite coins, Futures data से अलग maintain होते हैं।",
+hg:"Spot & DCA Journal:\n1) Trading Journal → Spot & DCA tab → ＋ Add Spot Buy.\n2) Coin, buy price, quantity aur date bharo. Invested, current value aur P&L % automatic calculate hoga.\n3) Wahi coin phir kharidne par average buy price update ho jayega.\n4) DCA plans aur favourite coins Futures se alag maintain hote hain."},
+{id:"alerts",page:"journal",k:["alert","price alert","अलर्ट","bell","notification sound","sound enable","alert kaise","alert set"],
+en:"Price Alerts:\n1) Trading Journal → Price Alerts section.\n2) First tap “Enable Alert Sound & Notifications” and allow the browser permission — sound needs this one-time permission.\n3) Choose symbol, Above/Below and target price, then create the alert.\n4) The alert rings ONLY when price actually reaches your set price — never before, and only once. Sound, popup and browser notification can each be turned on/off in Settings.",
+hi:"Price Alerts:\n1) Trading Journal → Price Alerts section।\n2) पहले “Enable Alert Sound & Notifications” दबाकर browser permission दें — sound के लिए यह एक बार की permission ज़रूरी है।\n3) Symbol, Above/Below और target price चुनकर alert बनाएँ।\n4) Alert तभी बजेगा जब price सच में आपकी set price पर पहुँचेगी — उससे पहले कभी नहीं, और सिर्फ़ एक बार। Sound, popup और browser notification Settings में अलग-अलग on/off कर सकते हैं।",
+hg:"Price Alerts:\n1) Trading Journal → Price Alerts section.\n2) Pehle “Enable Alert Sound & Notifications” dabakar browser permission do — sound ke liye ye ek baar ki permission zaroori hai.\n3) Symbol, Above/Below aur target price chun kar alert banao.\n4) Alert tabhi bajega jab price sach me tumhari set price par pahunchegi — usse pehle kabhi nahi, aur sirf ek baar. Sound/popup Settings me on/off kar sakte ho."},
+{id:"watchlist",page:"markets",k:["watchlist","favourite coin","favorite","वॉचलिस्ट","पसंदीदा"],
+en:"Watchlist (Markets page): add any symbol to keep its live price and 24h change in one place. From the watchlist you can set a price alert in one tap. Prices refresh automatically every second for crypto.",
+hi:"Watchlist (Markets page): कोई भी symbol जोड़कर उसकी live price और 24h change एक जगह रखें। Watchlist से एक tap में price alert भी set कर सकते हैं। Crypto prices हर second अपने आप refresh होती हैं।",
+hg:"Watchlist (Markets page): koi bhi symbol jodkar uski live price aur 24h change ek jagah rakho. Watchlist se ek tap me price alert bhi set kar sakte ho."},
+{id:"chart",page:"markets",k:["chart","drawing","fullscreen","full screen","timeframe","चार्ट","ड्रॉइंग","trend line"],
+en:"Charts:\n1) Tap any price in the ticker or Markets — the chart opens full screen.\n2) Timeframe is selected inside the chart (top area). Drawing tools are in the left toolbar: trend line, horizontal line, Fibonacci and more.\n3) The header shows PARTH VISION, live clock with seconds, and how much time is left for the 1H and 4H candle to close.\n4) Note: drawings stay in the session; saving layouts needs a TradingView account.",
+hi:"Charts:\n1) Ticker या Markets में किसी भी price पर tap करें — chart पूरी screen पर खुलेगा।\n2) Timeframe chart के अंदर से select होता है। Drawing tools बाईं तरफ हैं: trend line, horizontal line, Fibonacci आदि।\n3) ऊपर PARTH VISION, second वाली live clock, और 1H व 4H candle close होने में बचा समय दिखता है।\n4) Note: drawing उसी session में रहेगी; layout save करने के लिए TradingView account लगता है।",
+hg:"Charts:\n1) Ticker ya Markets me kisi bhi price par tap karo — chart poori screen par khulega.\n2) Timeframe chart ke andar se select hota hai. Drawing tools left side me hain: trend line, horizontal line, Fibonacci.\n3) Upar live clock (seconds ke saath) aur 1H/4H candle close hone me bacha time dikhta hai.\n4) Drawing usi session me rahegi; save karne ke liye TradingView account lagta hai."},
+{id:"calendar",page:"markets",k:["calendar","economic","news countdown","कैलेंडर","न्यूज़ कब","high impact","medium impact"],
+en:"Economic Calendar (Markets, free without login): shows upcoming news with impact (High/Medium/Low), forecast and previous values. In the last 5 minutes before High/Medium news a countdown runs with the affected pair's live price. After release, the actual result appears with the difference from forecast. “Awaiting release” means the result is not published yet — we never invent numbers.",
+hi:"Economic Calendar (Markets, बिना login free): आने वाली news, उसका impact (High/Medium/Low), forecast और previous value दिखता है। High/Medium news के आखिरी 5 minute में countdown चलता है, साथ में affected pair की live price। Release के बाद actual result forecast से फर्क के साथ दिखता है। “Awaiting release” मतलब result अभी publish नहीं हुआ — हम कभी बनाया हुआ number नहीं दिखाते।",
+hg:"Economic Calendar (Markets, bina login free): aane wali news, impact, forecast aur previous value dikhta hai. High/Medium news ke aakhri 5 minute me countdown chalta hai. Release ke baad actual result forecast se fark ke saath dikhta hai. “Awaiting release” matlab result abhi aaya nahi — hum kabhi banaya hua number nahi dikhate."},
+{id:"strength",page:"markets",k:["strength","currency strength","meter","मज़बूत","कमज़ोर","strong currency","weak currency"],
+en:"Currency Strength Meter (Markets): compares major currencies against each other using ECB reference rates and shows which are relatively strong or weak right now. It refreshes automatically and has a Refresh button. Use it for context and education — strength alone is not a trade signal.",
+hi:"Currency Strength Meter (Markets): ECB reference rates से major currencies की तुलना करके दिखाता है कि अभी कौन-सी currency अपेक्षाकृत मज़बूत या कमज़ोर है। यह अपने आप refresh होता है, Refresh button भी है। इसे context और education के लिए इस्तेमाल करें — सिर्फ़ strength कोई trade signal नहीं है।",
+hg:"Currency Strength Meter (Markets): major currencies ki tulna karke dikhata hai ki abhi kaunsi currency mazboot ya kamzor hai. Refresh button bhi hai. Ise context ke liye use karo — sirf strength koi trade signal nahi hai."},
+{id:"smart-emi",page:"emi",k:["emi","loan","prepayment","extra emi","extra payment","emi payment","fayda","loan band","ईएमआई","लोन","कर्ज़"],
+en:"Smart EMI Planner (EMI & Loans):\n1) Enter loan amount, interest % and tenure.\n2) Turn on “one extra EMI every year”, or add monthly/yearly extra prepayment.\n3) You get a full year-by-year table plus interest saved and how many months early the loan closes, Normal vs Smart side by side.\nEducation: extra payment cuts principal early, so it saves the most in the first years. Check prepayment charges with your bank and keep an emergency fund first.",
+hi:"Smart EMI Planner (EMI & Loans):\n1) Loan amount, interest % और tenure डालें।\n2) “साल में एक extra EMI” चालू करें, या monthly/yearly extra prepayment जोड़ें।\n3) पूरा साल-दर-साल table मिलेगा, साथ में कितना interest बचा और loan कितने महीने पहले खत्म होगा — Normal vs Smart आमने-सामने।\nEducation: extra payment principal जल्दी घटाता है, इसलिए शुरुआती सालों में सबसे ज़्यादा फायदा होता है। Bank के prepayment charges check करें और emergency fund पहले रखें।",
+hg:"Smart EMI Planner (EMI & Loans):\n1) Loan amount, interest % aur tenure daalo.\n2) “Saal me ek extra EMI” on karo, ya monthly/yearly extra prepayment jodo.\n3) Poora saal-dar-saal table milega, kitna interest bacha aur loan kitne mahine pehle khatm hoga.\nEducation: extra payment principal jaldi ghatata hai, isliye shuruaati saalon me sabse zyada fayda hota hai. Emergency fund pehle rakho."},
+{id:"smart-sip",page:"sip",k:["sip","step up","step-up","mutual fund","एसआईपी","निवेश"],
+en:"Smart SIP (SIP & Investment): enter monthly SIP, years and step-up % (yearly increase). You see a year-by-year table, goal-based required SIP and inflation-adjusted value. The return % is only an assumption for calculation — it is not a promise. Continue SIP in falling markets if your goal is long-term; pausing usually hurts compounding.",
+hi:"Smart SIP (SIP & Investment): monthly SIP, साल और step-up % (हर साल बढ़ोतरी) डालें। साल-दर-साल table, goal के लिए ज़रूरी SIP और inflation-adjusted value दिखेगी। Return % सिर्फ़ calculation की assumption है — कोई promise नहीं। Long-term goal हो तो गिरते market में भी SIP जारी रखें; रोकने से compounding को नुकसान होता है।",
+hg:"Smart SIP (SIP & Investment): monthly SIP, saal aur step-up % daalo. Saal-dar-saal table aur goal ke liye zaroori SIP dikhegi. Return % sirf assumption hai — koi promise nahi. Long-term goal ho to girte market me bhi SIP jaari rakho."},
+{id:"budget",page:"job",k:["budget","salary","50 30 20","50/30/20","बजट","तनख्वाह","खर्च"],
+en:"Budget Planner (Job & Salary): enter your salary and the planner splits it by the 50/30/20 rule — needs, wants, savings — then compares with your recorded expenses and bills to show what is left at month end. Add income/expense entries in Job & Salary to keep it accurate.",
+hi:"Budget Planner (Job & Salary): अपनी salary डालें, planner उसे 50/30/20 rule से बाँटेगा — ज़रूरतें, चाहतें, बचत — फिर आपके recorded खर्च और bills से तुलना करके महीने के अंत में बचा पैसा दिखाएगा। Job & Salary में income/expense entries डालते रहें ताकि हिसाब सही रहे।",
+hg:"Budget Planner (Job & Salary): salary daalo, planner 50/30/20 rule se baantega — zarooratein, chahatein, bachat — phir tumhare kharch se tulna karke mahine ke ant me bacha paisa dikhayega."},
+{id:"invoice-gst",page:"business",k:["invoice","bill banana","gst","जीएसटी","बिल","cgst","sgst","igst"],
+en:"Invoice Generator (Business): fill business name, client, items, quantity, rate and GST % — live preview updates as you type. Use Print → Save as PDF to download. GST Calculator (Business and Calculators) adds or removes GST and splits CGST+SGST or IGST automatically.",
+hi:"Invoice Generator (Business): business name, client, items, quantity, rate और GST % भरें — preview साथ-साथ update होगा। Print → Save as PDF से download करें। GST Calculator GST जोड़ता/हटाता है और CGST+SGST या IGST अपने आप बाँटता है।",
+hg:"Invoice Generator (Business): business name, client, items, quantity, rate aur GST % bharo — preview saath-saath update hoga. Print → Save as PDF se download karo. GST Calculator CGST+SGST ya IGST apne aap baant deta hai."},
+{id:"goal",page:"sip",k:["goal","target","goal tracker","लक्ष्य","गोल"],
+en:"Goal Tracker (SIP & Investment and Calculators): enter goal amount, years, assumed return and step-up — it tells the monthly SIP needed to reach the goal, and progress updates from your recorded SIP entries. Assumed return is an estimate, not a guarantee.",
+hi:"Goal Tracker: goal amount, साल, assumed return और step-up डालें — यह बताएगा कि goal तक पहुँचने के लिए हर महीने कितनी SIP चाहिए, और progress आपकी SIP entries से update होगा। Assumed return एक अनुमान है, guarantee नहीं।",
+hg:"Goal Tracker: goal amount, saal aur assumed return daalo — ye batayega har mahine kitni SIP chahiye. Progress tumhari SIP entries se update hoga. Return ek anumaan hai, guarantee nahi."},
+{id:"loan-invest",page:"emi",k:["loan vs","prepay or invest","loan ya sip","लोन या","invest karu ya"],
+en:"Loan vs Invest (EMI & Loans and Calculators): enter your extra amount, loan interest rate and assumed SIP return. It compares interest saved by prepaying (certain) with projected SIP value (assumption) side by side, so you can decide with numbers, not guesswork.",
+hi:"Loan vs Invest: extra amount, loan interest rate और assumed SIP return डालें। यह prepayment से बचा interest (पक्का) और SIP की projected value (assumption) आमने-सामने दिखाता है, ताकि फैसला numbers से हो, अंदाज़े से नहीं।",
+hg:"Loan vs Invest: extra amount, loan rate aur assumed SIP return daalo. Prepayment se bacha interest (pakka) aur SIP projected value (assumption) aamne-saamne dikhega."},
+{id:"converter",page:"calculators",k:["converter","convert","currency convert","dollar to rupee","usd to inr","कन्वर्टर","डॉलर"],
+en:"Currency Converter (Calculators): enter amount, choose from/to currencies — conversion uses ECB/Frankfurter reference rates with the rate date shown honestly. These are daily reference rates, not live dealing rates.",
+hi:"Currency Converter (Calculators): amount डालें, from/to currency चुनें — conversion ECB/Frankfurter reference rates से होता है, rate की date साफ़ दिखती है। ये daily reference rates हैं, live dealing rates नहीं।",
+hg:"Currency Converter (Calculators): amount daalo, from/to currency chuno — ECB reference rates se conversion hota hai, rate ki date saaf dikhti hai."},
+{id:"risk-calc",page:"calculators",k:["risk calculator","lot size","position size","kitna lot","लॉट","पोजीशन"],
+en:"Risk Calculator Pro (Calculators): enter account size, risk %, symbol, entry and stop-loss price. It calculates risk amount, stop distance in pips and the correct lot size. A common education rule is risking only 1–2% of account per trade — the calculator helps you follow your own plan.",
+hi:"Risk Calculator Pro (Calculators): account size, risk %, symbol, entry और stop-loss price डालें। यह risk amount, pips में stop distance और सही lot size calculate करेगा। आम education नियम है एक trade में account का सिर्फ़ 1–2% risk — calculator आपके plan पर चलने में मदद करता है।",
+hg:"Risk Calculator Pro (Calculators): account size, risk %, entry aur stop-loss daalo. Risk amount aur sahi lot size calculate hoga. Aam niyam hai ek trade me sirf 1–2% risk."},
+{id:"calculators",page:"calculators",k:["calculator","calculate","कैलकुलेटर"],
+en:"Calculators section has: position/lot size, pip value, risk:reward, margin, liquidation, SIP, EMI, compound growth, Risk Calculator Pro, GST, Currency Converter, Loan vs Invest and Goal Tracker. All follow your display currency.",
+hi:"Calculators section में हैं: position/lot size, pip value, risk:reward, margin, liquidation, SIP, EMI, compound growth, Risk Calculator Pro, GST, Currency Converter, Loan vs Invest और Goal Tracker। सब आपकी display currency में चलते हैं।",
+hg:"Calculators section me hain: lot size, pip value, risk:reward, margin, SIP, EMI, Risk Calculator Pro, GST, Currency Converter, Loan vs Invest aur Goal Tracker."},
+{id:"reminders",page:"goals",k:["reminder","due date","bill reminder","रिमाइंडर","याद"],
+en:"Reminders (Goals & Reminders): add bill, EMI, SIP or custom reminders with due date and repeat rule. Due/overdue reminders highlight automatically, appear in the bell, and can play sound + popup (Settings controls this). Mark Done when paid.",
+hi:"Reminders (Goals & Reminders): bill, EMI, SIP या custom reminder due date और repeat rule के साथ जोड़ें। Due/overdue reminder अपने आप highlight होंगे, bell में दिखेंगे, और sound + popup भी आ सकता है (Settings से control होता है)। Payment के बाद Mark Done करें।",
+hg:"Reminders (Goals & Reminders): bill, EMI, SIP reminder due date ke saath jodo. Due hone par highlight hoga, bell me dikhega, sound bhi aa sakta hai. Payment ke baad Mark Done karo."},
+{id:"referral",page:"membership",k:["referral","invite","dost ko","रेफरल","दोस्त"],
+en:"Referral (Membership): copy your personal referral link and share it. When a friend signs up with your link, both of you get free Pro days (admin sets the number, currently shown in Membership). You can see your invited count there too.",
+hi:"Referral (Membership): अपना personal referral link copy करके share करें। जब दोस्त आपके link से signup करेगा, दोनों को free Pro days मिलेंगे (number admin set करता है, Membership में दिखता है)। Invited count भी वहीं दिखेगा।",
+hg:"Referral (Membership): apna referral link copy karke share karo. Dost signup karega to dono ko free Pro days milenge. Invited count bhi wahi dikhega."},
+{id:"membership",page:"membership",k:["membership","pro plan","premium","price","usdt","bep20","payment","pay kaise","मेंबरशिप","पेमेंट","खरीद"],
+en:"Membership / Pro payment:\n1) Membership section → choose the yearly Pro plan (price shown there, in USDT).\n2) Connect any EVM wallet (MetaMask etc.) — network switches to BSC (BEP20) automatically.\n3) Your wallet must hold BEP20 USDT (not ERC20) plus a little BNB for gas — this is the most common failure.\n4) Pay, and premium activates automatically after on-chain verification. Manual option: copy the address, pay, then submit the transaction hash for admin review.",
+hi:"Membership / Pro payment:\n1) Membership section → yearly Pro plan चुनें (price वहीं USDT में दिखती है)।\n2) कोई भी EVM wallet connect करें (MetaMask आदि) — network अपने आप BSC (BEP20) पर switch होगा।\n3) Wallet में BEP20 USDT (ERC20 नहीं) और gas के लिए थोड़ा BNB होना चाहिए — यही सबसे आम गलती है।\n4) Pay करें, on-chain verification के बाद premium अपने आप activate होगा। Manual option: address copy करके pay करें, फिर transaction hash admin review के लिए submit करें।",
+hg:"Membership / Pro payment:\n1) Membership section → yearly Pro plan chuno (price USDT me dikhti hai).\n2) Koi bhi EVM wallet connect karo — network apne aap BSC (BEP20) par switch hoga.\n3) Wallet me BEP20 USDT (ERC20 nahi) aur gas ke liye thoda BNB hona chahiye.\n4) Pay karo, verification ke baad premium apne aap activate hoga. Manual option bhi hai: address par pay karke transaction hash submit karo."},
+{id:"wallet-fail",page:"membership",k:["wallet connect nahi","payment fail","wallet problem","metamask","वॉलेट"],
+en:"Wallet/payment not working? Check in order:\n1) Wallet has BEP20 USDT, not ERC20 USDT.\n2) A little BNB is present for gas fees.\n3) Network is BSC (chain 56) — the site asks to switch automatically.\n4) On mobile, open the site inside your wallet app's browser or use the MetaMask deep link.\nStill stuck? Use the manual address + transaction hash option in Membership.",
+hi:"Wallet/payment काम नहीं कर रहा? क्रम से check करें:\n1) Wallet में BEP20 USDT है, ERC20 नहीं।\n2) Gas के लिए थोड़ा BNB है।\n3) Network BSC (chain 56) है — site अपने आप switch माँगती है।\n4) Mobile पर site को wallet app के browser में खोलें या MetaMask deep link इस्तेमाल करें।\nफिर भी अटके तो Membership में manual address + transaction hash option इस्तेमाल करें।",
+hg:"Wallet/payment kaam nahi kar raha? Check karo:\n1) BEP20 USDT hai, ERC20 nahi.\n2) Gas ke liye thoda BNB hai.\n3) Network BSC hai.\n4) Mobile par wallet app ke browser me site kholo.\nPhir bhi atke to manual address + transaction hash option use karo."},
+{id:"admin",page:"admin",k:["admin","admin panel","एडमिन"],
+en:"Admin Panel is visible only when the admin account is logged in — normal members never see it. Admin can monitor visitors/traffic, active users, purchases, grant or remove premium manually, set the BEP20 receiving address and plan price, customise the site (banner, features, ticker symbols, maintenance), manage Learn lessons and referral days, and see aggregate trading insights (most-traded pairs, long/short) without touching anyone's personal data.",
+hi:"Admin Panel सिर्फ़ admin account login होने पर दिखता है — normal members को कभी नहीं दिखता। Admin visitors/traffic, active users, purchases देख सकता है, premium manually grant/remove कर सकता है, BEP20 receiving address और plan price set कर सकता है, site customise कर सकता है, Learn lessons और referral days manage कर सकता है, और aggregate trading insights देख सकता है — किसी के personal data को छुए बिना।",
+hg:"Admin Panel sirf admin login par dikhta hai — normal members ko kabhi nahi. Admin traffic, purchases dekh sakta hai, premium grant/remove, BEP20 address aur price set, site customise aur aggregate insights dekh sakta hai — kisi ke personal data ko chhuye bina."},
+{id:"settings",page:"settings",k:["settings","mute","sound off","clock format","12 hour","24 hour","सेटिंग"],
+en:"Settings: turn alert sound, popup, browser notification, trade-save sound and reminder sound on/off separately; choose 12-hour or 24-hour clock for the chart header; set your base currency. Settings are remembered on this device.",
+hi:"Settings: alert sound, popup, browser notification, trade-save sound और reminder sound अलग-अलग on/off करें; chart clock के लिए 12-hour या 24-hour format चुनें; base currency set करें। Settings इस device पर याद रहती हैं।",
+hg:"Settings: alert sound, popup, notification, trade sound alag-alag on/off karo; clock 12-hour ya 24-hour chuno; base currency set karo. Settings yaad rehti hain."},
+{id:"currency",page:"settings",k:["currency change","currency set","inr usd","करेंसी","रुपया dollar"],
+en:"Currency: each section has ONE currency selector at its top — set it once and it is remembered; forms never ask again. Entries keep their original currency and totals convert to your chosen display currency. INR uses Indian digit grouping (₹1,00,000).",
+hi:"Currency: हर section के ऊपर एक ही currency selector है — एक बार set कर दें, याद रहेगा; form बार-बार नहीं पूछेगा। Entries अपनी original currency में रहती हैं और totals आपकी display currency में convert होते हैं। INR में Indian digit grouping चलता है (₹1,00,000)।",
+hg:"Currency: har section ke upar ek hi selector hai — ek baar set kar do, yaad rahega. Entries apni currency me rehti hain, totals display currency me convert hote hain."},
+{id:"weekly-report",page:"journal",k:["weekly report","report card","win rate","profit factor","रिपोर्ट"],
+en:"Weekly Report Card (Trading Journal): last 7 days summary — trades, win rate, TP/SL hits, net P&L, most-traded pair and biggest loss with its mindset/note. Journal summary also shows profit factor, long/short split and average pips. Review it weekly to find your repeated mistake.",
+hi:"Weekly Report Card (Trading Journal): पिछले 7 दिन का summary — trades, win rate, TP/SL hits, net P&L, सबसे ज़्यादा traded pair और सबसे बड़ा loss उसके mindset/note के साथ। Journal summary में profit factor, long/short और average pips भी दिखते हैं। हर हफ़्ते review करके अपनी दोहराई गलती पकड़ें।",
+hg:"Weekly Report Card: pichhle 7 din ka summary — trades, win rate, net P&L, sabse zyada traded pair aur sabse bada loss. Har hafte review karke apni dohraayi galti pakdo."},
+{id:"dashboard",page:"dashboard",k:["dashboard","command center","health score","डैशबोर्ड"],
+en:"Dashboard is your Money Command Center: Money Health Score (from income, expenses, SIP and EMI), plus one card each for Trading, Spot & DCA, Job & Salary, Business, SIP and EMI. Add entries in each section and the dashboard updates automatically.",
+hi:"Dashboard आपका Money Command Center है: Money Health Score (income, खर्च, SIP और EMI से), साथ में Trading, Spot & DCA, Job & Salary, Business, SIP और EMI के cards। हर section में entries डालें, dashboard अपने आप update होगा।",
+hg:"Dashboard tumhara Money Command Center hai: Money Health Score aur har section ke cards. Entries daalte jao, dashboard automatic update hoga."},
+{id:"job-business",page:"job",k:["job salary","business entry","income expense","नौकरी","बिज़नेस","धंधा"],
+en:"Job & Salary: add income, expense, bill and savings-goal entries; Budget Planner compares plan vs actual. Business: add sales, expenses, receivable and payable entries, generate invoices and use the GST calculator. Each section keeps its own currency setting.",
+hi:"Job & Salary: income, expense, bill और savings-goal entries डालें; Budget Planner plan vs actual तुलना करेगा। Business: sales, expenses, receivable, payable entries डालें, invoice बनाएँ और GST calculator इस्तेमाल करें। हर section की अपनी currency setting रहती है।",
+hg:"Job & Salary: income, expense, bill entries daalo. Business: sales, expenses, receivable, payable daalo, invoice banao, GST calculator use karo."},
+{id:"learn",page:"learn",k:["learn","lesson","course","सीखना","पढ़ना"],
+en:"Learn section covers the four pillars — Crypto, Forex & Gold, Business Models and Financial Knowledge — with lessons added by admin. Education and risk awareness only: no signals, no profit promises.",
+hi:"Learn section में चार pillars हैं — Crypto, Forex & Gold, Business Models और Financial Knowledge — admin द्वारा जोड़े गए lessons के साथ। सिर्फ़ education और risk awareness: कोई signal नहीं, कोई profit promise नहीं।",
+hg:"Learn section me chaar pillars hain — Crypto, Forex & Gold, Business Models, Financial Knowledge. Sirf education, koi signal ya profit promise nahi."},
+{id:"signup",page:"dashboard",k:["sign up","signup","account banana","login","register","अकाउंट","लॉगिन"],
+en:"Create account: tap Sign Up, enter email, a unique handle and a password of at least 8 characters. Then log in with email or handle + password. If it says email/handle already registered, use Log In instead. Your data is private to your account.",
+hi:"Account बनाना: Sign Up दबाएँ, email, unique handle और कम से कम 8 character का password डालें। फिर email या handle + password से login करें। अगर “already registered” आए तो Log In इस्तेमाल करें। आपका data सिर्फ़ आपके account में private रहता है।",
+hg:"Account banana: Sign Up dabao, email, unique handle aur 8+ character password daalo. Phir email/handle + password se login karo. “Already registered” aaye to Log In use karo."},
+{id:"stopwatch",page:"journal",k:["stopwatch","timer","trade time","स्टॉपवॉच","समय"],
+en:"Trade Stopwatch: available in the chart header and Trading Journal. Start it when you enter a trade, stop at close to see how long the trade ran. It survives page refresh, and in the Add Trade popup you can attach the duration to your note.",
+hi:"Trade Stopwatch: chart header और Trading Journal में मिलता है। Trade शुरू करते समय start करें, close पर बंद करें — पता चलेगा trade कितने समय चली। Page refresh पर भी time नहीं खोता, और Add Trade popup में duration note में जुड़ सकता है।",
+hg:"Trade Stopwatch: chart header aur Journal me hai. Trade start par chalao, close par band karo — pata chalega trade kitne samay chali. Refresh par bhi time nahi khota."},
+{id:"ticker",page:"markets",k:["ticker","price pause","hold price","टिकर"],
+en:"Price Ticker: crypto, forex, Gold, Silver, Oil, Nasdaq, S&P 500 and DXY scroll under the header, in the app and above the journal. Prices update every second (crypto). Touch and hold or drag the ticker to pause and read prices; release and it resumes automatically. Tap any symbol to open its chart.",
+hi:"Price Ticker: crypto, forex, Gold, Silver, Oil, Nasdaq, S&P 500 और DXY header के नीचे, app में और journal के ऊपर चलते हैं। Crypto prices हर second update होती हैं। Ticker को touch करके पकड़ें या drag करें तो रुक जाएगा, छोड़ने पर फिर चलेगा। किसी symbol पर tap करने से उसका chart खुलेगा।",
+hg:"Price Ticker: crypto, forex, Gold, Silver, Oil, Nasdaq, DXY chalte rehte hain. Ticker ko pakdo to ruk jayega, chhodo to phir chalega. Symbol par tap karne se chart khulega."},
+{id:"fear-greed",page:"markets",k:["fear greed","gainers","losers","डर","लालच"],
+en:"Fear & Greed Index (Markets) shows overall crypto market mood from 0 (extreme fear) to 100 (extreme greed). Top Gainers/Losers list the biggest 24h movers. Both are context for education — extreme readings do not predict the next move.",
+hi:"Fear & Greed Index (Markets) crypto market का mood दिखाता है — 0 (extreme fear) से 100 (extreme greed)। Top Gainers/Losers 24h के सबसे बड़े movers दिखाते हैं। दोनों सिर्फ़ context हैं — extreme reading अगले move की prediction नहीं करती।",
+hg:"Fear & Greed Index market ka mood dikhata hai — 0 extreme fear, 100 extreme greed. Top Gainers/Losers 24h ke bade movers hain. Ye sirf context hai, prediction nahi."},
+{id:"leverage",page:"journal",k:["leverage","लेवरेज"],
+en:"There is intentionally no leverage field in the journal: leverage changes your margin, not your profit/loss calculation. P&L depends on entry, exit and lot/quantity, so the journal calculates it directly and correctly without leverage.",
+hi:"Journal में जानबूझकर leverage field नहीं है: leverage margin बदलता है, profit/loss calculation नहीं। P&L entry, exit और lot/quantity से बनता है, इसलिए journal उसे सीधे और सही calculate करता है।",
+hg:"Journal me leverage field jaanboojhkar nahi hai: leverage margin badalta hai, P&L nahi. P&L entry, exit aur lot se banta hai."},
+];
+
+PV_KB.push(
+{id:"candlestick",page:"learn",k:["candlestick","candle kya","कैंडल","मोमबत्ती"],
+en:"Candlestick basics: each candle shows open, high, low and close for its timeframe. Body = open to close; wicks = high/low extremes. Green/body up means close above open, red means close below open. One candle alone means little — always read it with trend, support/resistance and volume. This is education, not a signal.",
+hi:"Candlestick basics: हर candle अपने timeframe का open, high, low और close दिखाती है। Body = open से close; wick = high/low की हद। Green candle मतलब close, open से ऊपर; red मतलब close नीचे। अकेली candle का मतलब कम होता है — हमेशा trend, support/resistance और volume के साथ पढ़ें। यह education है, signal नहीं।",
+hg:"Candlestick basics: har candle open, high, low, close dikhati hai. Body open se close tak, wick high/low tak. Green matlab close upar, red matlab close neeche. Akeli candle ka matlab kam hota hai — trend aur support/resistance ke saath padho."},
+{id:"doji",page:"learn",k:["doji","डोजी"],
+en:"Doji: open and close are almost equal, so the body is tiny with wicks both sides. It shows indecision between buyers and sellers. After a long move, a doji can hint momentum is slowing, but confirmation from the next candle and key levels matters more than the doji alone.",
+hi:"Doji: open और close लगभग बराबर होते हैं, body बहुत छोटी और दोनों तरफ wick। यह buyers और sellers के बीच indecision दिखाता है। लंबे move के बाद doji momentum धीमा होने का संकेत हो सकता है, लेकिन अगली candle और key levels की confirmation ज़्यादा ज़रूरी है।",
+hg:"Doji: open aur close lagbhag barabar, body bahut chhoti. Ye indecision dikhata hai. Lambe move ke baad momentum dheema ho sakta hai, lekin next candle ki confirmation zyada zaroori hai."},
+{id:"hammer",page:"learn",k:["hammer","हैमर","हथौड़ा"],
+en:"Hammer: small body at the top, long lower wick (at least twice the body), little or no upper wick. It appears after a fall and shows sellers pushed price down but buyers pushed it back up. It is a possible reversal clue only with confirmation — next candle closing higher, at support, with volume.",
+hi:"Hammer: ऊपर छोटी body, लंबी निचली wick (body से कम से कम दोगुनी), ऊपर wick लगभग नहीं। यह गिरावट के बाद बनता है और दिखाता है कि sellers ने price नीचे धकेला लेकिन buyers ने वापस ऊपर खींच लिया। यह reversal का संभव संकेत तभी है जब confirmation मिले — अगली candle ऊँची close, support पर, volume के साथ।",
+hg:"Hammer: chhoti body upar, lambi neeche wick. Girawat ke baad banta hai — sellers ne neeche dhakela, buyers ne wapas upar kheench liya. Reversal ka sanket tabhi jab next candle confirmation de."},
+{id:"engulfing",page:"learn",k:["engulfing","एनगल्फिंग"],
+en:"Engulfing: a candle whose body fully covers the previous candle's body. Bullish engulfing after a fall shows buyers taking control; bearish engulfing after a rise shows sellers taking control. Stronger at support/resistance with higher volume. Still not a guarantee — manage risk.",
+hi:"Engulfing: वह candle जिसकी body पिछली candle की body को पूरी तरह ढक ले। गिरावट के बाद bullish engulfing buyers के control को दिखाता है; बढ़त के बाद bearish engulfing sellers के control को। Support/resistance पर volume के साथ यह मज़बूत होता है। फिर भी guarantee नहीं — risk manage करें।",
+hg:"Engulfing: candle jiski body pichhli candle ko poori dhak le. Girawat ke baad bullish engulfing buyers ka control dikhata hai. Support par volume ke saath mazboot hota hai, guarantee phir bhi nahi."},
+{id:"shooting-star",page:"learn",k:["shooting star","शूटिंग"],
+en:"Shooting Star: small body at the bottom, long upper wick, after a rise. Buyers pushed price up but sellers rejected it and closed it near the low — a possible reversal warning. Wait for confirmation; one candle never decides a trade.",
+hi:"Shooting Star: नीचे छोटी body, लंबी ऊपरी wick, बढ़त के बाद। Buyers ने price ऊपर धकेला लेकिन sellers ने reject करके low के पास close कर दिया — संभव reversal warning। Confirmation का इंतज़ार करें; एक candle कभी trade तय नहीं करती।",
+hg:"Shooting Star: neeche chhoti body, lambi upar wick, badhat ke baad. Buyers ne upar dhakela, sellers ne reject kar diya — reversal warning ho sakti hai. Confirmation ka intezaar karo."},
+{id:"star-patterns",page:"learn",k:["morning star","evening star","मॉर्निंग स्टार","इवनिंग"],
+en:"Morning Star (after a fall): big red candle, small indecision candle, then big green candle closing into the first body — a 3-candle reversal pattern. Evening Star is the mirror image after a rise. Both need trend context and confirmation.",
+hi:"Morning Star (गिरावट के बाद): बड़ी red candle, छोटी indecision candle, फिर बड़ी green candle जो पहली body के अंदर close हो — 3-candle reversal pattern। Evening Star बढ़त के बाद इसका उल्टा है। दोनों को trend context और confirmation चाहिए।",
+hg:"Morning Star: badi red, chhoti indecision, phir badi green candle — girawat ke baad reversal pattern. Evening Star badhat ke baad iska ulta hai."},
+{id:"marubozu",page:"learn",k:["marubozu","spinning top","मारुबोज़ु"],
+en:"Marubozu: a full body with almost no wicks — one side controlled the whole candle, showing strong momentum. Spinning Top: small body with wicks both sides — indecision, similar message to a doji. Context decides meaning.",
+hi:"Marubozu: पूरी body, लगभग कोई wick नहीं — एक side ने पूरी candle control की, मज़बूत momentum। Spinning Top: छोटी body, दोनों तरफ wick — indecision, doji जैसा संदेश। मतलब context तय करता है।",
+hg:"Marubozu: poori body, wick lagbhag nahi — ek side ka poora control, mazboot momentum. Spinning Top: chhoti body, dono taraf wick — indecision."},
+{id:"trend",page:"learn",k:["trend","uptrend","downtrend","ट्रेंड","रुझान"],
+en:"Trend education: uptrend = higher highs and higher lows; downtrend = lower highs and lower lows; sideways = range between support and resistance. Many traders plan with the trend rather than against it, and use higher timeframe for direction, lower for timing. Trend can change anytime — stop loss protects you.",
+hi:"Trend education: uptrend = ऊँचे highs और ऊँचे lows; downtrend = नीचे highs और नीचे lows; sideways = support-resistance के बीच range। कई traders trend के साथ plan करते हैं, खिलाफ नहीं; बड़ा timeframe direction के लिए, छोटा timing के लिए। Trend कभी भी बदल सकता है — stop loss आपकी सुरक्षा है।",
+hg:"Trend: uptrend matlab oonche highs aur oonche lows; downtrend iska ulta; sideways matlab range. Bada timeframe direction ke liye, chhota timing ke liye. Stop loss hamesha rakho."},
+{id:"reversal",page:"learn",k:["reversal","reverse hoga","रिवर्सल","पलटेगा"],
+en:"Reversal education: signs traders watch — price reaching strong support/resistance, reversal candlestick patterns, momentum slowing (smaller bodies, long rejection wicks), and break of trend structure. No sign guarantees reversal; professionals wait for confirmation and keep risk small. I cannot predict whether price will reverse.",
+hi:"Reversal education: traders ये संकेत देखते हैं — price का मज़बूत support/resistance पर पहुँचना, reversal candlestick patterns, momentum धीमा होना (छोटी bodies, लंबी rejection wicks), और trend structure का टूटना। कोई संकेत reversal की guarantee नहीं देता; professional confirmation का इंतज़ार करते हैं और risk छोटा रखते हैं। मैं यह predict नहीं कर सकता कि price reverse होगी या नहीं।",
+hg:"Reversal ke sanket: strong support/resistance, reversal patterns, momentum dheema hona, trend structure tootna. Koi sanket guarantee nahi deta. Main predict nahi kar sakta ki price reverse hogi ya nahi."},
+{id:"support-resistance",page:"learn",k:["support","resistance","सपोर्ट","रेजिस्टेंस","level"],
+en:"Support is a price zone where buying has repeatedly stopped falls; resistance is where selling has repeatedly stopped rises. Zones work better than exact lines, and old resistance can become support after a breakout (and vice versa). More touches and higher timeframe = stronger zone, but zones break — always plan risk.",
+hi:"Support वह price zone है जहाँ buying ने बार-बार गिरावट रोकी; resistance वहाँ जहाँ selling ने बार-बार बढ़त रोकी। Exact line से zone बेहतर काम करता है, और breakout के बाद पुराना resistance support बन सकता है। ज़्यादा touches और बड़ा timeframe = मज़बूत zone, लेकिन zone टूटते भी हैं — हमेशा risk plan रखें।",
+hg:"Support wo zone hai jahan buying ne girawat roki; resistance jahan selling ne badhat roki. Zone line se behtar kaam karta hai. Zone toot bhi sakte hain — risk plan hamesha rakho."},
+{id:"risk-mgmt",page:"learn",k:["risk management","stop loss","risk kitna","रिस्क","स्टॉप लॉस"],
+en:"Risk management basics:\n1) Decide risk per trade before entry — many use 1–2% of account.\n2) Stop loss goes where your idea is proven wrong, not where loss feels comfortable.\n3) Lot size comes from risk amount and stop distance (Risk Calculator Pro does this).\n4) No revenge trading, no averaging a losing leveraged trade without a plan.\n5) Journal every trade and review weekly. Survival first, growth second.",
+hi:"Risk management basics:\n1) Entry से पहले हर trade का risk तय करें — कई लोग account का 1–2% रखते हैं।\n2) Stop loss वहाँ रखें जहाँ आपका idea गलत साबित हो, वहाँ नहीं जहाँ loss सहने में आसान लगे।\n3) Lot size risk amount और stop distance से आता है (Risk Calculator Pro यह करता है)।\n4) Revenge trading नहीं, बिना plan के losing trade average नहीं।\n5) हर trade journal में लिखें और weekly review करें। पहले survival, फिर growth।",
+hg:"Risk management:\n1) Entry se pehle risk tay karo — aam taur par 1–2%.\n2) Stop loss wahan rakho jahan idea galat sabit ho.\n3) Lot size risk aur stop distance se aata hai.\n4) Revenge trading nahi.\n5) Har trade journal me likho, weekly review karo. Pehle survival, phir growth."},
+{id:"news-cpi",page:"markets",k:["cpi","inflation news","महंगाई"],
+en:"CPI (inflation) education: CPI measures consumer price inflation. Higher-than-forecast inflation generally makes markets expect tighter policy/higher rates for longer, which often pressures Gold and risk assets and can support the US Dollar — but reactions vary and the first move often reverses. Check the calendar for forecast vs actual, and avoid oversized positions around the release.",
+hi:"CPI (महंगाई) education: CPI consumer prices की महंगाई मापता है। Forecast से ज़्यादा महंगाई पर market आमतौर पर सख्त policy/ऊँची rates की उम्मीद करता है, जिससे अक्सर Gold और risk assets पर दबाव आता है और US Dollar को support मिल सकता है — लेकिन reaction हर बार अलग होता है और पहला move अक्सर पलटता है। Calendar में forecast vs actual देखें और release के आसपास बड़ी position से बचें।",
+hg:"CPI mahangai maapta hai. Forecast se zyada mahangai par rates oonche rehne ki ummeed badhti hai, Gold par dabav aa sakta hai, Dollar ko support mil sakta hai — lekin reaction har baar alag hota hai. News ke aas-paas badi position se bacho."},
+{id:"news-nfp",page:"markets",k:["nfp","non farm","jobs report","रोज़गार"],
+en:"NFP (US jobs report) education: it shows how many jobs the US added. Strong jobs + low unemployment generally support the Dollar and rate expectations; weak data does the opposite. It is one of the most volatile releases — spreads widen and candles spike both ways, so many traders wait for the first minutes to settle.",
+hi:"NFP (US jobs report) education: यह दिखाता है US में कितनी jobs जुड़ीं। मज़बूत jobs और कम unemployment आमतौर पर Dollar और rate expectations को support करते हैं; कमज़ोर data उल्टा करता है। यह सबसे volatile releases में से है — spreads बढ़ जाते हैं और candles दोनों तरफ spike करती हैं, इसलिए कई traders शुरुआती minute शांत होने का इंतज़ार करते हैं।",
+hg:"NFP US jobs report hai. Mazboot jobs Dollar ko support karte hain, kamzor data ulta. Ye bahut volatile news hai — pehle kuch minute shaant hone ka intezaar karna samajhdari hai."},
+{id:"news-fomc",page:"markets",k:["fomc","fed","rate decision","interest rate","ब्याज दर"],
+en:"FOMC / rate decision education: the US Federal Reserve sets interest rates. Rate hikes or hawkish language generally support the Dollar and pressure Gold/crypto; cuts or dovish language often do the reverse. The statement wording and press conference can move markets more than the rate itself. This is general education, not a prediction for any specific meeting.",
+hi:"FOMC / rate decision education: US Federal Reserve interest rates तय करता है। Rate hike या hawkish भाषा आमतौर पर Dollar को support और Gold/crypto पर दबाव डालती है; cut या dovish भाषा अक्सर उल्टा करती है। Statement के शब्द और press conference rate से ज़्यादा move ला सकते हैं। यह general education है, किसी meeting की prediction नहीं।",
+hg:"FOMC me US Fed rates tay karta hai. Rate hike Dollar ko support, Gold/crypto par dabav; cut ulta. Statement ke shabd bhi bahut move laate hain. Ye education hai, prediction nahi."},
+{id:"gold-news",page:"markets",k:["gold news","gold par asar","sona","गोल्ड","सोना"],
+en:"Gold sensitivity education: Gold generally reacts to US Dollar strength, real interest rates and fear/safe-haven demand. Strong Dollar or rising rate expectations often pressure Gold; uncertainty and falling rates often support it. News reactions are uncertain and can reverse quickly — check live price, calendar result and strength meter together, and keep risk small around news.",
+hi:"Gold sensitivity education: Gold आमतौर पर US Dollar की मज़बूती, real interest rates और डर/safe-haven demand पर react करता है। मज़बूत Dollar या बढ़ती rate expectations अक्सर Gold पर दबाव डालती हैं; अनिश्चितता और गिरती rates अक्सर support करती हैं। News reaction अनिश्चित होता है और जल्दी पलट सकता है — live price, calendar result और strength meter साथ देखें, news के आसपास risk छोटा रखें।",
+hg:"Gold Dollar ki mazbooti, rates aur dar par react karta hai. Mazboot Dollar Gold par dabav, anishchitta support kar sakti hai. News reaction palat sakta hai — risk chhota rakho."},
+{id:"btc-news",page:"markets",k:["btc news","bitcoin news","crypto news","बिटकॉइन"],
+en:"Bitcoin sensitivity education: BTC often moves with overall risk appetite, Dollar liquidity and rate expectations, plus crypto-specific news (regulation, ETF flows, exchange issues). It is highly volatile around major US news. Use live price + Fear & Greed + calendar for context; nobody can reliably predict the next move.",
+hi:"Bitcoin sensitivity education: BTC अक्सर overall risk appetite, Dollar liquidity और rate expectations के साथ चलता है, साथ में crypto-specific news (regulation, ETF flows, exchange issues) भी असर डालती है। बड़ी US news के आसपास यह बहुत volatile होता है। Context के लिए live price + Fear & Greed + calendar देखें; अगले move की reliable prediction कोई नहीं कर सकता।",
+hg:"BTC risk appetite, Dollar aur rates ke saath chalta hai, crypto news bhi asar dalti hai. Badi US news par bahut volatile hota hai. Agle move ki prediction koi nahi kar sakta."},
+{id:"mindset",page:"journal",k:["mindset","discipline","emotion","डिसिप्लिन","भावना","journal kyun"],
+en:"Why journal + mindset: most losses repeat from the same few mistakes — oversizing, no stop loss, revenge trades, trading news without a plan. Recording mindset with every trade and reviewing the Weekly Report shows your pattern with proof, so you fix behaviour, not just strategy. Discipline over emotion is the Parth Vision way.",
+hi:"Journal + mindset क्यों: ज़्यादातर loss उन्हीं कुछ गलतियों से दोहराते हैं — oversizing, stop loss नहीं, revenge trade, बिना plan news trading। हर trade के साथ mindset लिखने और Weekly Report review करने से आपका pattern सबूत के साथ दिखता है, ताकि आप behaviour ठीक करें, सिर्फ़ strategy नहीं। Discipline over emotion ही Parth Vision का तरीका है।",
+hg:"Journal kyun: zyadatar loss wahi galtiyon se dohrate hain — oversizing, stop loss nahi, revenge trade. Mindset likhne aur Weekly Report dekhne se pattern saaf dikhta hai. Discipline over emotion."},
+);
+
+const PV_PAGE_LABEL = {dashboard:"Dashboard",journal:"Trading Journal",job:"Job & Salary",business:"Business",sip:"SIP & Investment",emi:"EMI & Loans",calculators:"Calculators",goals:"Goals & Reminders",markets:"Markets",learn:"Learn",membership:"Membership",settings:"Settings",admin:"Admin Panel"};
+const PV_TXT = {
+  hello:{en:"Namaste! I am your Parth Vision Help Assistant. Ask me anything about using this platform — journal, alerts, EMI/SIP planners, charts, news — or trading education like candlestick patterns. Hindi ya English, dono chalega.",
+    hi:"नमस्ते! मैं आपका Parth Vision Help Assistant हूँ। इस platform को इस्तेमाल करने के बारे में कुछ भी पूछिए — journal, alerts, EMI/SIP planner, chart, news — या candlestick patterns जैसी trading education। हिंदी या English, दोनों चलेगा।",
+    hg:"Namaste! Main aapka Parth Vision Help Assistant hoon. Platform use karne ke baare me kuch bhi puchho — journal, alerts, EMI/SIP planner, chart, news — ya candlestick patterns. Hindi ya English, dono chalega."},
+  fallback:{en:"I could not match that exactly. I can help with: adding trades, spot/DCA, price alerts, watchlist, charts & drawing, economic calendar/news, currency strength, Smart EMI, Smart SIP, budget, invoice/GST, goal tracker, reminders, referral, membership payment, settings, and trading education (candlesticks, trend, reversal, risk). Try one of the questions below, or rephrase in Hindi/English.",
+    hi:"यह सवाल ठीक से match नहीं हुआ। मैं इनमें मदद कर सकता हूँ: trade जोड़ना, spot/DCA, price alerts, watchlist, chart और drawing, economic calendar/news, currency strength, Smart EMI, Smart SIP, budget, invoice/GST, goal tracker, reminders, referral, membership payment, settings, और trading education (candlestick, trend, reversal, risk)। नीचे के सवालों में से चुनिए या Hindi/English में दूसरे शब्दों में पूछिए।",
+    hg:"Ye sawal exact match nahi hua. Main inme madad kar sakta hoon: trade add, spot/DCA, alerts, watchlist, chart/drawing, news calendar, strength meter, Smart EMI/SIP, budget, invoice/GST, goal, reminders, referral, membership payment, settings, aur trading education. Neeche ke sawalon me se chuno ya dusre shabdon me puchho."},
+  signal:{en:"I cannot give buy/sell signals, entry calls or price predictions — Parth Vision is education and risk awareness only, and nobody can guarantee market direction. What I can do: explain the live context (price, news result, currency strength), candlestick/trend concepts, and help you plan risk with the Risk Calculator and journal. Ask me “news ka matlab kya hai?” or “risk kaise manage karein?”",
+    hi:"मैं buy/sell signal, entry call या price prediction नहीं दे सकता — Parth Vision सिर्फ़ education और risk awareness है, और market की direction की guarantee कोई नहीं दे सकता। मैं यह कर सकता हूँ: live context समझाना (price, news result, currency strength), candlestick/trend concepts, और Risk Calculator व journal से risk plan में मदद। पूछिए “news ka matlab kya hai?” या “risk kaise manage karein?”",
+    hg:"Main buy/sell signal ya price prediction nahi de sakta — Parth Vision sirf education aur risk awareness hai, guarantee koi nahi de sakta. Main live context (price, news, strength), candlestick/trend aur risk planning samjha sakta hoon. Puchho “news ka matlab kya hai?”"},
+  disclaimer:{en:"\n\nEducation only — not financial advice or a signal. Markets are risky; never risk money you cannot afford to lose.",
+    hi:"\n\nसिर्फ़ education — financial advice या signal नहीं। Market risky है; वह पैसा कभी risk न करें जो खोने की क्षमता न हो।",
+    hg:"\n\nSirf education — financial advice ya signal nahi. Market risky hai; wo paisa risk mat karo jo khone ki capacity na ho."},
+  openSection:{en:"Open ",hi:"खोलें: ",hg:"Kholo: "},
+  loginFirst:{en:"\n\nNote: log in first to use this section — tap Log In / Sign Up at the top.",
+    hi:"\n\nNote: इस section के लिए पहले login करें — ऊपर Log In / Sign Up दबाएँ।",
+    hg:"\n\nNote: is section ke liye pehle login karo — upar Log In / Sign Up dabao."},
+};
+let pvLang = localStorage.getItem("pv_help_lang") || "auto";
+function pvDetectLang(text) {
+  if (/[\u0900-\u097F]/.test(text)) return "hi";
+  const t = " " + text.toLowerCase().replace(/[?!.,;:'"()]/g, " ").replace(/\s+/g, " ") + " ";
+  const hgWords = [" kaise "," kya "," hai "," hain "," karein "," karo "," karna "," batao "," matlab "," chahiye "," nahi "," kyun "," kab "," kitna "," kitni "," mera "," mujhe "," aap "," wala "," wali "," hoga "," hoga?"," lagega "," samjhao "," dikhao "," kholo "," bharna "," dalna "," daalna "," sona "," chandi "];
+  let hits = 0;
+  hgWords.forEach((w) => { if (t.includes(w)) hits++; });
+  return hits >= 1 ? "hg" : "en";
+}
+function pvNorm(s) { return " " + String(s || "").toLowerCase().replace(/[?!.,;:'"()]/g, " ").replace(/\s+/g, " ") + " "; }
+function pvMatchKb(text) {
+  const t = pvNorm(text);
+  let best = null, bestScore = 0;
+  for (const e of PV_KB) {
+    let score = 0;
+    for (const k of e.k) {
+      const kk = k.toLowerCase();
+      if (t.includes(kk)) score += kk.length >= 8 ? 3 : kk.length >= 5 ? 2 : 1;
+    }
+    if (score > bestScore) { bestScore = score; best = e; }
+  }
+  return bestScore >= 2 ? best : null;
+}
+const PV_SYMBOLS = {btc:"BTC",bitcoin:"BTC",eth:"ETH",ethereum:"ETH",xrp:"XRP",bnb:"BNB",sol:"SOL",solana:"SOL",doge:"DOGE",ada:"ADA",trx:"TRX",link:"LINK",avax:"AVAX",gold:"XAUUSD",xauusd:"XAUUSD",sona:"XAUUSD",silver:"XAGUSD",xagusd:"XAGUSD",chandi:"XAGUSD",oil:"WTI",crude:"WTI",nasdaq:"NASDAQ",spx:"SPX","s&p":"SPX",dxy:"DXY",eurusd:"EURUSD",gbpusd:"GBPUSD",usdjpy:"USDJPY",usdinr:"USDINR",dollar:"DXY"};
+function pvFindSymbol(text) {
+  const t = pvNorm(text);
+  for (const key of Object.keys(PV_SYMBOLS)) {
+    if (t.includes(" " + key + " ") || t.includes(key + "/") || t.includes("/" + key)) return PV_SYMBOLS[key];
+  }
+  return null;
+}
+function pvLivePriceAnswer(sym, lang) {
+  const item = (marketItems || []).find((i) => i.symbol === sym);
+  if (!item || item.price === null || item.price === undefined) {
+    return { text: (lang === "en"
+      ? "Live price for " + sym + " is unavailable right now in the platform feed — I will not invent a number. Check the Markets ticker; it refreshes automatically."
+      : lang === "hi"
+      ? sym + " की live price अभी platform feed में उपलब्ध नहीं है — मैं बनाया हुआ number नहीं दूँगा। Markets ticker देखें; वह अपने आप refresh होता है।"
+      : sym + " ki live price abhi feed me available nahi hai — main banaya hua number nahi dunga. Markets ticker dekho.") + PV_TXT.disclaimer[lang], page:"markets" };
+  }
+  const ch = item.changePct === null || item.changePct === undefined ? "" :
+    (item.changePct >= 0 ? "▲ +" : "▼ ") + Number(item.changePct).toFixed(2) + "% (24h)";
+  const head = lang === "en" ? "Live on Parth Vision now: " : lang === "hi" ? "Parth Vision पर अभी live: " : "Parth Vision par abhi live: ";
+  const ctx = lang === "en"
+    ? "\nTap the symbol in the ticker to open its full-screen chart. For context, check the Economic Calendar for upcoming High/Medium news and the Currency Strength Meter — price alone never tells the full story."
+    : lang === "hi"
+    ? "\nTicker में symbol पर tap करके full-screen chart खोलें। Context के लिए Economic Calendar में आने वाली High/Medium news और Currency Strength Meter देखें — अकेली price पूरी कहानी नहीं बताती।"
+    : "\nTicker me symbol par tap karke full-screen chart kholo. Context ke liye Economic Calendar aur Strength Meter dekho — akeli price poori kahani nahi batati.";
+  return { text: head + item.symbol + " (" + (item.name || item.symbol) + ") = " + fmtPrice(item.price) + " " + ch + ctx + PV_TXT.disclaimer[lang], page:"markets" };
+}
+function pvNewsAnswer(text, lang) {
+  const now = Date.now();
+  const evs = (calendarEvents || []).filter((e) => e.impact === "High" || e.impact === "Medium");
+  if (!evs.length) {
+    return { text: (lang === "en"
+      ? "Economic calendar data is unavailable right now, so I cannot tell you the latest news result honestly. Open Markets → Economic Calendar and tap Refresh."
+      : lang === "hi"
+      ? "Economic calendar data अभी उपलब्ध नहीं है, इसलिए latest news result ईमानदारी से नहीं बता सकता। Markets → Economic Calendar खोलकर Refresh दबाएँ।"
+      : "Calendar data abhi available nahi hai, isliye news result honestly nahi bata sakta. Markets → Economic Calendar me Refresh dabao.") + PV_TXT.disclaimer[lang], page:"markets" };
+  }
+  const sym = pvFindSymbol(text);
+  const recent = evs.filter((e) => new Date(e.date).getTime() <= now).slice(-3).reverse();
+  const upcoming = evs.filter((e) => new Date(e.date).getTime() > now).slice(0, 3);
+  const fmtEv = (e) => {
+    const when = new Date(e.date).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" });
+    let s = "• " + e.currency + " " + e.title + " (" + e.impact + ") — " + when;
+    if (e.forecast) s += " | Forecast " + e.forecast;
+    if (e.previous) s += " | Previous " + e.previous;
+    s += " | Actual " + (e.actual ? e.actual : (lang === "en" ? "awaiting release" : "अभी आना बाकी"));
+    return s;
+  };
+  let body = "";
+  if (recent.length) body += (lang === "en" ? "Latest High/Medium news:\n" : lang === "hi" ? "ताज़ा High/Medium news:\n" : "Taaza High/Medium news:\n") + recent.map(fmtEv).join("\n") + "\n\n";
+  if (upcoming.length) body += (lang === "en" ? "Coming next:\n" : lang === "hi" ? "आने वाली news:\n" : "Aane wali news:\n") + upcoming.map(fmtEv).join("\n") + "\n\n";
+  body += lang === "en"
+    ? "How to read it: compare Actual vs Forecast. Stronger-than-expected US data generally supports the Dollar and can pressure Gold/BTC; weaker data often does the reverse — but reactions vary and first moves reverse often. In the last 5 minutes before news, the calendar shows a countdown with live price."
+    : lang === "hi"
+    ? "कैसे पढ़ें: Actual की Forecast से तुलना करें। उम्मीद से मज़बूत US data आमतौर पर Dollar को support करता है और Gold/BTC पर दबाव डाल सकता है; कमज़ोर data अक्सर उल्टा करता है — लेकिन reaction हर बार अलग होता है। News के आखिरी 5 minute में calendar countdown और live price दिखाता है।"
+    : "Kaise padhein: Actual vs Forecast dekho. Mazboot US data Dollar ko support, Gold/BTC par dabav daal sakta hai; kamzor data ulta — lekin reaction har baar alag hota hai. News ke aakhri 5 minute me calendar countdown dikhata hai.";
+  if (sym) {
+    const item = (marketItems || []).find((i) => i.symbol === sym);
+    if (item && item.price !== null && item.price !== undefined) {
+      body += "\n\n" + sym + " live: " + fmtPrice(item.price) +
+        (item.changePct !== null && item.changePct !== undefined ? " (" + (item.changePct >= 0 ? "▲ +" : "▼ ") + Number(item.changePct).toFixed(2) + "% 24h)" : "");
+    }
+  }
+  return { text: body + PV_TXT.disclaimer[lang], page:"markets" };
+}
+function pvStrengthAnswer(lang) {
+  if (!strengthData || !strengthData.available || !strengthData.currencies || !strengthData.currencies.length) {
+    return { text: (lang === "en" ? "Currency strength data is unavailable right now. Open Markets and tap Refresh on the Strength Meter."
+      : lang === "hi" ? "Currency strength data अभी उपलब्ध नहीं है। Markets खोलकर Strength Meter पर Refresh दबाएँ।"
+      : "Strength data abhi available nahi hai. Markets me Strength Meter par Refresh dabao.") + PV_TXT.disclaimer[lang], page:"markets" };
+  }
+  const sorted = [...strengthData.currencies].sort((a, b) => b.score - a.score);
+  const top = sorted.slice(0, 3).map((c) => c.code || c.currency).join(", ");
+  const bottom = sorted.slice(-3).reverse().map((c) => c.code || c.currency).join(", ");
+  const body = lang === "en"
+    ? "Currency Strength right now (ECB reference basis): strongest — " + top + "; weakest — " + bottom + ". Traders use this for context (e.g. strong vs weak pairing) with trend and levels. Strength alone is not a signal."
+    : lang === "hi"
+    ? "अभी Currency Strength (ECB reference आधार): सबसे मज़बूत — " + top + "; सबसे कमज़ोर — " + bottom + "। Traders इसे context के लिए इस्तेमाल करते हैं, trend और levels के साथ। सिर्फ़ strength signal नहीं है।"
+    : "Abhi Currency Strength: sabse mazboot — " + top + "; sabse kamzor — " + bottom + ". Ise context ke liye use karo, trend aur levels ke saath. Sirf strength signal nahi hai.";
+  return { text: body + PV_TXT.disclaimer[lang], page:"markets" };
+}
+function pvAnswer(rawText) {
+  const text = String(rawText || "").trim();
+  const lang = pvLang === "auto" ? pvDetectLang(text) : pvLang;
+  const t = pvNorm(text);
+  const signalWords = ["signal","buy karu","buy karun","sell karu","entry do","entry batao","target batao","prediction","predict","upar jayega","neeche jayega","badhega ya","girega ya","long karu","short karu","trade lu","trade loon","खरीदूँ","बेचूँ","सिग्नल","ऊपर जाएगा","नीचे जाएगा","बढ़ेगा या","गिरेगा या"];
+  if (signalWords.some((w) => t.includes(w))) return { text: PV_TXT.signal[lang], page:"learn", lang };
+  if (/^(hi|hello|hey|namaste|नमस्ते|हैलो)\b/.test(text.toLowerCase()) || t.includes(" namaste ") || t.includes(" नमस्ते ")) {
+    return { text: PV_TXT.hello[lang], lang };
+  }
+  if (t.includes(" thank") || t.includes(" dhanyavaad") || t.includes(" shukriya") || t.includes(" धन्यवाद") || t.includes(" शुक्रिया")) {
+    return { text: lang === "en" ? "You are welcome! Discipline over emotion — ask anytime." : lang === "hi" ? "आपका स्वागत है! Discipline over emotion — कभी भी पूछिए।" : "Welcome! Discipline over emotion — kabhi bhi puchho.", lang };
+  }
+  const newsWords = ["news","calendar news","kya news","news aayi","news ka matlab","actual forecast","न्यूज़","खबर"];
+  const strengthWords = ["strength","strong currency","weak currency","kaunsi currency","मज़बूत currency","कमज़ोर currency"];
+  const priceWords = ["price","rate","kitne par","kitna hai","bhav","भाव","कीमत","प्राइस"];
+  if (strengthWords.some((w) => t.includes(w)) && !t.includes("meter kaise") && !t.includes("meter kya")) return { ...pvStrengthAnswer(lang), lang };
+  if (newsWords.some((w) => t.includes(w)) && !t.includes("calendar kaise") && !t.includes("countdown")) return { ...pvNewsAnswer(text, lang), lang };
+  const sym = pvFindSymbol(text);
+  if (sym && priceWords.some((w) => t.includes(w))) return { ...pvLivePriceAnswer(sym, lang), lang };
+  const entry = pvMatchKb(text);
+  if (entry) {
+    let body = entry[lang] || entry.en;
+    const eduIds = ["candlestick","doji","hammer","engulfing","shooting-star","star-patterns","marubozu","trend","reversal","support-resistance","risk-mgmt","news-cpi","news-nfp","news-fomc","gold-news","btc-news","fear-greed","strength"];
+    if (eduIds.includes(entry.id)) body += PV_TXT.disclaimer[lang];
+    if (entry.page && entry.page !== "markets" && entry.page !== "learn" && !currentUser) body += PV_TXT.loginFirst[lang];
+    return { text: body, page: entry.page, lang };
+  }
+  return { text: PV_TXT.fallback[lang], lang };
+}
+/* ----- Chat UI ----- */
+const PV_CHIPS = [
+  { en:"How to add a trade?", hi:"Trade कैसे जोड़ें?", hg:"Trade kaise add karein?", q:"How to add a trade?" },
+  { en:"Set a price alert", hi:"Price alert कैसे set करें?", hg:"Alert kaise set karein?", q:"Alert kaise set karein?" },
+  { en:"Smart EMI plan", hi:"Smart EMI plan क्या है?", hg:"EMI smart plan samjhao", q:"Smart EMI plan samjhao" },
+  { en:"Latest news meaning", hi:"News का मतलब क्या है?", hg:"News ka matlab kya hai?", q:"News ka matlab kya hai?" },
+  { en:"Gold live price", hi:"Gold की live price", hg:"Gold price kitna hai?", q:"Gold price kitna hai?" },
+  { en:"Candlestick patterns", hi:"Candlestick patterns समझाओ", hg:"Candlestick samjhao", q:"Candlestick samjhao" },
+];
+let pvChatOpened = false;
+function pvChipLang() { return pvLang === "auto" ? "hg" : pvLang; }
+function pvRenderChips() {
+  const wrap = document.getElementById("pvChips");
+  if (!wrap) return;
+  const l = pvChipLang();
+  wrap.innerHTML = PV_CHIPS.map((c, i) => `<button class="pvChip" data-pv-chip="${i}">${esc(c[l] || c.en)}</button>`).join("");
+  wrap.querySelectorAll("[data-pv-chip]").forEach((b) => b.addEventListener("click", () => {
+    const c = PV_CHIPS[Number(b.dataset.pvChip)];
+    pvSend(c.q);
+  }));
+}
+function pvAddMsg(text, who, page, lang) {
+  const box = document.getElementById("pvMsgs");
+  if (!box) return null;
+  const div = document.createElement("div");
+  div.className = "pvMsg " + who;
+  div.textContent = text;
+  if (who === "bot" && page && PV_PAGE_LABEL[page]) {
+    const btn = document.createElement("button");
+    btn.className = "pvGo";
+    btn.textContent = (PV_TXT.openSection[lang || "en"] || "Open ") + PV_PAGE_LABEL[page] + " →";
+    btn.addEventListener("click", () => pvGoTo(page));
+    div.appendChild(document.createElement("br"));
+    div.appendChild(btn);
+  }
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+function pvGoTo(page) {
+  const panel = document.getElementById("pvPanel");
+  if (page === "markets" && !currentUser) {
+    const m = document.getElementById("marketsMount");
+    if (panel) panel.classList.remove("open");
+    if (m) m.scrollIntoView({ behavior:"smooth" });
+    return;
+  }
+  if (!currentUser) { openAuth("login"); return; }
+  if (page === "admin" && currentUser.role !== "admin") page = "dashboard";
+  activePage = page;
+  const appVisible = !$("appView").classList.contains("hidden");
+  if (appVisible) renderApp(); else enterApp();
+  if (window.innerWidth <= 640 && panel) panel.classList.remove("open");
+  window.scrollTo({ top:0, behavior:"smooth" });
+}
+function pvSend(text) {
+  const q = String(text || "").trim();
+  if (!q) return;
+  pvAddMsg(q, "user");
+  const box = document.getElementById("pvMsgs");
+  const typing = document.createElement("div");
+  typing.className = "pvMsg bot";
+  typing.innerHTML = `<span class="pvTyping"><i></i><i></i><i></i></span>`;
+  box.appendChild(typing);
+  box.scrollTop = box.scrollHeight;
+  setTimeout(() => {
+    typing.remove();
+    const ans = pvAnswer(q);
+    pvAddMsg(ans.text, "bot", ans.page, ans.lang);
+  }, 450);
+}
+function pvInitHelp() {
+  if (document.getElementById("pvHelpBtn")) return;
+  const btn = document.createElement("button");
+  btn.id = "pvHelpBtn"; btn.className = "pvHelpBtn"; btn.type = "button";
+  btn.innerHTML = "💬 Help · सहायता";
+  btn.setAttribute("aria-label", "Parth Vision Help Assistant");
+  const panel = document.createElement("div");
+  panel.id = "pvPanel"; panel.className = "pvHelpPanel";
+  panel.innerHTML = `
+    <div class="pvHelpHead">
+      <div><div class="t">Parth Vision Assistant</div><div class="s">Platform help · Trading education · Hindi / English</div></div>
+      <div class="sp"></div>
+      <div class="pvHelpLang" role="group" aria-label="Language">
+        <button data-pv-lang="auto">Auto</button><button data-pv-lang="en">EN</button><button data-pv-lang="hi">हिंदी</button>
+      </div>
+      <button class="pvHelpIconBtn" id="pvClear" title="Clear chat">Clear</button>
+      <button class="pvHelpIconBtn" id="pvClose" title="Close">✕</button>
+    </div>
+    <div class="pvHelpMsgs" id="pvMsgs"></div>
+    <div class="pvChips" id="pvChips"></div>
+    <form class="pvHelpForm" id="pvForm">
+      <input id="pvInput" type="text" autocomplete="off" placeholder="Ask… / पूछिए… e.g. Alert kaise set karein?">
+      <button class="pvHelpSend" type="submit">Send</button>
+    </form>`;
+  document.body.appendChild(btn);
+  document.body.appendChild(panel);
+  const syncLangBtns = () => panel.querySelectorAll("[data-pv-lang]").forEach((b) =>
+    b.classList.toggle("on", b.dataset.pvLang === pvLang));
+  syncLangBtns(); pvRenderChips();
+  btn.addEventListener("click", () => {
+    panel.classList.toggle("open");
+    if (panel.classList.contains("open")) {
+      if (!pvChatOpened) {
+        pvChatOpened = true;
+        pvAddMsg(PV_TXT.hello[pvLang === "auto" ? "hg" : pvLang], "bot");
+      }
+      const inp = document.getElementById("pvInput");
+      if (inp && window.innerWidth > 640) inp.focus();
+    }
+  });
+  panel.querySelector("#pvClose").addEventListener("click", () => panel.classList.remove("open"));
+  panel.querySelector("#pvClear").addEventListener("click", () => {
+    document.getElementById("pvMsgs").innerHTML = "";
+    pvAddMsg(PV_TXT.hello[pvLang === "auto" ? "hg" : pvLang], "bot");
+  });
+  panel.querySelectorAll("[data-pv-lang]").forEach((b) => b.addEventListener("click", () => {
+    pvLang = b.dataset.pvLang;
+    localStorage.setItem("pv_help_lang", pvLang);
+    syncLangBtns(); pvRenderChips();
+  }));
+  panel.querySelector("#pvForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("pvInput");
+    const v = inp.value; inp.value = "";
+    pvSend(v);
+  });
+}
+pvInitHelp();
 
 /* ---------- Init ---------- */
 (async () => {

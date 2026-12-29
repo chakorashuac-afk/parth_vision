@@ -205,3 +205,16 @@ Planner (50/30/20), Reminders, Invoice Generator (browser print/PDF), GST Calcul
 Goal Tracker, Loan vs Invest compare, Currency Converter (ECB/Frankfurter), admin-managed
 Learn lessons (text/link only), and referral codes rewarding free Pro days. All free,
 text-only, no uploads.
+
+## Help Assistant (v5.4.0)
+
+Floating **Help · सहायता** button (bottom-right) opens a text-only assistant in
+English, Hindi (Devanagari) and Roman Hinglish — it detects the language of
+the question and replies in the same language, with an Auto/EN/हिंदी toggle.
+It is a free built-in knowledge assistant (no paid AI API, works with no key):
+step-by-step guides for every platform section with deep-link buttons, trading
+education (candlestick patterns, trend, reversal, support/resistance, risk),
+and live context from the platform's own ticker, economic calendar and
+currency strength data. Education only: it refuses buy/sell signals and price
+predictions and never invents live values. Architecture allows an admin to
+connect their own free API key later; nothing is required.
