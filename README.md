@@ -301,3 +301,21 @@ Logo-card shine is a soft narrow sweep and the glow ring sits inside
 the card, so the PARTH VISION wording is never covered. Header logo
 has safe padding and header social icons hide on small phones so the
 logo is never clipped.
+
+## v5.8.0 Learn research library
+
+Learn is now a research library: 25 researched topics (5 each — Trading
+Basics, Crypto, Forex & Gold, Business Models, Financial Knowledge), each
+with a structured article (what it is, how it works, worked example, risks
+and the truth, common mistakes, checklist, sources to verify), difficulty,
+tags and reading time. Search and category filters included.
+
+Every topic has three video-link fields: long video (YouTube), short video
+(Instagram Reel) and short video (YouTube Shorts). Watch buttons with icons
+appear only when a link is present; before upload the topic honestly shows
+"Video coming soon on our channel" with channel links — never a fake link.
+Admin Panel → Customise → Learn Research Topics: add/edit topics, paste
+video links after upload, publish/hide toggle. Links are validated to
+YouTube/Instagram https URLs. Seeding is idempotent by slug and never
+overwrites admin edits or links; legacy starter cards are unpublished, not
+deleted. Production mapping: learn-research-video-plan.md in the goal files.
