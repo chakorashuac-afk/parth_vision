@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Parth Vision platform server (v5.0)
+ * Parth Vision platform server (v5.1)
  * - Serves the English-only frontend (index.html, sw.js)
  * - Preserves the v3 API contracts: auth, trades, DCA, watchlist,
  *   DCA plans, manual payments, admin overview/pricing/review
@@ -204,10 +204,10 @@ async function initDb() {
     CREATE TABLE IF NOT EXISTS trades (
       id UUID PRIMARY KEY, member_id TEXT NOT NULL, symbol TEXT NOT NULL, side TEXT NOT NULL,
       mindset TEXT NOT NULL DEFAULT 'Calm / Disciplined',
-      entry_price NUMERIC(14,4), exit_price NUMERIC(14,4), sl_price NUMERIC(14,4),
-      trailing_sl NUMERIC(14,4), tp_price NUMERIC(14,4),
-      lot_size NUMERIC(12,4) NOT NULL DEFAULT 0.01, pips NUMERIC(12,2) NOT NULL DEFAULT 0,
-      pnl NUMERIC(14,2) NOT NULL DEFAULT 0, result TEXT NOT NULL DEFAULT 'Win',
+      entry_price NUMERIC(20,8), exit_price NUMERIC(20,8), sl_price NUMERIC(20,8),
+      trailing_sl NUMERIC(20,8), tp_price NUMERIC(20,8),
+      lot_size NUMERIC(18,6) NOT NULL DEFAULT 0.01, pips NUMERIC(18,4) NOT NULL DEFAULT 0,
+      pnl NUMERIC(18,4) NOT NULL DEFAULT 0, result TEXT NOT NULL DEFAULT 'Breakeven',
       risk_reward TEXT DEFAULT '', notes TEXT DEFAULT '',
       traded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), created_at TIMESTAMPTZ DEFAULT NOW()
     );
@@ -255,27 +255,138 @@ async function initDb() {
       created_at TIMESTAMPTZ DEFAULT NOW(),
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
+    /* Additive migrations for databases created by older versions:
+       every column the code references is added if missing. Idempotent,
+       runs on startup before serving, never drops or alters data. */
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS id INT;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS quarter_pass_name TEXT NOT NULL DEFAULT 'Quarter Pass';
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS annual_vision_name TEXT NOT NULL DEFAULT 'Annual Vision';
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS quarter_pass_price_usd NUMERIC(10,2) NOT NULL DEFAULT 4;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS annual_list_price_usd NUMERIC(10,2) NOT NULL DEFAULT 16;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS annual_offer_price_usd NUMERIC(10,2) NOT NULL DEFAULT 12;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS network TEXT NOT NULL DEFAULT 'BNB Smart Chain (BEP20)';
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS token TEXT NOT NULL DEFAULT 'USDT';
     ALTER TABLE app_config ADD COLUMN IF NOT EXISTS payment_address TEXT;
     ALTER TABLE app_config ADD COLUMN IF NOT EXISTS announcement TEXT NOT NULL DEFAULT '';
     ALTER TABLE app_config ADD COLUMN IF NOT EXISTS maintenance_mode BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE app_config ADD COLUMN IF NOT EXISTS feature_toggles JSONB NOT NULL DEFAULT '{}'::jsonb;
     ALTER TABLE app_config ADD COLUMN IF NOT EXISTS ticker_disabled JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS member_id TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS username_locked BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS handle TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'member';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'PENDING_PLAN';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS starting_equity NUMERIC(14,2) NOT NULL DEFAULT 1000;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
     ALTER TABLE users ADD COLUMN IF NOT EXISTS base_currency TEXT NOT NULL DEFAULT 'INR';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS country TEXT NOT NULL DEFAULT '';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_expires_at TIMESTAMPTZ;
+    ALTER TABLE sessions ADD COLUMN IF NOT EXISTS token TEXT;
+    ALTER TABLE sessions ADD COLUMN IF NOT EXISTS email TEXT;
+    ALTER TABLE sessions ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+    ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS id UUID;
+    ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS path TEXT NOT NULL DEFAULT '/';
+    ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS member_id TEXT;
+    ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS visited_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+    ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS user_agent TEXT;
+    ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS referrer TEXT;
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS id UUID;
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS member_id TEXT;
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS symbol TEXT;
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS side TEXT NOT NULL DEFAULT 'BUY';
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS mindset TEXT NOT NULL DEFAULT 'Calm / Disciplined';
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS entry_price NUMERIC(20,8);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS exit_price NUMERIC(20,8);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS sl_price NUMERIC(20,8);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS trailing_sl NUMERIC(20,8);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS tp_price NUMERIC(20,8);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS lot_size NUMERIC(18,6) NOT NULL DEFAULT 0.01;
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS pips NUMERIC(18,4) NOT NULL DEFAULT 0;
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS points NUMERIC(18,4) NOT NULL DEFAULT 0;
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS pnl NUMERIC(18,4) NOT NULL DEFAULT 0;
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS auto_pnl NUMERIC(18,4);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS pnl_manual BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS risk_amount NUMERIC(18,4);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS reward_amount NUMERIC(18,4);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS pct_move NUMERIC(12,4);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS result TEXT NOT NULL DEFAULT 'Breakeven';
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS risk_reward TEXT DEFAULT '';
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS notes TEXT DEFAULT '';
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS traded_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
     ALTER TABLE trades ADD COLUMN IF NOT EXISTS market_type TEXT NOT NULL DEFAULT 'futures';
     ALTER TABLE trades ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'USD';
     ALTER TABLE trades ADD COLUMN IF NOT EXISTS leverage NUMERIC(10,2);
-    ALTER TABLE trades ADD COLUMN IF NOT EXISTS quantity NUMERIC(18,6);
+    ALTER TABLE trades ADD COLUMN IF NOT EXISTS quantity NUMERIC(24,10);
     ALTER TABLE trades ADD COLUMN IF NOT EXISTS is_favourite BOOLEAN NOT NULL DEFAULT FALSE;
-    ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS user_agent TEXT;
-    ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS referrer TEXT;
-    CREATE INDEX IF NOT EXISTS idx_visits_time ON page_visits (visited_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_trades_market ON trades (market_type, symbol);
+    ALTER TABLE dca_lots ADD COLUMN IF NOT EXISTS id UUID;
+    ALTER TABLE dca_lots ADD COLUMN IF NOT EXISTS member_id TEXT;
+    ALTER TABLE dca_lots ADD COLUMN IF NOT EXISTS asset TEXT;
+    ALTER TABLE dca_lots ADD COLUMN IF NOT EXISTS entry_price NUMERIC(20,8);
+    ALTER TABLE dca_lots ADD COLUMN IF NOT EXISTS amount_usd NUMERIC(18,4);
+    ALTER TABLE dca_lots ADD COLUMN IF NOT EXISTS exit_pct NUMERIC(8,3) NOT NULL DEFAULT 5.0;
+    ALTER TABLE dca_lots ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+    ALTER TABLE watchlist ADD COLUMN IF NOT EXISTS id UUID;
+    ALTER TABLE watchlist ADD COLUMN IF NOT EXISTS member_id TEXT;
+    ALTER TABLE watchlist ADD COLUMN IF NOT EXISTS symbol TEXT;
+    ALTER TABLE watchlist ADD COLUMN IF NOT EXISTS alert_above NUMERIC(20,8);
+    ALTER TABLE watchlist ADD COLUMN IF NOT EXISTS alert_below NUMERIC(20,8);
+    ALTER TABLE watchlist ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS id UUID;
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS member_id TEXT;
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS symbol TEXT;
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS tranche_no INT NOT NULL DEFAULT 1;
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS allocation_usd NUMERIC(18,4);
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS planned_buy_price NUMERIC(20,8);
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS planned_qty NUMERIC(24,10);
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS dip_pct NUMERIC(8,3) NOT NULL DEFAULT 5;
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS exit_gain_pct NUMERIC(8,3) NOT NULL DEFAULT 5;
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS target_exit_price NUMERIC(20,8);
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'PLANNED';
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS actual_buy_price NUMERIC(20,8);
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS actual_qty NUMERIC(24,10);
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS slippage_pct NUMERIC(10,4) DEFAULT 0;
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS actual_exit_target NUMERIC(20,8);
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS filled_at TIMESTAMPTZ;
+    ALTER TABLE dca_plans ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS id UUID;
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS member_id TEXT;
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS email TEXT;
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS plan_code TEXT NOT NULL DEFAULT 'ANNUAL_VISION';
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS network TEXT NOT NULL DEFAULT 'BNB Smart Chain (BEP20)';
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS amount_usd NUMERIC(12,4);
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS tx_hash TEXT;
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'UNDER_MANUAL_REVIEW';
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS reviewed_by TEXT;
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
     ALTER TABLE payments ADD COLUMN IF NOT EXISTS from_address TEXT;
     ALTER TABLE payments ADD COLUMN IF NOT EXISTS verified_amount_usdt NUMERIC(18,6);
     ALTER TABLE payments ADD COLUMN IF NOT EXISTS verification_status TEXT;
     ALTER TABLE payments ADD COLUMN IF NOT EXISTS verification_note TEXT;
+    ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS id UUID;
+    ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS actor TEXT;
+    ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS action TEXT;
+    ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS details JSONB;
+    ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+    ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS id UUID;
+    ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS member_id TEXT;
+    ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS persona TEXT;
+    ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS kind TEXT;
+    ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '';
+    ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS amount NUMERIC(18,4);
+    ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'USD';
+    ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS due_date DATE;
+    ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS data JSONB NOT NULL DEFAULT '{}'::jsonb;
+    ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+    ALTER TABLE platform_entries ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+    CREATE INDEX IF NOT EXISTS idx_visits_time ON page_visits (visited_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_trades_market ON trades (market_type, symbol);
     CREATE INDEX IF NOT EXISTS idx_entries_member ON platform_entries (member_id, persona, kind);
     CREATE INDEX IF NOT EXISTS idx_trades_member ON trades (member_id);
     CREATE INDEX IF NOT EXISTS idx_watchlist_member ON watchlist (member_id, symbol);
@@ -301,6 +412,19 @@ async function initDb() {
     }
   }
   console.log("PostgreSQL schema verified.");
+}
+
+
+/* Collision-proof member_id: next number after the highest existing
+   PV-<number> suffix (count-based generation collided after deletions). */
+async function nextMemberId() {
+  const r = await pool.query("SELECT member_id FROM users WHERE member_id LIKE 'PV-%'");
+  let max = 10000;
+  for (const row of r.rows) {
+    const m = /^PV-(\d+)$/.exec(String(row.member_id || ""));
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return `PV-${max + 1}`;
 }
 
 async function authUser(req) {
@@ -400,7 +524,7 @@ async function fetchJson(url, timeoutMs = 8000) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "ParthVision/5.0" } });
+    const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "ParthVision/5.1" } });
     if (!res.ok) throw new Error("HTTP " + res.status);
     return await res.json();
   } finally { clearTimeout(timer); }
@@ -409,7 +533,7 @@ async function fetchText(url, timeoutMs = 8000) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "ParthVision/5.0" } });
+    const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "ParthVision/5.1" } });
     if (!res.ok) throw new Error("HTTP " + res.status);
     return await res.text();
   } finally { clearTimeout(timer); }
@@ -446,14 +570,13 @@ function fxPrice(rates, pair) {
   if (!rates[a] || !rates[b]) return null;
   return rates[b] / rates[a];
 }
-async function tickerPayload() {
-  return cachedFetch("ticker", 60 * 1000, async () => {
+async function cryptoItems() {
+  return cachedFetch("ticker-crypto", 1000, async () => {
     const items = [];
-    /* Crypto via Kraken */
     let kraken = {};
     try {
       const pairs = CRYPTO.filter((c) => c[2]).map((c) => c[2]).join(",");
-      const r = await fetchJson("https://api.kraken.com/0/public/Ticker?pair=" + pairs);
+      const r = await fetchJson("https://api.kraken.com/0/public/Ticker?pair=" + pairs, 5000);
       kraken = r.result || {};
     } catch { /* items fall through as unavailable */ }
     for (const [sym, name, , key] of CRYPTO) {
@@ -464,6 +587,14 @@ async function tickerPayload() {
           changePct: open ? ((price - open) / open) * 100 : null, source: "Kraken" });
       } else items.push({ symbol: sym, name, group: "crypto", price: null, changePct: null, source: null });
     }
+    return items;
+  });
+}
+async function tickerPayload() {
+  const [crypto, rest] = await Promise.all([
+    cryptoItems().catch(() => CRYPTO.map(([sym,name]) => ({ symbol:sym, name, group:"crypto", price:null, changePct:null, source:null }))),
+    cachedFetch("ticker-rest", 60 * 1000, async () => {
+    const items = [];
     /* Forex via Frankfurter ECB daily reference */
     let fx = null;
     try { fx = await fxRates(); } catch { /* unavailable */ }
@@ -507,11 +638,14 @@ async function tickerPayload() {
       if (idx >= 0) items[idx] = { symbol:"DXY", name:"US Dollar Index", group:"markets", price,
         changePct: prev ? ((price-prev)/prev)*100 : null, source:"Calculated from ECB rates" };
     }
-    const order = [...CRYPTO.map((c) => c[0]), ...FOREX, ...OTHERS.map((o) => o[0])];
-    items.sort((a, b) => order.indexOf(a.symbol) - order.indexOf(b.symbol));
-    return { updatedAt: new Date().toISOString(), items,
-      note: "Crypto live via Kraken. Forex uses ECB daily reference rates. Gold and silver via Gold-API; oil and indices via Stooq when available." };
-  });
+    return items;
+    }),
+  ]);
+  const items = [...crypto, ...rest];
+  const order = [...CRYPTO.map((c) => c[0]), ...FOREX, ...OTHERS.map((o) => o[0])];
+  items.sort((a, b) => order.indexOf(a.symbol) - order.indexOf(b.symbol));
+  return { updatedAt: new Date().toISOString(), items,
+    note: "Crypto updates every second via Kraken. Forex uses ECB daily reference rates. Gold and silver via Gold-API; oil and indices via Stooq when available. Prices are never invented." };
 }
 async function calendarPayload() {
   return cachedFetch("calendar", 20 * 60 * 1000, async () => {
@@ -547,6 +681,95 @@ async function strengthPayload() {
   });
 }
 
+
+/* ---------- Trade auto-calculation (futures + spot) ----------
+   Instrument conventions (shown to the user in the form):
+   - Forex majors: pip 0.0001 (JPY pairs 0.01), point = pip/10,
+     standard lot = 100,000 units of base currency.
+   - Gold XAUUSD: pip 0.10, point 0.01, 1 lot = 100 oz.
+   - Silver XAGUSD: pip 0.01, point 0.001, 1 lot = 5,000 oz.
+   - Crypto / indices / oil / anything else: points = price difference,
+     P&L = price difference x quantity (leverage changes margin, not P&L).
+   P&L is first computed in the instrument quote currency, then converted
+   to the user's selected currency with ECB reference rates when needed. */
+const FIAT_CODES = ["USD","EUR","GBP","JPY","CHF","AUD","CAD","NZD","INR","CNY","HKD","SGD","AED","KRW","ZAR","BRL","MXN","THB","MYR","IDR"];
+function instrumentSpec(rawSymbol, marketType) {
+  const sym = String(rawSymbol || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (/^(XAUUSD|GOLD|XAUUSDT)$/.test(sym)) return { kind:"gold", pip:0.1, point:0.01, unitsPerLot:100, quote:"USD", label:"Gold: 1 pip = 0.10, 1 lot = 100 oz" };
+  if (/^(XAGUSD|SILVER|XAGUSDT)$/.test(sym)) return { kind:"silver", pip:0.01, point:0.001, unitsPerLot:5000, quote:"USD", label:"Silver: 1 pip = 0.01, 1 lot = 5,000 oz" };
+  const base = sym.slice(0,3), quote = sym.slice(3,6);
+  if (sym.length === 6 && FIAT_CODES.includes(base) && FIAT_CODES.includes(quote)) {
+    const jpy = quote === "JPY";
+    return { kind:"forex", pip: jpy ? 0.01 : 0.0001, point: jpy ? 0.001 : 0.00001,
+      unitsPerLot:100000, quote, label:`Forex: 1 pip = ${jpy ? "0.01" : "0.0001"}, standard lot = 100,000 ${base}` };
+  }
+  if (/^(US100|NAS100|USTEC|SPX500|US500|US30|GER40|UK100)$/.test(sym))
+    return { kind:"index", pip:1, point:1, unitsPerLot:1, quote:"USD", label:"Index: points = price difference, P&L = points x quantity" };
+  if (/^(WTI|USOIL|BRENT|XTIUSD|UKOIL)$/.test(sym))
+    return { kind:"oil", pip:0.01, point:0.01, unitsPerLot:1, quote:"USD", label:"Oil: P&L = price difference x quantity" };
+  const q = sym.endsWith("USDT") || sym.endsWith("USDC") ? "USD" : (FIAT_CODES.includes(quote) && sym.length > 3 ? quote : "USD");
+  return { kind: marketType === "spot" ? "spot" : "crypto", pip:1, point:1, unitsPerLot:1, quote:q,
+    label:"P&L = price difference x quantity (leverage changes margin, not P&L)" };
+}
+function classifyResult({ side, entry, exit, sl, tp, trailing, pnl, exitReason }) {
+  const long = side !== "SELL";
+  const reason = String(exitReason || "auto").toLowerCase();
+  if (reason === "tp") return "TP Hit";
+  if (reason === "sl") return "SL Hit";
+  if (reason === "trailing") return "Trailing SL";
+  if (exit !== null && entry !== null) {
+    if (tp !== null && (long ? exit >= tp : exit <= tp)) return "TP Hit";
+    if (trailing !== null && (long ? exit <= trailing && trailing > entry : exit >= trailing && trailing < entry)) return "Trailing SL";
+    if (sl !== null && (long ? exit <= sl : exit >= sl)) return "SL Hit";
+  }
+  if (pnl > 0) return "Win";
+  if (pnl < 0) return "Loss";
+  return "Breakeven";
+}
+async function calculateTrade(b) {
+  const marketType = b.marketType === "spot" ? "spot" : "futures";
+  const side = b.side === "SELL" ? "SELL" : "BUY";
+  const sign = side === "SELL" ? -1 : 1;
+  const entry = num(b.entryPrice), exit = num(b.exitPrice);
+  const sl = num(b.slPrice), tp = num(b.tpPrice), trailing = num(b.trailingSl);
+  const quantity = num(b.quantity, num(b.lotSize, marketType === "spot" ? 0 : 0.01));
+  const spec = instrumentSpec(b.symbol, marketType);
+  const units = spec.unitsPerLot * quantity;
+  const selected = /^[A-Z]{3}$/.test(String(b.currency || "USD").toUpperCase())
+    ? String(b.currency).toUpperCase() : "USD";
+  let rates = { USD: 1 };
+  try { rates = (await fxRates()).rates; } catch { /* USD-only fallback */ }
+  const conv = (amountQuote) => {
+    if (amountQuote === null) return null;
+    if (spec.quote === selected) return amountQuote;
+    const rf = rates[spec.quote], rt = rates[selected];
+    if (!rf || !rt) return null;
+    return amountQuote / rf * rt;
+  };
+  const diff = entry !== null && exit !== null ? (exit - entry) * sign : null;
+  const autoPnlQuote = diff === null ? null : diff * units;
+  let autoPnl = conv(autoPnlQuote);
+  let currency = selected;
+  if (autoPnl === null && autoPnlQuote !== null) { autoPnl = autoPnlQuote; currency = spec.quote; }
+  const riskQuote = entry !== null && sl !== null ? Math.abs(entry - sl) * units : null;
+  const rewardQuote = entry !== null && tp !== null ? Math.abs(tp - entry) * units : null;
+  let risk = conv(riskQuote); if (risk === null) risk = riskQuote;
+  let reward = conv(rewardQuote); if (reward === null) reward = rewardQuote;
+  const manualPnl = b.pnl === "" || b.pnl === null || b.pnl === undefined ? null : num(b.pnl);
+  const pnl = manualPnl !== null ? manualPnl : (autoPnl ?? 0);
+  const result = classifyResult({ side, entry, exit, sl, tp, trailing, pnl, exitReason: b.exitReason });
+  return {
+    marketType, side, entry, exit, sl, tp, trailing, quantity, spec, currency,
+    pips: diff === null ? 0 : diff / spec.pip,
+    points: diff === null ? 0 : diff / spec.point,
+    pctMove: diff === null || !entry ? null : (diff / entry) * 100,
+    autoPnl, pnl, pnlManual: manualPnl !== null,
+    riskAmount: risk, rewardAmount: reward,
+    riskReward: risk && reward ? "1:" + (reward / risk).toFixed(2) : String(b.riskReward || ""),
+    result,
+  };
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return sendJson(res, 204, {});
   const url = new URL(req.url, `http://localhost:${PORT}`);
@@ -557,7 +780,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.0.0",
+        ok: true, service: "parth-vision", version: "5.1.0",
         database: pool ? "connected" : "unavailable",
         features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel"],
       });
@@ -605,14 +828,24 @@ const server = http.createServer(async (req, res) => {
       if (!handle || handle.length < 4) return sendJson(res, 400, { error: "Unique handle is required." });
       const conflict = await pool.query("SELECT 1 FROM users WHERE email=$1 OR LOWER(handle)=LOWER($2) LIMIT 1", [email, handle]);
       if (conflict.rowCount) return sendJson(res, 409, { error: "Email or handle already registered." });
-      const cnt = (await pool.query("SELECT COUNT(*)::int AS c FROM users WHERE role='member'")).rows[0].c;
       const isAdmin = Boolean(ADMIN_EMAIL && email === ADMIN_EMAIL);
-      const ins = await pool.query(
-        `INSERT INTO users (email,member_id,username,username_locked,handle,password_hash,role,plan)
-         VALUES ($1,$2,$3,FALSE,$4,$5,$6,$7)
-         RETURNING email,member_id,username,username_locked,handle,role,plan,starting_equity,last_active_at`,
-        [email, `PV-${10001 + cnt}`, handle.slice(1), handle, hashPassword(password),
-         isAdmin ? "admin" : "member", isAdmin ? "ANNUAL_VISION" : "PENDING_PLAN"]);
+      let ins = null;
+      for (let attempt = 0; attempt < 6 && !ins; attempt++) {
+        try {
+          ins = await pool.query(
+            `INSERT INTO users (email,member_id,username,username_locked,handle,password_hash,role,plan)
+             VALUES ($1,$2,$3,FALSE,$4,$5,$6,$7)
+             RETURNING email,member_id,username,username_locked,handle,role,plan,starting_equity,last_active_at`,
+            [email, isAdmin ? "PV-ADMIN" : await nextMemberId(), handle.slice(1), handle, hashPassword(password),
+             isAdmin ? "admin" : "member", isAdmin ? "ANNUAL_VISION" : "PENDING_PLAN"]);
+        } catch (err) {
+          if (!err || err.code !== "23505") throw err;
+          const again = await pool.query("SELECT 1 FROM users WHERE email=$1 OR LOWER(handle)=LOWER($2) LIMIT 1", [email, handle]);
+          if (again.rowCount) return sendJson(res, 409, { error: "Email or handle already registered. Please log in instead." });
+          /* member_id raced with another signup: regenerate and retry. */
+        }
+      }
+      if (!ins) return sendJson(res, 500, { error: "Could not create your account right now. Please try again in a moment." });
       const token = crypto.randomBytes(32).toString("hex");
       await pool.query("INSERT INTO sessions (token,email) VALUES ($1,$2)", [token, email]);
       return sendJson(res, 201, { token, user: ins.rows[0] });
@@ -767,27 +1000,38 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "POST" && p === "/api/trades") {
       const user = await requireUser(req, res); if (!user) return;
-      const today = (await pool.query(
-        "SELECT COUNT(*)::int AS c FROM trades WHERE member_id=$1 AND market_type='futures' AND traded_at::date=timezone('UTC', NOW())::date",
-        [user.member_id])).rows[0].c;
-      if (user.role !== "admin" && today >= 3) return sendJson(res, 429, { error: "Daily trade cap reached (3/3)." });
       const b = await readBody(req);
+      const marketType = b.marketType === "spot" ? "spot" : "futures";
+      const symbol = String(b.symbol || "").trim().toUpperCase().replace(/\s+/g, "");
+      if (!symbol) return sendJson(res, 400, { error: "Symbol or pair is required." });
+      if (marketType === "futures" && user.role !== "admin") {
+        const today = (await pool.query(
+          "SELECT COUNT(*)::int AS c FROM trades WHERE member_id=$1 AND market_type='futures' AND traded_at::date=timezone('UTC', NOW())::date",
+          [user.member_id])).rows[0].c;
+        if (today >= 3) return sendJson(res, 429, { error: "Daily trade cap reached (3/3)." });
+      }
+      const calc = await calculateTrade({ ...b, symbol, marketType });
       const when = b.tradedAt ? new Date(b.tradedAt) : new Date();
-      const pnl = num(b.pnl, 0);
       const ins = await pool.query(
-        `INSERT INTO trades (id,member_id,symbol,side,mindset,entry_price,exit_price,sl_price,trailing_sl,tp_price,lot_size,pips,pnl,result,risk_reward,notes,traded_at,market_type,currency,leverage,quantity,is_favourite)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) RETURNING *`,
-        [crypto.randomUUID(), user.member_id, String(b.symbol || "XAUUSD").toUpperCase(),
-         b.side === "SELL" ? "SELL" : "BUY", String(b.mindset || "Calm / Disciplined"),
-         num(b.entryPrice), num(b.exitPrice), num(b.slPrice), num(b.trailingSl), num(b.tpPrice),
-         num(b.lotSize, 0.01), num(b.pips, 0), pnl,
-         pnl > 0 ? "Win" : pnl < 0 ? "Loss" : "Breakeven",
-         String(b.riskReward || ""), String(b.notes || "").slice(0, 400),
+        `INSERT INTO trades (id,member_id,symbol,side,mindset,entry_price,exit_price,sl_price,trailing_sl,tp_price,lot_size,pips,points,pnl,auto_pnl,pnl_manual,risk_amount,reward_amount,pct_move,result,risk_reward,notes,traded_at,market_type,currency,leverage,quantity,is_favourite)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28) RETURNING *`,
+        [crypto.randomUUID(), user.member_id, symbol, calc.side,
+         String(b.mindset || "Calm / Disciplined").slice(0, 80),
+         calc.entry, calc.exit, calc.sl, calc.trailing, calc.tp,
+         calc.quantity, Number(calc.pips.toFixed(4)), Number(calc.points.toFixed(4)),
+         Number(calc.pnl.toFixed(4)),
+         calc.autoPnl === null ? null : Number(calc.autoPnl.toFixed(4)), calc.pnlManual,
+         calc.riskAmount === null ? null : Number(calc.riskAmount.toFixed(4)),
+         calc.rewardAmount === null ? null : Number(calc.rewardAmount.toFixed(4)),
+         calc.pctMove === null ? null : Number(calc.pctMove.toFixed(4)),
+         calc.result, calc.riskReward, String(b.notes || "").slice(0, 400),
          Number.isNaN(when.getTime()) ? new Date() : when,
-         b.marketType === "spot" ? "spot" : "futures",
-         /^[A-Z]{3}$/.test(String(b.currency || "USD").toUpperCase()) ? String(b.currency).toUpperCase() : "USD",
-         num(b.leverage), num(b.quantity), Boolean(b.isFavourite)]);
-      return sendJson(res, 201, { trade: ins.rows[0] });
+         marketType, calc.currency, num(b.leverage), calc.quantity, Boolean(b.isFavourite)]);
+      return sendJson(res, 201, { trade: ins.rows[0],
+        calculation: { pips: calc.pips, points: calc.points, autoPnl: calc.autoPnl,
+          riskAmount: calc.riskAmount, rewardAmount: calc.rewardAmount,
+          riskReward: calc.riskReward, pctMove: calc.pctMove, result: calc.result,
+          assumption: calc.spec.label } });
     }
 
     if (req.method === "GET" && p === "/api/dca") {
@@ -946,8 +1190,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && p === "/api/admin/overview") {
       const admin = await requireAdmin(req, res); if (!admin) return;
       const [users, payments, visits, visitsToday, hourly, mindset] = await Promise.all([
-        pool.query(`SELECT email,member_id,username,handle,role,plan,last_active_at,created_at,
-          GREATEST(0,FLOOR(EXTRACT(EPOCH FROM (NOW()-COALESCE(last_active_at,created_at)))/86400))::int AS inactive_days
+        pool.query(`SELECT email,member_id,username,handle,role,plan,last_active_at,created_at
           FROM users ORDER BY created_at DESC`),
         pool.query("SELECT * FROM payments ORDER BY created_at DESC"),
         pool.query("SELECT COUNT(*)::int AS cnt FROM page_visits"),
@@ -956,6 +1199,10 @@ const server = http.createServer(async (req, res) => {
           FROM page_visits WHERE visited_at>=NOW()-INTERVAL '7 days' GROUP BY hr ORDER BY hr`),
         pool.query("SELECT mindset,COUNT(*)::int AS cnt FROM trades GROUP BY mindset ORDER BY cnt DESC"),
       ]);
+      for (const u of users.rows) {
+        const ref = new Date(u.last_active_at || u.created_at).getTime();
+        u.inactive_days = Number.isFinite(ref) ? Math.max(0, Math.floor((Date.now() - ref) / 86400000)) : 0;
+      }
       const members = users.rows.filter((u) => u.role === "member");
       return sendJson(res, 200, {
         stats: {
@@ -1120,11 +1367,11 @@ const server = http.createServer(async (req, res) => {
       const mergedFeatures = { ...(current.feature_toggles || {}), ...features };
       await pool.query(
         `UPDATE app_config SET
-           announcement=COALESCE($1,announcement),
-           maintenance_mode=COALESCE($2,maintenance_mode),
+           announcement=COALESCE($1,announcement,''),
+           maintenance_mode=COALESCE($2,maintenance_mode,FALSE),
            feature_toggles=$3,
            ticker_disabled=$4,
-           annual_vision_name=COALESCE($5,annual_vision_name),
+           annual_vision_name=COALESCE($5,annual_vision_name,'Annual Vision'),
            updated_at=NOW() WHERE id=1`,
         [b.announcement !== undefined ? String(b.announcement).slice(0, 300) : null,
          typeof b.maintenanceMode === "boolean" ? b.maintenanceMode : null,
@@ -1147,7 +1394,10 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { error: "Not found" });
   } catch (err) {
     console.error(err);
-    return sendJson(res, 500, { error: err.message || "Internal server error" });
+    if (err && err.code === "23505") {
+      return sendJson(res, 409, { error: "That record already exists. Please check and try again." });
+    }
+    return sendJson(res, 500, { error: "Something went wrong on the server. Please try again in a moment." });
   }
 });
 

@@ -38,9 +38,15 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rg
 .burger{display:none;margin-left:auto;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;cursor:pointer;place-items:center;background:rgba(47,123,255,.08)}
 .burger span{display:block;width:20px;height:2px;background:var(--text);margin:2.5px auto;border-radius:2px}
 .announce{background:linear-gradient(90deg,rgba(232,182,76,.22),rgba(47,123,255,.22));border-bottom:1px solid rgba(232,182,76,.4);text-align:center;padding:10px 18px;font-weight:700;font-size:14.5px}
-.tickerBar{border-bottom:1px solid var(--line);background:rgba(8,17,38,.72);overflow:hidden;position:relative}
+.tickerBar{border-bottom:1px solid var(--line);background:rgba(8,17,38,.72);overflow:hidden;position:relative;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.tickerBar:active{cursor:grabbing}
+.tickerUpdated{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:2;background:rgba(4,7,15,.88);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:11px;color:var(--muted);font-family:"IBM Plex Mono",monospace;pointer-events:none;white-space:nowrap}
+.autoCalc{margin-top:18px;border:1px solid rgba(232,182,76,.45);background:rgba(232,182,76,.07);border-radius:16px;padding:16px 18px;line-height:1.65;font-size:14.5px}
+.autoCalc b{color:var(--gold2)}
+.autoCalc .grid{gap:8px 18px}
+.calcAssumption{color:var(--muted);font-size:12.5px;margin-top:8px}
 .tickerTrack{display:flex;gap:34px;width:max-content;padding:9px 0;animation:tick 90s linear infinite;white-space:nowrap}
-.tickerBar:hover .tickerTrack,.tickerBar:active .tickerTrack{animation-play-state:paused}
+.tickerBar.paused .tickerTrack{animation-play-state:paused}
 @keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .tickItem{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700}
 .tickIcon{display:inline-grid;vertical-align:middle;margin-right:2px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:900;color:#081126;flex:none}
@@ -174,12 +180,12 @@ footer{border-top:1px solid var(--line);padding:52px 0 40px;color:var(--muted);f
   .nav nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:18px;gap:14px}
   .menuToggle:checked ~ nav{display:flex}
   .burger{display:grid}
-  #authButtons{gap:7px}
-  #authButtons .btn{padding:8px 12px;font-size:13px}
-  .brand{font-size:13px;letter-spacing:.08em;gap:8px}
-  .logoMark{width:38px;height:38px}
-  .nav{gap:10px}
-  .burger{flex:none;width:40px;height:40px}
+  #authButtons{gap:6px;margin-left:auto}
+  #authButtons .btn{padding:6px 7px;font-size:11px}
+  .brand{font-size:10px;letter-spacing:.05em;gap:6px}
+  .logoMark{width:32px;height:32px}
+  .nav{gap:8px}
+  .burger{flex:none;width:36px;height:36px;margin-left:0}
   .g3,.g2{grid-template-columns:1fr}
   .formGrid{grid-template-columns:1fr}
   .journey{grid-template-columns:repeat(2,1fr)}
@@ -206,7 +212,7 @@ footer{border-top:1px solid var(--line);padding:52px 0 40px;color:var(--muted);f
     </nav>
     <div id="authButtons"></div>
   </div>
-  <div class="tickerBar" aria-label="Market prices"><div class="tickerTrack" id="publicTicker"></div></div>
+  <div class="tickerBar" aria-label="Market prices"><div class="tickerTrack" id="publicTicker"></div><span class="tickerUpdated">Updating prices...</span></div>
 </header>
 
 <main id="top">
@@ -246,7 +252,7 @@ footer{border-top:1px solid var(--line);padding:52px 0 40px;color:var(--muted);f
   <section id="markets"><div class="wrap">
     <p class="eyebrow">Free for everyone · No login needed</p>
     <h2>Markets, economic calendar and currency strength</h2>
-    <p class="sub">Live crypto prices, major forex pairs, Gold, Silver, Oil, Nasdaq and the Dollar Index — plus the economic calendar with a countdown before high-impact news, and a currency strength meter. Updates automatically every minute.</p>
+    <p class="sub">Live crypto prices, major forex pairs, Gold, Silver, Oil, Nasdaq and the Dollar Index — plus the economic calendar with a countdown before high-impact news, and a currency strength meter. Crypto prices update every second. Touch and hold the ticker to pause and read prices; drag to scrub.</p>
     <div id="marketsMount"></div>
   </div></section>
 
@@ -536,31 +542,135 @@ function fmtPrice(p) {
   const digits = p >= 1000 ? 2 : p >= 10 ? 2 : p >= 1 ? 4 : 5;
   return Number(p).toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
 }
+let tickerUpdatedAt = null;
 function tickerHtml() {
   const disabled = (CONFIG && CONFIG.site && CONFIG.site.tickerDisabled) || [];
   const items = marketItems.filter((i) => !disabled.includes(i.symbol));
   if (!items.length) return `<span class="tickItem">Loading live market prices...</span>`;
   const one = items.map((i) => {
     const ch = i.changePct === null || i.changePct === undefined ? "" :
-      ` <span class="${i.changePct>=0?"up":"down"}">${i.changePct>=0?"▲":"▼"} ${Math.abs(i.changePct).toFixed(2)}%</span>`;
-    return `<span class="tickItem">${tickIcon(i.symbol)} ${esc(i.symbol)} <span class="tickPrice">${fmtPrice(i.price)}</span>${ch}</span>`;
+      `${i.changePct>=0?"▲":"▼"} ${Math.abs(i.changePct).toFixed(2)}%`;
+    return `<span class="tickItem" data-tick="${esc(i.symbol)}">${tickIcon(i.symbol)} ${esc(i.symbol)} <span class="tickPrice">${fmtPrice(i.price)}</span> <span class="tickChange ${i.changePct>=0?"up":"down"}">${ch}</span></span>`;
   }).join("");
   return one + one;
 }
 function renderTickers() {
-  const html = tickerHtml();
-  const pub = $("publicTicker"); if (pub) pub.innerHTML = html;
-  document.querySelectorAll(".appTickerTrack").forEach((el) => { el.innerHTML = html; });
+  const disabled = (CONFIG && CONFIG.site && CONFIG.site.tickerDisabled) || [];
+  const items = marketItems.filter((i) => !disabled.includes(i.symbol));
+  document.querySelectorAll(".tickerTrack").forEach((track) => {
+    const existing = track.querySelectorAll("[data-tick]");
+    if (items.length && existing.length === items.length * 2) {
+      /* Update prices in place every second without restarting the scroll. */
+      existing.forEach((el, idx) => {
+        const i = items[idx % items.length];
+        const price = el.querySelector(".tickPrice");
+        const change = el.querySelector(".tickChange");
+        if (price) price.textContent = fmtPrice(i.price);
+        if (change) {
+          change.textContent = i.changePct === null || i.changePct === undefined ? "" :
+            `${i.changePct>=0?"▲":"▼"} ${Math.abs(i.changePct).toFixed(2)}%`;
+          change.className = "tickChange " + (i.changePct >= 0 ? "up" : "down");
+        }
+      });
+    } else {
+      track.innerHTML = tickerHtml();
+    }
+  });
+  if (tickerUpdatedAt) {
+    const label = "Updated " + tickerUpdatedAt.toLocaleTimeString([], {hour12:false}) + " · hold";
+    document.querySelectorAll(".tickerUpdated").forEach((el) => { el.textContent = label; });
+  }
+  /* Keep Markets table + calendar pair price fresh without re-rendering. */
+  document.querySelectorAll("[data-price-for]").forEach((el) => {
+    const i = marketItems.find((x) => x.symbol === el.dataset.priceFor);
+    if (i) el.textContent = fmtPrice(i.price);
+  });
+  document.querySelectorAll("[data-change-for]").forEach((el) => {
+    const i = marketItems.find((x) => x.symbol === el.dataset.changeFor);
+    if (i) {
+      el.textContent = i.changePct === null || i.changePct === undefined ? "—" :
+        (i.changePct >= 0 ? "▲ +" : "▼ ") + i.changePct.toFixed(2) + "%";
+      el.className = i.changePct === null || i.changePct === undefined ? "" : i.changePct >= 0 ? "up" : "down";
+    }
+  });
 }
+let tickerLoading = false;
 async function loadTicker() {
+  if (tickerLoading) return;
+  tickerLoading = true;
   try {
-    const res = await fetch("/api/market/ticker");
+    const res = await fetch("/api/market/ticker", { cache: "no-store" });
     const data = await res.json().catch(() => ({}));
-    if (Array.isArray(data.items) && data.items.length) marketItems = data.items;
-  } catch { /* keep last */ }
+    if (Array.isArray(data.items) && data.items.length) {
+      marketItems = data.items;
+      tickerUpdatedAt = data.updatedAt ? new Date(data.updatedAt) : new Date();
+    }
+  } catch { /* keep last prices */ }
+  tickerLoading = false;
   renderTickers();
-  renderMarketsMount();
 }
+/* Touch / hold / drag to pause and scrub the ticker; auto-resume when idle. */
+(() => {
+  let drag = null;
+  const resumeTimers = new WeakMap();
+  function scheduleResume(bar) {
+    clearTimeout(resumeTimers.get(bar));
+    resumeTimers.set(bar, setTimeout(() => {
+      const track = bar.querySelector(".tickerTrack");
+      if (track && track.dataset.scrubbed) {
+        const half = track.scrollWidth / 2;
+        const offset = ((Number(track.dataset.offset || 0) % half) + half) % half;
+        track.style.animation = "none";
+        void track.offsetWidth;
+        track.style.animation = "";
+        track.style.animationDelay = (-(offset / half) * 90) + "s";
+        delete track.dataset.scrubbed;
+      }
+      bar.classList.remove("paused");
+    }, 2000));
+  }
+  document.addEventListener("pointerdown", (e) => {
+    const bar = e.target.closest(".tickerBar");
+    if (!bar) return;
+    const track = bar.querySelector(".tickerTrack");
+    if (!track) return;
+    clearTimeout(resumeTimers.get(bar));
+    bar.classList.add("paused");
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+    drag = { bar, track, startX: e.clientX, startOffset: -matrix.m41, moved: false };
+    track.dataset.offset = drag.startOffset;
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.startX;
+    if (Math.abs(dx) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    const half = drag.track.scrollWidth / 2;
+    if (!half) return;
+    let offset = drag.startOffset - dx;
+    offset = ((offset % half) + half) % half;
+    drag.track.dataset.offset = offset;
+    drag.track.dataset.scrubbed = "1";
+    drag.track.style.animation = "none";
+    drag.track.style.transform = `translateX(${-offset}px)`;
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const bar = drag.bar;
+    drag = null;
+    scheduleResume(bar);
+  };
+  document.addEventListener("pointerup", endDrag);
+  document.addEventListener("pointercancel", endDrag);
+  document.addEventListener("mouseover", (e) => {
+    const bar = e.target.closest(".tickerBar");
+    if (bar) { clearTimeout(resumeTimers.get(bar)); bar.classList.add("paused"); }
+  });
+  document.addEventListener("mouseout", (e) => {
+    const bar = e.target.closest(".tickerBar");
+    if (bar && !bar.contains(e.relatedTarget) && !drag) scheduleResume(bar);
+  });
+})();
 function pairForCurrency(code) {
   const map = {USD:"EUR/USD",EUR:"EUR/USD",GBP:"GBP/USD",JPY:"USD/JPY",CHF:"USD/CHF",
     AUD:"AUD/USD",CAD:"USD/CAD",NZD:"NZD/USD",INR:"USD/INR",CNY:"USD/INR"};
@@ -582,7 +692,7 @@ function calendarHtml() {
     nextCard = `<div class="card proCard"><span class="badge red">High impact · ${esc(next.currency)}</span>
       <h3 style="margin-top:12px">${esc(next.title)}</h3>
       <p>${new Date(next.date).toLocaleString([], {weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
-      · Affected pair ${esc(pair)} live price <b class="tickPrice">${item ? fmtPrice(item.price) : "—"}</b></p>
+      · Affected pair ${esc(pair)} live price <b class="tickPrice" data-price-for="${esc(pair)}">${item ? fmtPrice(item.price) : "—"}</b></p>
       <div class="countdown" data-countdown="${esc(next.date)}">--:--</div>
       <p style="font-size:13.5px">Countdown activates 5 minutes before the release. Avoid fresh entries into high-impact news unless it is your plan.</p></div>`;
   }
@@ -630,13 +740,13 @@ function marketsHtml() {
   const groups = [["crypto","Top 10 Crypto"],["forex","Major Forex Pairs"],["markets","Gold · Silver · Oil · Indices"]];
   return `
   <div class="tickerBar" style="border:1px solid var(--line);border-radius:14px;margin-bottom:18px">
-    <div class="tickerTrack appTickerTrack">${tickerHtml()}</div></div>
+    <div class="tickerTrack appTickerTrack">${tickerHtml()}</div><span class="tickerUpdated">Updating prices...</span></div>
   ${groups.map(([g,title]) => `<div class="card" style="margin-bottom:18px"><h3>${title}</h3>
     <div class="tableWrap"><table><thead><tr><th>Instrument</th><th>Price</th><th>24h / Daily Change</th><th>Source</th></tr></thead>
     <tbody>${items.filter((i)=>i.group===g).map((i)=>`<tr>
       <td>${tickIcon(i.symbol)} <b>${esc(i.symbol)}</b> <span style="color:var(--muted)">${esc(i.name)}</span></td>
-      <td class="tickPrice">${fmtPrice(i.price)}</td>
-      <td class="${i.changePct===null||i.changePct===undefined?"":i.changePct>=0?"up":"down"}">${i.changePct===null||i.changePct===undefined?"—":(i.changePct>=0?"▲ +":"▼ ")+i.changePct.toFixed(2)+"%"}</td>
+      <td class="tickPrice" data-price-for="${esc(i.symbol)}">${fmtPrice(i.price)}</td>
+      <td data-change-for="${esc(i.symbol)}" class="${i.changePct===null||i.changePct===undefined?"":i.changePct>=0?"up":"down"}">${i.changePct===null||i.changePct===undefined?"—":(i.changePct>=0?"▲ +":"▼ ")+i.changePct.toFixed(2)+"%"}</td>
       <td style="color:var(--muted)">${esc(i.source || "Unavailable")}</td></tr>`).join("") ||
       `<tr><td colspan="4">Prices are connecting...</td></tr>`}
     </tbody></table></div></div>`).join("")}
@@ -955,7 +1065,7 @@ function renderApp() {
     </aside>
     <main class="appMain">
       <div class="tickerBar" style="border:1px solid var(--line);border-radius:14px;margin-bottom:20px">
-        <div class="tickerTrack appTickerTrack">${tickerHtml()}</div></div>
+        <div class="tickerTrack appTickerTrack">${tickerHtml()}</div><span class="tickerUpdated">Updating prices...</span></div>
       <div class="appTop">
         <h2 id="appPageTitle"></h2>
         <div class="topRight">
@@ -1114,7 +1224,132 @@ function bindEntryForms() {
 }
 
 
-/* ---------- Trading Journal: Futures + Spot & DCA ---------- */
+/* ---------- Trading Journal: Futures + Spot & DCA (auto-calculation) ---------- */
+const FIAT_CODES = ["USD","EUR","GBP","JPY","CHF","AUD","CAD","NZD","INR","CNY","HKD","SGD","AED","KRW","ZAR","BRL","MXN","THB","MYR","IDR"];
+function instrumentSpec(rawSymbol, marketType) {
+  const sym = String(rawSymbol || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (/^(XAUUSD|GOLD|XAUUSDT)$/.test(sym)) return { kind:"gold", pip:0.1, point:0.01, unitsPerLot:100, quote:"USD", label:"Gold: 1 pip = 0.10, 1 lot = 100 oz" };
+  if (/^(XAGUSD|SILVER|XAGUSDT)$/.test(sym)) return { kind:"silver", pip:0.01, point:0.001, unitsPerLot:5000, quote:"USD", label:"Silver: 1 pip = 0.01, 1 lot = 5,000 oz" };
+  const base = sym.slice(0,3), quote = sym.slice(3,6);
+  if (sym.length === 6 && FIAT_CODES.includes(base) && FIAT_CODES.includes(quote)) {
+    const jpy = quote === "JPY";
+    return { kind:"forex", pip: jpy ? 0.01 : 0.0001, point: jpy ? 0.001 : 0.00001,
+      unitsPerLot:100000, quote, label:`Forex: 1 pip = ${jpy ? "0.01" : "0.0001"}, standard lot = 100,000 ${base}` };
+  }
+  if (/^(US100|NAS100|USTEC|SPX500|US500|US30|GER40|UK100)$/.test(sym))
+    return { kind:"index", pip:1, point:1, unitsPerLot:1, quote:"USD", label:"Index: points = price difference, P&L = points x quantity" };
+  if (/^(WTI|USOIL|BRENT|XTIUSD|UKOIL)$/.test(sym))
+    return { kind:"oil", pip:0.01, point:0.01, unitsPerLot:1, quote:"USD", label:"Oil: P&L = price difference x quantity" };
+  const q = sym.endsWith("USDT") || sym.endsWith("USDC") ? "USD" : (FIAT_CODES.includes(quote) && sym.length > 3 ? quote : "USD");
+  return { kind: marketType === "spot" ? "spot" : "crypto", pip:1, point:1, unitsPerLot:1, quote:q,
+    label:"P&L = price difference x quantity (leverage changes margin, not P&L)" };
+}
+function classifyResult({ side, entry, exit, sl, tp, trailing, pnl, exitReason }) {
+  const long = side !== "SELL";
+  const reason = String(exitReason || "auto").toLowerCase();
+  if (reason === "tp") return "TP Hit";
+  if (reason === "sl") return "SL Hit";
+  if (reason === "trailing") return "Trailing SL";
+  if (exit !== null && entry !== null) {
+    if (tp !== null && (long ? exit >= tp : exit <= tp)) return "TP Hit";
+    if (trailing !== null && (long ? exit <= trailing && trailing > entry : exit >= trailing && trailing < entry)) return "Trailing SL";
+    if (sl !== null && (long ? exit <= sl : exit >= sl)) return "SL Hit";
+  }
+  if (pnl > 0) return "Win";
+  if (pnl < 0) return "Loss";
+  return "Breakeven";
+}
+function calculateTradeClient(v) {
+  const marketType = v.marketType === "spot" ? "spot" : "futures";
+  const side = v.side === "SELL" ? "SELL" : "BUY";
+  const sign = side === "SELL" ? -1 : 1;
+  const n = (x) => x === "" || x === null || x === undefined || Number.isNaN(Number(x)) ? null : Number(x);
+  const entry = n(v.entryPrice), exit = n(v.exitPrice), sl = n(v.slPrice), tp = n(v.tpPrice), trailing = n(v.trailingSl);
+  const quantity = n(v.quantity) ?? (marketType === "spot" ? 0 : 0.01);
+  const spec = instrumentSpec(v.symbol, marketType);
+  const units = spec.unitsPerLot * quantity;
+  const selected = CUR[v.currency] ? v.currency : "USD";
+  const conv = (amountQuote) => amountQuote === null ? null : convert(amountQuote, spec.quote, selected);
+  const diff = entry !== null && exit !== null ? (exit - entry) * sign : null;
+  const autoPnlQuote = diff === null ? null : diff * units;
+  let autoPnl = conv(autoPnlQuote), currency = selected;
+  if (autoPnl === null && autoPnlQuote !== null) { autoPnl = autoPnlQuote; currency = spec.quote; }
+  const riskQuote = entry !== null && sl !== null ? Math.abs(entry - sl) * units : null;
+  const rewardQuote = entry !== null && tp !== null ? Math.abs(tp - entry) * units : null;
+  let risk = conv(riskQuote); if (risk === null) risk = riskQuote;
+  let reward = conv(rewardQuote); if (reward === null) reward = rewardQuote;
+  const manualPnl = n(v.pnl);
+  const pnl = manualPnl !== null ? manualPnl : (autoPnl ?? 0);
+  return { marketType, side, entry, exit, sl, tp, trailing, quantity, spec, currency, selected,
+    pips: diff === null ? null : diff / spec.pip,
+    points: diff === null ? null : diff / spec.point,
+    pctMove: diff === null || !entry ? null : (diff / entry) * 100,
+    autoPnl, pnl, pnlManual: manualPnl !== null, riskAmount: risk, rewardAmount: reward,
+    riskReward: risk && reward ? "1:" + (reward / risk).toFixed(2) : "",
+    invested: entry !== null ? conv(entry * quantity) ?? entry * quantity : null,
+    currentValue: exit !== null ? conv(exit * quantity) ?? exit * quantity : null,
+    result: classifyResult({ side, entry, exit, sl, tp, trailing, pnl, exitReason: v.exitReason }) };
+}
+function autoCalcHtml(calc) {
+  const money = (v) => v === null || v === undefined ? "—" : fmtMoney(v, calc.currency);
+  const signed = (v, d=1) => v === null || v === undefined ? "—" : (v > 0 ? "+" : "") + v.toFixed(d);
+  if (calc.entry === null) {
+    return `<b>Auto calculation</b><div>Enter entry and exit price — pips, points, profit/loss, risk and reward calculate automatically.</div>
+      <div class="calcAssumption">${esc(calc.spec.label)}. P&L converts to your selected currency.</div>`;
+  }
+  return `<b>Auto calculation</b>
+    <div class="grid g3">
+      <div>Pips: <b>${signed(calc.pips)}</b></div>
+      <div>Points: <b>${signed(calc.points, calc.spec.point < 1 ? 1 : 2)}</b></div>
+      <div>Move: <b>${calc.pctMove === null ? "—" : signed(calc.pctMove, 2) + "%"}</b></div>
+      <div>Profit / Loss: <b class="${calc.pnl >= 0 ? "up" : "down"}">${money(calc.pnl)}</b>${calc.pnlManual ? ` <span style="color:var(--muted)">(manual; auto ${money(calc.autoPnl)})</span>` : ""}</div>
+      <div>Risk (to SL): <b>${money(calc.riskAmount)}</b></div>
+      <div>Reward (to TP): <b>${money(calc.rewardAmount)}</b></div>
+      <div>Risk : Reward: <b>${calc.riskReward || "—"}</b></div>
+      <div>Result: <b>${esc(calc.result)}</b></div>
+      ${calc.marketType === "spot" ? `<div>Invested: <b>${money(calc.invested)}</b></div>
+      <div>Current value: <b>${money(calc.currentValue)}</b></div>` : ""}
+    </div>
+    <div class="calcAssumption">${esc(calc.spec.label)}. Amounts in ${esc(calc.currency)}${calc.currency !== calc.selected ? " (exchange rate unavailable for " + esc(calc.selected) + ")" : ""}. Leave P&L blank to use auto P&L, or enter your actual broker P&L to override.</div>`;
+}
+function resultBadge(result) {
+  const r = String(result || "Breakeven");
+  const cls = /TP Hit|Win/.test(r) ? "green" : /SL Hit|Loss/.test(r) ? "red" : /Trailing/.test(r) ? "" : "grey";
+  return `<span class="badge ${cls}">${esc(r)}</span>`;
+}
+const SYMBOL_PRESETS = ["XAUUSD","EURUSD","GBPUSD","USDJPY","USDINR","BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","BNBUSDT","US100","WTI","XAGUSD"];
+function tradeFormHtml(marketType) {
+  const spot = marketType === "spot";
+  return `<form class="entryForm" id="${spot ? "spotForm" : "futuresForm"}"><h3>${spot ? "Add spot buy / sell / DCA" : "Add futures trade"}</h3>
+    <datalist id="symbolPresets">${SYMBOL_PRESETS.map((x)=>`<option value="${x}">`).join("")}</datalist>
+    <div class="formGrid">
+      <div><label>${spot ? "Coin / symbol" : "Pair / symbol"}</label><input name="symbol" list="symbolPresets" placeholder="${spot ? "BTC / ETH / SOL" : "XAUUSD / EURUSD / BTCUSDT"}" required></div>
+      <div><label>Direction</label><select name="side">${spot
+        ? `<option value="BUY">Buy</option><option value="SELL">Sell</option>`
+        : `<option value="BUY">Long</option><option value="SELL">Short</option>`}</select></div>
+      <div><label>${spot ? "Buy price" : "Entry price"}</label><input name="entryPrice" type="number" step="any" ${spot ? "required" : ""}></div>
+      <div><label>${spot ? "Sell / current price" : "Exit price"}</label><input name="exitPrice" type="number" step="any" placeholder="Auto P&L needs exit"></div>
+      <div><label>Stop loss (SL)</label><input name="slPrice" type="number" step="any"></div>
+      <div><label>Take profit (TP)</label><input name="tpPrice" type="number" step="any"></div>
+      <div><label>Trailing SL</label><input name="trailingSl" type="number" step="any" placeholder="Optional"></div>
+      ${spot ? "" : `<div><label>Leverage (x)</label><input name="leverage" type="number" step="any" placeholder="1"></div>`}
+      <div><label>${spot ? "Quantity" : "Quantity / lot"}</label><input name="quantity" type="number" step="any" placeholder="${spot ? "0.01" : "0.10"}" ${spot ? "required" : ""}></div>
+      <div><label>Currency</label><select name="currency">${currencyOptions(displayCurrency)}</select></div>
+      <div><label>Exit reason</label><select name="exitReason">
+        <option value="auto">Auto (TP / SL / Trailing / P&L)</option>
+        <option value="tp">TP hit</option><option value="sl">SL hit</option>
+        <option value="trailing">Trailing SL exit</option><option value="manual">Manual exit</option></select></div>
+      <div><label>P&L override (optional)</label><input name="pnl" type="number" step="any" placeholder="Blank = auto"></div>
+      <div><label>Date / time</label><input name="tradedAt" type="datetime-local"></div>
+      <div><label>Mindset</label><select name="mindset"><option>Calm / Disciplined</option><option>Fearful</option><option>Greedy</option><option>Revenge</option><option>FOMO</option></select></div>
+      ${spot ? `<div><label>Favourite coin?</label><select name="isFavourite"><option value="">No</option><option value="1">Yes ★</option></select></div>` : ""}
+      <div><label>Notes</label><input name="notes" placeholder="Why did you take it?"></div>
+    </div>
+    <div class="autoCalc" data-autocalc></div>
+    <div class="rowBtns"><button class="btn gold" type="submit">${spot ? "Save Spot Trade" : "Save Trade"}</button></div>
+    <p class="msg" data-form-msg></p>
+  </form>`;
+}
 function journalHtml() {
   const fut = trades.filter((t) => t.market_type !== "spot");
   const spot = trades.filter((t) => t.market_type === "spot");
@@ -1124,86 +1359,83 @@ function journalHtml() {
     const grossWin = sumConverted(wins,"pnl","currency").total;
     const grossLoss = Math.abs(sumConverted(losses,"pnl","currency").total);
     const net = sumConverted(fut,"pnl","currency").total;
-    body = `<div class="grid g4" style="margin-bottom:18px">
+    const tpHits = fut.filter((t)=>t.result==="TP Hit").length;
+    const slHits = fut.filter((t)=>t.result==="SL Hit").length;
+    const trailingExits = fut.filter((t)=>t.result==="Trailing SL").length;
+    const avgPips = fut.length ? fut.reduce((a,t)=>a+num(t.pips),0)/fut.length : 0;
+    body = `<div class="grid g4" style="margin-bottom:14px">
       ${statCard("Net P&L", fut.length?fmtMoney(net,displayCurrency):"—", fut.length+" futures trades")}
       ${statCard("Win Rate", fut.length?Math.round(wins.length/fut.length*100)+"%":"—", wins.length+" wins · "+losses.length+" losses")}
       ${statCard("Profit Factor", grossLoss? (grossWin/grossLoss).toFixed(2) : "—", "Gross win ÷ gross loss")}
       ${statCard("Long / Short", fut.length? fut.filter((t)=>t.side==="BUY").length+" / "+fut.filter((t)=>t.side==="SELL").length : "—", "Your direction split")}
     </div>
+    <div class="grid g4" style="margin-bottom:18px">
+      ${statCard("TP Hits", fut.length?String(tpHits):"—", "Take profit exits")}
+      ${statCard("SL Hits", fut.length?String(slHits):"—", "Stop loss exits")}
+      ${statCard("Trailing SL", fut.length?String(trailingExits):"—", "Trailing exits")}
+      ${statCard("Average Pips", fut.length?avgPips.toFixed(1):"—", "Per futures trade")}
+    </div>
     <div class="card"><h3>Futures trades</h3>
-      ${fut.length ? `<div class="tableWrap"><table><thead><tr><th>Pair</th><th>Side</th><th>Entry</th><th>Exit</th><th>Leverage</th><th>Qty/Lot</th><th>P&L</th><th>Date</th><th></th></tr></thead>
-      <tbody>${fut.map((t)=>`<tr><td><b>${esc(t.symbol)}</b></td>
+      ${fut.length ? `<div class="tableWrap"><table><thead><tr><th>Pair</th><th>Side</th><th>Entry</th><th>Exit</th><th>SL</th><th>TP</th><th>Trailing</th><th>Pips / Points</th><th>P&L</th><th>Result</th><th>Date</th><th></th></tr></thead>
+      <tbody>${fut.map((t)=>`<tr><td><b>${esc(t.symbol)}</b><div style="color:var(--muted);font-size:12px">${t.leverage?esc(t.leverage)+"x · ":""}Qty ${t.quantity??t.lot_size??"—"}</div></td>
         <td><span class="badge ${t.side==="BUY"?"green":"red"}">${t.side==="BUY"?"Long":"Short"}</span></td>
-        <td>${t.entry_price??"—"}</td><td>${t.exit_price??"—"}</td><td>${t.leverage?esc(t.leverage)+"x":"—"}</td>
-        <td>${t.quantity??t.lot_size??"—"}</td>
-        <td class="${num(t.pnl)>=0?"up":"down"}">${moneyIn(t.pnl,t.currency)}</td>
+        <td>${t.entry_price??"—"}</td><td>${t.exit_price??"—"}</td>
+        <td>${t.sl_price??"—"}</td><td>${t.tp_price??"—"}</td><td>${t.trailing_sl??"—"}</td>
+        <td>${num(t.pips).toFixed(1)} / ${num(t.points).toFixed(1)}</td>
+        <td class="${num(t.pnl)>=0?"up":"down"}">${moneyIn(t.pnl,t.currency)}${t.pnl_manual?`<div style="color:var(--muted);font-size:12px">manual · auto ${moneyIn(t.auto_pnl,t.currency)}</div>`:""}</td>
+        <td>${resultBadge(t.result)}</td>
         <td>${new Date(t.traded_at).toLocaleDateString()}</td>
         <td><button class="btn small danger" data-del-trade="${t.id}">Delete</button></td></tr>`).join("")}
       </tbody></table></div>` : `<div class="empty">No futures trades yet — add your first below. Record every trade, win or loss.</div>`}
-      <form class="entryForm" id="futuresForm"><h3>Add futures trade</h3>
-        <div class="formGrid">
-          <div><label>Pair / symbol</label><input name="symbol" placeholder="XAUUSD / BTCUSDT" required></div>
-          <div><label>Direction</label><select name="side"><option value="BUY">Long</option><option value="SELL">Short</option></select></div>
-          <div><label>Entry price</label><input name="entryPrice" type="number" step="any"></div>
-          <div><label>Exit price</label><input name="exitPrice" type="number" step="any"></div>
-          <div><label>Leverage (x)</label><input name="leverage" type="number" step="any" placeholder="1"></div>
-          <div><label>Quantity / lot</label><input name="quantity" type="number" step="any"></div>
-          <div><label>P&L</label><input name="pnl" type="number" step="any" placeholder="0"></div>
-          <div><label>Currency</label><select name="currency">${currencyOptions(displayCurrency)}</select></div>
-          <div><label>Mindset</label><select name="mindset"><option>Calm / Disciplined</option><option>Fearful</option><option>Greedy</option><option>Revenge</option><option>FOMO</option></select></div>
-          <div><label>Notes</label><input name="notes" placeholder="Why did you take it?"></div>
-        </div>
-        <div class="rowBtns"><button class="btn gold" type="submit">Save Trade</button></div>
-        <p class="msg" data-form-msg></p>
-      </form>
+      ${tradeFormHtml("futures")}
     </div>`;
   } else {
     const byCoin = {};
     for (const t of spot) {
       const qty = num(t.quantity || t.lot_size), invested = num(t.entry_price) * qty;
-      byCoin[t.symbol] = byCoin[t.symbol] || { qty:0, invested:0, currency:t.currency, favourite:false, buys:0 };
-      byCoin[t.symbol].qty += qty;
-      const conv = convert(invested, t.currency || "USD", displayCurrency);
-      byCoin[t.symbol].invested += conv === null ? 0 : conv;
+      const current = num(t.exit_price || t.entry_price) * qty;
+      byCoin[t.symbol] = byCoin[t.symbol] || { qty:0, invested:0, current:0, favourite:false, buys:0 };
+      byCoin[t.symbol].qty += t.side === "SELL" ? -qty : qty;
+      const convI = convert(invested, t.currency || "USD", displayCurrency);
+      const convC = convert(current, t.currency || "USD", displayCurrency);
+      byCoin[t.symbol].invested += convI === null ? 0 : convI;
+      byCoin[t.symbol].current += convC === null ? 0 : convC;
       byCoin[t.symbol].favourite = byCoin[t.symbol].favourite || Boolean(t.is_favourite);
       byCoin[t.symbol].buys++;
     }
     const holdings = Object.entries(byCoin);
     const totalInvested = holdings.reduce((a,[,h])=>a+h.invested,0);
-    body = `<div class="grid g3" style="margin-bottom:18px">
-      ${statCard("Total Invested", spot.length?fmtMoney(totalInvested,displayCurrency):"—", spot.length+" spot buys")}
-      ${statCard("Coins Held", String(holdings.length), "Separate from futures data")}
-      ${statCard("DCA Plans", String(dcaPlans.length), dcaPlans.filter((p)=>p.status==="WATCHING").length+" filled / watching")}
+    const totalCurrent = holdings.reduce((a,[,h])=>a+h.current,0);
+    const spotPnl = sumConverted(spot,"pnl","currency").total;
+    body = `<div class="grid g4" style="margin-bottom:18px">
+      ${statCard("Total Invested", spot.length?fmtMoney(totalInvested,displayCurrency):"—", spot.length+" spot trades")}
+      ${statCard("Current Value", spot.length?fmtMoney(totalCurrent,displayCurrency):"—", "At sell/current price entered")}
+      ${statCard("Spot P&L", spot.length?fmtMoney(spotPnl,displayCurrency):"—", totalInvested?((spotPnl/totalInvested)*100).toFixed(2)+"% on invested":"Auto from entry to exit")}
+      ${statCard("Coins / DCA Plans", String(holdings.length)+" / "+String(dcaPlans.length), dcaPlans.filter((p)=>p.status==="WATCHING").length+" DCA filled / watching")}
     </div>
     <div class="card" style="margin-bottom:18px"><h3>Holdings (weighted average buy)</h3>
-      ${holdings.length ? `<div class="tableWrap"><table><thead><tr><th>Coin</th><th>Quantity</th><th>Avg Buy (${esc(displayCurrency)})</th><th>Invested</th><th>Buys</th><th>Favourite</th></tr></thead>
+      ${holdings.length ? `<div class="tableWrap"><table><thead><tr><th>Coin</th><th>Quantity</th><th>Avg Buy (${esc(displayCurrency)})</th><th>Invested</th><th>Current Value</th><th>Profit / Loss</th><th>Buys</th><th>Favourite</th></tr></thead>
       <tbody>${holdings.map(([sym,h])=>`<tr><td><b>${esc(sym)}</b></td><td>${h.qty}</td>
-        <td>${h.qty?fmtMoney(h.invested/h.qty,displayCurrency):"—"}</td>
-        <td>${fmtMoney(h.invested,displayCurrency)}</td><td>${h.buys}</td>
+        <td>${h.qty?fmtMoney(h.invested/Math.abs(h.qty),displayCurrency):"—"}</td>
+        <td>${fmtMoney(h.invested,displayCurrency)}</td><td>${fmtMoney(h.current,displayCurrency)}</td>
+        <td class="${h.current-h.invested>=0?"up":"down"}">${fmtMoney(h.current-h.invested,displayCurrency)}</td><td>${h.buys}</td>
         <td>${h.favourite?"★ Favourite":"—"}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="empty">No spot holdings yet — record your first spot buy below.</div>`}
     </div>
-    <div class="card"><h3>Spot buys</h3>
-      ${spot.length ? `<div class="tableWrap"><table><thead><tr><th>Coin</th><th>Buy Price</th><th>Quantity</th><th>Invested</th><th>Date</th><th></th><th></th></tr></thead>
-      <tbody>${spot.map((t)=>`<tr><td><b>${esc(t.symbol)}</b></td><td>${t.entry_price??"—"}</td>
+    <div class="card"><h3>Spot trades</h3>
+      ${spot.length ? `<div class="tableWrap"><table><thead><tr><th>Coin</th><th>Side</th><th>Buy</th><th>Sell / Current</th><th>SL</th><th>TP</th><th>Trailing</th><th>Qty</th><th>P&L</th><th>Result</th><th>Date</th><th></th><th></th></tr></thead>
+      <tbody>${spot.map((t)=>`<tr><td><b>${esc(t.symbol)}</b></td>
+        <td><span class="badge ${t.side==="BUY"?"green":"red"}">${t.side==="BUY"?"Buy":"Sell"}</span></td>
+        <td>${t.entry_price??"—"}</td><td>${t.exit_price??"—"}</td>
+        <td>${t.sl_price??"—"}</td><td>${t.tp_price??"—"}</td><td>${t.trailing_sl??"—"}</td>
         <td>${t.quantity??t.lot_size??"—"}</td>
-        <td>${moneyIn(num(t.entry_price)*num(t.quantity||t.lot_size), t.currency)}</td>
+        <td class="${num(t.pnl)>=0?"up":"down"}">${moneyIn(t.pnl,t.currency)}<div style="color:var(--muted);font-size:12px">${t.pct_move===null||t.pct_move===undefined?"":num(t.pct_move).toFixed(2)+"%"}</div></td>
+        <td>${resultBadge(t.result)}</td>
         <td>${new Date(t.traded_at).toLocaleDateString()}</td>
         <td><button class="btn small" data-fav-trade="${t.id}" data-fav="${t.is_favourite?"0":"1"}">${t.is_favourite?"★":"☆"} Favourite</button></td>
         <td><button class="btn small danger" data-del-trade="${t.id}">Delete</button></td></tr>`).join("")}
-      </tbody></table></div>` : `<div class="empty">No spot buys yet — add your first below.</div>`}
-      <form class="entryForm" id="spotForm"><h3>Add spot buy / DCA</h3>
-        <div class="formGrid">
-          <div><label>Coin</label><input name="symbol" placeholder="BTC / ETH / SOL" required></div>
-          <div><label>Buy price</label><input name="entryPrice" type="number" step="any" required></div>
-          <div><label>Quantity</label><input name="quantity" type="number" step="any" required></div>
-          <div><label>Currency</label><select name="currency">${currencyOptions(displayCurrency)}</select></div>
-          <div><label>Favourite coin?</label><select name="isFavourite"><option value="">No</option><option value="1">Yes ★</option></select></div>
-          <div><label>Notes</label><input name="notes" placeholder="DCA plan, reason..."></div>
-        </div>
-        <div class="rowBtns"><button class="btn gold" type="submit">Save Spot Buy</button></div>
-        <p class="msg" data-form-msg></p>
-      </form>
+      </tbody></table></div>` : `<div class="empty">No spot trades yet — add your first below.</div>`}
+      ${tradeFormHtml("spot")}
       <form class="entryForm" id="dcaPlanForm"><h3>Create DCA plan</h3>
         <div class="formGrid">
           <div><label>Symbol</label><input name="symbol" placeholder="SOLUSDT" required></div>
@@ -1229,25 +1461,38 @@ function journalHtml() {
 function bindJournal() {
   document.querySelectorAll("[data-journal]").forEach((b) =>
     b.addEventListener("click", () => { journalTab = b.dataset.journal; renderApp(); }));
-  const submitTrade = async (form, marketType) => {
+  const formValues = (form, marketType) => {
     const fd = new FormData(form);
+    const val = (k) => fd.get(k) === "" || fd.get(k) === null ? null : fd.get(k);
+    return { marketType, symbol: fd.get("symbol"), side: fd.get("side") || "BUY",
+      entryPrice: val("entryPrice"), exitPrice: val("exitPrice"),
+      slPrice: val("slPrice"), tpPrice: val("tpPrice"), trailingSl: val("trailingSl"),
+      leverage: val("leverage"), quantity: val("quantity"),
+      pnl: val("pnl"), currency: fd.get("currency"), exitReason: fd.get("exitReason") || "auto",
+      mindset: fd.get("mindset") || "Calm / Disciplined",
+      isFavourite: fd.get("isFavourite") === "1", notes: fd.get("notes") || "",
+      tradedAt: fd.get("tradedAt") ? new Date(fd.get("tradedAt")).toISOString() : null };
+  };
+  const bindAutoCalc = (form, marketType) => {
+    if (!form) return;
+    const box = form.querySelector("[data-autocalc]");
+    const update = () => { box.innerHTML = autoCalcHtml(calculateTradeClient(formValues(form, marketType))); };
+    form.addEventListener("input", update);
+    form.addEventListener("change", update);
+    update();
+  };
+  const submitTrade = async (form, marketType) => {
     const msg = form.querySelector("[data-form-msg]");
     msg.textContent = "Saving...";
-    const payload = { marketType, symbol: fd.get("symbol"), side: fd.get("side") || "BUY",
-      entryPrice: fd.get("entryPrice") === "" ? null : Number(fd.get("entryPrice")),
-      exitPrice: fd.get("exitPrice") === "" || fd.get("exitPrice") === null ? null : Number(fd.get("exitPrice")),
-      leverage: fd.get("leverage") ? Number(fd.get("leverage")) : null,
-      quantity: fd.get("quantity") ? Number(fd.get("quantity")) : null,
-      lotSize: fd.get("quantity") ? Number(fd.get("quantity")) : 0.01,
-      pnl: fd.get("pnl") ? Number(fd.get("pnl")) : 0,
-      currency: fd.get("currency"), mindset: fd.get("mindset") || "Calm / Disciplined",
-      isFavourite: fd.get("isFavourite") === "1", notes: fd.get("notes") || "" };
+    const payload = formValues(form, marketType);
     const { res, data } = await apiFetch("/api/trades", { method:"POST", body: JSON.stringify(payload) });
     if (res.ok) { await loadUserData(); renderApp(); }
-    else msg.textContent = data.error || "Could not save. Please try again.";
+    else msg.textContent = data.error || "Could not save. Please check the values and try again.";
   };
-  const ff = $("futuresForm"); if (ff) ff.addEventListener("submit", (e)=>{e.preventDefault();submitTrade(ff,"futures");});
-  const sf = $("spotForm"); if (sf) sf.addEventListener("submit", (e)=>{e.preventDefault();submitTrade(sf,"spot");});
+  const ff = $("futuresForm");
+  if (ff) { bindAutoCalc(ff, "futures"); ff.addEventListener("submit", (e)=>{e.preventDefault();submitTrade(ff,"futures");}); }
+  const sf = $("spotForm");
+  if (sf) { bindAutoCalc(sf, "spot"); sf.addEventListener("submit", (e)=>{e.preventDefault();submitTrade(sf,"spot");}); }
   const df = $("dcaPlanForm");
   if (df) df.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1258,7 +1503,7 @@ function bindJournal() {
       entryPrice: Number(fd.get("entryPrice")), tranches: Number(fd.get("tranches")),
       dipPct: Number(fd.get("dipPct")), exitGainPct: Number(fd.get("exitGainPct")) }) });
     if (res.ok) { await loadUserData(); renderApp(); }
-    else msg.textContent = data.error || "Could not create plan.";
+    else msg.textContent = data.error || "Could not create plan. Please check the values and try again.";
   });
   document.querySelectorAll("[data-del-trade]").forEach((b) =>
     b.addEventListener("click", async () => {
@@ -1758,7 +2003,7 @@ $("connectPayBtn").addEventListener("click", async () => {
   await loadFx();
   renderPublicCalculators();
   loadTicker(); loadCalendar(); loadStrength();
-  setInterval(loadTicker, 60000);
+  setInterval(loadTicker, 1000);
   setInterval(loadStrength, 60000);
   setInterval(loadCalendar, 5*60000);
   fetch("/api/visit", { method:"POST", headers: authHeaders() || {"Content-Type":"application/json"},

@@ -31,6 +31,22 @@ from life money.
 - **Admin Panel:** visible only when the admin account is logged in.
   Members never see it, and every admin API enforces admin role server-side.
 
+## Trading journal auto-calculation
+
+Futures and Spot forms calculate live while typing and again on the server
+when saving: pips, points, % move, profit/loss in the selected currency
+(converted with ECB rates when the instrument currency differs), risk to
+SL, reward to TP, risk:reward, and result classification (TP Hit, SL Hit,
+Trailing SL, Win, Loss, Breakeven). Conventions: forex pip 0.0001 (JPY
+pairs 0.01), standard lot 100,000 units; Gold pip 0.10, 1 lot = 100 oz;
+Silver pip 0.01, 1 lot = 5,000 oz; crypto/indices/oil P&L = price
+difference x quantity (leverage changes margin, not P&L). The assumption
+is shown in the form. A manual broker P&L can override the auto value;
+both are stored. Summary cards show net P&L, win rate, profit factor,
+TP/SL/trailing counts and average pips. Database migrations are additive
+(`ADD COLUMN IF NOT EXISTS` for every referenced column) and run on
+startup, so older databases upgrade in place without losing data.
+
 ## Multi-currency
 
 Display currency selector (INR, USD, EUR, GBP, AED, SGD, AUD, JPY and other
@@ -42,7 +58,7 @@ Base currency and country are saved per user in Settings.
 ## Market data sources (honest limits)
 
 - Crypto (BTC, ETH, XRP, BNB, SOL, DOGE, ADA, TRX, LINK, AVAX): live via
-  Kraken public API, server-cached 60 seconds.
+  Kraken public API, refreshed every second (server cache ~1 second). Touch/hold the ticker to pause and read prices, drag to scrub; it resumes automatically.
 - Forex majors: Frankfurter ECB **daily reference rates** (not tick-live),
   change vs the previous business day.
 - Gold and Silver: Gold-API spot price. Dollar Index: calculated from ECB
