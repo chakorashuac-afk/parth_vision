@@ -211,16 +211,28 @@ footer{border-top:1px solid var(--line);padding:52px 0 40px;color:var(--muted);f
 details.optional{margin-top:14px;border:1px dashed var(--line);border-radius:14px;padding:10px 14px}
 details.optional summary{cursor:pointer;color:var(--muted);font-weight:700}
 @media(max-width:640px){.overviewGrid{grid-template-columns:1fr 1fr}.tradeModal{padding:8px}.tradeModalCard{padding:18px}}
-.chartModal{position:fixed;inset:0;background:rgba(2,5,12,.86);z-index:90;display:none;padding:18px}
+.chartModal{position:fixed;inset:0;width:100vw;height:100dvh;background:#04070f;z-index:120;display:none;padding:0;margin:0}
 .chartModal.open{display:block}
-.chartBox{background:#070d1d;border:1px solid var(--line);border-radius:18px;max-width:1080px;margin:0 auto;padding:18px;height:100%;display:flex;flex-direction:column}
-.tvChart{flex:1;min-height:420px;border-radius:12px;overflow:hidden;background:#0a1122}
+.tvModalBox{background:#070d1d;border:none;border-radius:0;max-width:none;width:100%;height:100%;margin:0;padding:10px 14px;display:flex;flex-direction:column;box-sizing:border-box}
+.tvHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tvHead h3{margin:0;font-size:20px}
+.tvHead .spacer{flex:1}
+.tvIntervals{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tvChart{flex:1 1 auto;min-height:0;width:100%;height:100%;position:relative;border-radius:10px;overflow:hidden;background:#0a1122}
+.tvChart>div,.tvChart iframe{width:100%!important;height:100%!important;display:block;border:0}
+.tvNote{font-size:12.5px;color:var(--muted);margin:8px 2px 0}
 .tickItem{cursor:pointer}
 [data-chart]{cursor:pointer}
-@media(max-width:640px){.chartModal{padding:0}.chartBox{border-radius:0;max-width:none}.tvChart{min-height:60vh}}
+@media(max-width:640px){.tvModalBox{padding:8px}.tvHead h3{font-size:17px}.tvNote{display:none}}
 
 .badge.red{background:rgba(255,107,122,.18);color:#ff9aa6}
 .bellBtn{position:relative}
+.toastWrap{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:10px;width:min(440px,calc(100vw - 24px))}
+.toast{background:linear-gradient(135deg,#0b1730,#081126);border:1px solid var(--gold);border-radius:16px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.55);animation:toastIn .45s cubic-bezier(.2,.9,.3,1.2);cursor:pointer}
+.toast b{display:block;font-size:15px;color:var(--gold)}
+.toast span{display:block;font-size:13.5px;color:var(--text);margin-top:3px}
+.toast.success{border-color:var(--green)}.toast.success b{color:var(--green)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-26px)}to{opacity:1;transform:translateY(0)}}
 .bellPanel{position:absolute;right:22px;top:150px;z-index:60;width:min(360px,calc(100vw - 32px));background:#081126;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .bellPanel p{font-size:14px}
 .invoicePreview{margin-top:16px}
@@ -1050,24 +1062,28 @@ function openChart(sym) {
     modal.id = "chartModal"; modal.className = "chartModal";
     document.body.appendChild(modal);
   }
-  modal.innerHTML = `<div class="chartBox">
-    <div class="dashHead"><h3>${esc(sym)} Chart</h3>
-      <span class="badge">${esc(tv)}</span>
+  modal.innerHTML = `<div class="tvModalBox">
+    <div class="tvHead"><h3>${esc(sym)} Chart</h3>
+      <span class="badge">${esc(tv)}</span><span class="spacer"></span>
+      <button class="btn small" id="chartFull" title="Full screen">&#x26F6; Full Screen</button>
       <button class="btn small" id="chartClose">Close</button></div>
-    <div class="tabsRow">${[["1","1m"],["15","15m"],["60","1H"],["240","4H"],["D","1D"],["W","1W"]]
-      .map(([v,t]) => `<button class="ptab${chartInterval===v?" active":""}" data-chart-interval="${v}">${t}</button>`).join("")}</div>
+
     <div id="tvChart" class="tvChart"><p style="padding:18px">Loading chart from TradingView...</p></div>
-    <p style="font-size:13px;color:var(--muted);margin-top:10px">Drawing tools are inside the
+    <p class="tvNote">Drawing tools are inside the
     TradingView widget (left toolbar). Saving drawings and layouts needs a TradingView account.
     If the chart does not load, <a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tv)}"
     target="_blank" rel="noopener">open ${esc(sym)} on TradingView</a>.</p>
   </div>`;
   modal.classList.add("open");
-  $("chartClose").addEventListener("click", () => modal.classList.remove("open"));
-  modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
-  modal.querySelectorAll("[data-chart-interval]").forEach((b) => b.addEventListener("click", () => {
-    chartInterval = b.dataset.chartInterval; openChart(sym);
-  }));
+  document.body.style.overflow = "hidden";
+  const closeChart = () => { modal.classList.remove("open"); document.body.style.overflow = "";
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  $("chartClose").addEventListener("click", closeChart);
+  $("chartFull").addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (modal.requestFullscreen) modal.requestFullscreen().catch(() => {});
+  });
+  modal.addEventListener("click", (e) => { if (e.target === modal) closeChart(); });
   const draw = () => {
     if (!window.TradingView) {
       $("tvChart").innerHTML = `<p style="padding:18px">Chart could not load here.
@@ -1075,12 +1091,21 @@ function openChart(sym) {
         target="_blank" rel="noopener">Open ${esc(sym)} chart on TradingView</a>.</p>`;
       return;
     }
-    $("tvChart").innerHTML = "";
+    const box = $("tvChart"); box.innerHTML = "";
+    const w = Math.max(box.clientWidth, 300), h = Math.max(box.clientHeight, 300);
     new window.TradingView.widget({ symbol: tv, interval: chartInterval, theme: "dark",
       style: "1", locale: "en", toolbar_bg: "#0a1122", allow_symbol_change: true,
-      hide_side_toolbar: false, withdateranges: true, autosize: true, container_id: "tvChart" });
+      hide_side_toolbar: false, withdateranges: true, autosize: true,
+      width: w, height: h, container_id: "tvChart" });
   };
-  if (window.TradingView) draw();
+  let resizeTimer = null;
+  const onResize = () => { if (!modal.classList.contains("open")) return;
+    clearTimeout(resizeTimer); resizeTimer = setTimeout(draw, 350); };
+  window.removeEventListener("resize", window.__chartResize || (() => {}));
+  window.__chartResize = onResize; window.addEventListener("resize", onResize);
+  document.removeEventListener("fullscreenchange", window.__chartFs || (() => {}));
+  window.__chartFs = onResize; document.addEventListener("fullscreenchange", onResize);
+  if (window.TradingView) requestAnimationFrame(() => requestAnimationFrame(draw));
   else {
     const script = document.createElement("script");
     script.src = "https://s3.tradingview.com/tv.js";
@@ -1234,7 +1259,7 @@ function openAuth(mode) {
   $("loginMsg").textContent = "";
 }
 $("closeAuth").addEventListener("click", () => modal.classList.remove("open"));
-modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+modal.addEventListener("click", (e) => { if (e.target === modal) closeChart(); });
 $("tabLogin").addEventListener("click", () => openAuth("login"));
 $("tabSignup").addEventListener("click", () => openAuth("signup"));
 document.querySelectorAll("[data-auth]").forEach((b) =>
@@ -1855,6 +1880,8 @@ function bindJournal() {
       }
       await loadUserData();
       const saved = (data && data.trade) || payload;
+      pvNotify(marketType === "spot" ? "Spot Buy Saved" : "Trade Saved",
+        `${saved.symbol || payload.symbol} added to your journal.`, "success", false);
       const card = $("tradeModalCard");
       card.innerHTML = tradeOverviewHtml(saved, calc);
       renderApp();
@@ -1930,6 +1957,9 @@ function settingsHtml() {
       <select name="baseCurrency">${currencyOptions(displayCurrency)}</select>
       <label>Country</label>
       <input name="country" value="${esc(currentUser.country || "")}" placeholder="e.g. India">
+      <label style="display:flex;gap:10px;align-items:center;margin-top:14px">
+        <input type="checkbox" id="soundToggle" ${localStorage.getItem("pv_sound")!=="off"?"checked":""} style="width:auto">
+        Alert &amp; success sounds (price alerts, reminders, trade saved)</label>
       <div class="rowBtns"><button class="btn gold" type="submit">Save Settings</button></div>
       <p class="msg" data-form-msg></p>
     </form>
@@ -1942,6 +1972,13 @@ function settingsHtml() {
   </div>`;
 }
 function bindSettings() {
+  const st = $("soundToggle");
+  if (st) st.addEventListener("change", () => {
+    localStorage.setItem("pv_sound", st.checked ? "on" : "off");
+    if (st.checked) { pvEnsureAudio(); pvPlayChime("success"); }
+    pvShowToast("Sound " + (st.checked ? "on" : "off"),
+      st.checked ? "Alerts and trade saves will chime." : "Sounds are muted. Toasts still appear.", "success");
+  });
   const sf = $("settingsForm");
   if (sf) sf.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1972,6 +2009,88 @@ function bindSettings() {
 
 
 
+
+/* ---------- Alert sound, toast and notifications (Web Audio, no files) ---------- */
+let pvAudioCtx = null;
+const pvSeenAlerts = new Set(), pvSeenReminders = new Set();
+let pvAlertsSeeded = false;
+function pvSoundOn() { return localStorage.getItem("pv_sound") !== "off"; }
+function pvEnsureAudio() {
+  try {
+    if (!pvAudioCtx) pvAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (pvAudioCtx.state === "suspended") pvAudioCtx.resume();
+    return pvAudioCtx;
+  } catch { return null; }
+}
+function pvPlayChime(kind) {
+  if (!pvSoundOn()) return false;
+  const ctx = pvEnsureAudio(); if (!ctx) return false;
+  const notes = kind === "alert" ? [880, 1174.66, 1567.98, 1174.66]
+    : kind === "reminder" ? [783.99, 987.77, 783.99]
+    : [659.25, 880, 1318.51];
+  const t0 = ctx.currentTime + 0.02;
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "sine"; osc.frequency.value = freq;
+    const start = t0 + i * 0.38;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.22, start + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.5);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(start); osc.stop(start + 1.6);
+  });
+  return true;
+}
+function pvShowToast(title, body, kind) {
+  let wrap = $("toastWrap");
+  if (!wrap) { wrap = document.createElement("div"); wrap.id = "toastWrap"; wrap.className = "toastWrap"; document.body.appendChild(wrap); }
+  const el = document.createElement("div");
+  el.className = "toast" + (kind === "success" ? " success" : "");
+  el.innerHTML = `<b>${esc(title)}</b><span>${esc(body)}</span>`;
+  el.addEventListener("click", () => el.remove());
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity .4s"; setTimeout(() => el.remove(), 420); }, 6500);
+  return el;
+}
+function pvNotify(title, body, kind, systemToo) {
+  pvShowToast(title, body, kind);
+  pvPlayChime(kind === "success" ? "success" : kind === "reminder" ? "reminder" : "alert");
+  if (systemToo && "Notification" in window && Notification.permission === "granted") {
+    try { new Notification(title, { body }); } catch {}
+  }
+}
+async function pvEnableAlerts() {
+  pvEnsureAudio();
+  localStorage.setItem("pv_alerts_enabled", "1");
+  if ("Notification" in window && Notification.permission === "default") {
+    try { await Notification.requestPermission(); } catch {}
+  }
+  pvNotify("Alert sound enabled", "Price alerts, reminders and trade saves will now chime here.", "success", false);
+  if (typeof renderApp === "function" && currentUser) renderApp();
+}
+function pvCheckNotifications() {
+  const triggered = notifications.triggeredAlerts || [];
+  const due = notifications.dueReminders || [];
+  if (!pvAlertsSeeded) { triggered.forEach(a => pvSeenAlerts.add(String(a.id))); pvAlertsSeeded = true; }
+  triggered.forEach(a => {
+    if (pvSeenAlerts.has(String(a.id))) return;
+    pvSeenAlerts.add(String(a.id));
+    pvNotify("Price Alert Triggered",
+      `${a.symbol} went ${a.direction} ${a.target_price}` + (a.triggered_price != null ? ` — now ${a.triggered_price}` : ""), "alert", true);
+  });
+  const today = new Date().toISOString().slice(0, 10);
+  due.forEach(r => {
+    const dueDay = String(r.due_date).slice(0, 10);
+    if (dueDay > today || pvSeenReminders.has(String(r.id))) return;
+    pvSeenReminders.add(String(r.id));
+    pvNotify(dueDay < today ? "Reminder Overdue" : "Reminder Due Today",
+      `${r.title} — due ${dueDay}` + (r.amount ? ` · ${fmtMoney(r.amount, r.currency)}` : ""), "reminder", true);
+  });
+  const badge = $("bellCount");
+  if (badge) { badge.textContent = String(notifications.count || 0);
+    badge.style.display = notifications.count ? "" : "none"; }
+}
+
 /* ---------- Free features v5.3 (text-only, free APIs) ---------- */
 let priceAlerts = [], reminders = [], watchItems = [], lessons = [], fearGreed = null;
 let notifications = { count: 0, triggeredAlerts: [], dueReminders: [] };
@@ -1985,7 +2104,7 @@ async function loadFreeData() {
   if (a && a.res.ok) priceAlerts = a.data.alerts || [];
   if (r && r.res.ok) reminders = r.data.reminders || [];
   if (w && w.res.ok) watchItems = w.data.items || [];
-  if (n && n.res.ok) notifications = n.data;
+  if (n && n.res.ok) { notifications = n.data; pvCheckNotifications(); }
   if (ref && ref.res.ok) referralInfo = ref.data;
 }
 async function loadLessons() {
@@ -1999,7 +2118,7 @@ async function loadFearGreed() {
 }
 function bellHtml() {
   const c = notifications.count || 0;
-  return `<button class="btn small bellBtn" id="bellBtn" title="Notifications">Alerts${c?` <span class="badge red">${c}</span>`:""}</button>
+  return `<button class="btn small bellBtn" id="bellBtn" title="Notifications">Alerts <span class="badge red" id="bellCount" ${c?"":'style="display:none"'}>${c}</span></button>
   <div id="bellPanel" class="bellPanel hidden">
     <h3>Notifications</h3>
     ${(notifications.triggeredAlerts||[]).length ? notifications.triggeredAlerts.map(a=>
@@ -2040,7 +2159,10 @@ function weeklyReportHtml() {
 }
 function alertsHtml() {
   return `<div class="card" style="margin-top:18px"><h3>Price Alerts</h3>
-    <p style="color:var(--muted)">Set a target. When the live price crosses it, the alert triggers here and in your Alerts bell. Free, in-app only.</p>
+    <p style="color:var(--muted)">Set a target. When the live price crosses it, you hear a chime, see a notification here and in your Alerts bell. Free, in-app only.</p>
+    ${localStorage.getItem("pv_alerts_enabled")==="1"
+      ? `<p style="color:var(--green);font-weight:700">Alert sound &amp; notifications enabled. <button class="btn small" type="button" id="testSoundBtn">Test Sound</button></p>`
+      : `<div class="rowBtns"><button class="btn gold" type="button" id="enableAlertsBtn">Enable Alert Sound &amp; Notifications</button></div>`}
     <form id="alertForm"><div class="formGrid">
       <div><label>Symbol</label><input name="symbol" list="symbolPresets" placeholder="BTC / XAU/USD / EUR/USD" required></div>
       <div><label>Condition</label><select name="direction"><option value="above">Price goes above</option><option value="below">Price goes below</option></select></div>
@@ -2056,6 +2178,8 @@ function alertsHtml() {
   </div>`;
 }
 function bindAlerts() {
+  const eb = $("enableAlertsBtn"); if (eb) eb.addEventListener("click", pvEnableAlerts);
+  const tb = $("testSoundBtn"); if (tb) tb.addEventListener("click", () => pvPlayChime("alert"));
   const f = $("alertForm");
   if (f) f.addEventListener("submit", async e => { e.preventDefault();
     const fd = new FormData(f); const msg = f.querySelector("[data-form-msg]");
@@ -2871,6 +2995,7 @@ $("connectPayBtn").addEventListener("click", async () => {
   const refParam = new URLSearchParams(location.search).get("ref");
   if (refParam) localStorage.setItem("pv_ref", refParam);
   setInterval(loadTicker, 1000);
+  setInterval(() => { if (currentUser) loadFreeData(); }, 30000);
   setInterval(loadStrength, 60000);
   let calPollTick = 0;
   setInterval(() => {
