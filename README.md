@@ -21,8 +21,10 @@ from life money.
   the header and a drag-to-rotate hero, five persona dashboards driven by
   real saved entries, Money Command Center with a Money Health Score
   calculated from the user's own data, sign up / log in, Learn section,
-  pricing, and four working calculators (position size, SIP/step-up, EMI
-  flat vs reducing with prepayment, break-even/ROI).
+  pricing, FAQ, and four working calculators (position size, SIP/step-up,
+  EMI flat vs reducing with prepayment, break-even/ROI). Design: dark navy,
+  gold and electric blue, Sora/Manrope/IBM Plex Mono type, compact connected
+  sections, mobile hamburger menu.
 - `server.js` — Node backend. Serves the frontend and the API:
   - Auth: `POST /api/auth/signup`, `POST /api/auth/login` (email or handle),
     `GET /api/me`, account username lock and password change

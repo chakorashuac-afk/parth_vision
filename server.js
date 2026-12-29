@@ -362,7 +362,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "4.2.0",
+        ok: true, service: "parth-vision", version: "4.3.0",
         database: pool ? "connected" : "unavailable",
         features: ["personas", "money-command-center", "entries", "trades", "dca", "watchlist", "dca-plans", "payments", "wallet-payments", "admin"],
       });
@@ -370,7 +370,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && p === "/api/config") return sendJson(res, 200, { config: await configPayload() });
 
     if (!pool && p.startsWith("/api/")) {
-      return sendJson(res, 503, { error: "Service temporarily unavailable. Please try again shortly.", code: "SERVICE_UNAVAILABLE" });
+      return sendJson(res, 503, { error: "Accounts are not active on this server yet. The database connection is pending — please try again after setup is complete.", code: "SERVICE_UNAVAILABLE" });
     }
 
     if (req.method === "POST" && p === "/api/visit") {
