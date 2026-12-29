@@ -695,7 +695,7 @@ async function strengthPayload() {
    - Gold XAUUSD: pip 0.10, point 0.01, 1 lot = 100 oz.
    - Silver XAGUSD: pip 0.01, point 0.001, 1 lot = 5,000 oz.
    - Crypto / indices / oil / anything else: points = price difference,
-     P&L = price difference x quantity (leverage changes margin, not P&L).
+     P&L = price difference x quantity.
    P&L is first computed in the instrument quote currency, then converted
    to the user's selected currency with ECB reference rates when needed. */
 const FIAT_CODES = ["USD","EUR","GBP","JPY","CHF","AUD","CAD","NZD","INR","CNY","HKD","SGD","AED","KRW","ZAR","BRL","MXN","THB","MYR","IDR"];
@@ -715,7 +715,7 @@ function instrumentSpec(rawSymbol, marketType) {
     return { kind:"oil", pip:0.01, point:0.01, unitsPerLot:1, quote:"USD", label:"Oil: P&L = price difference x quantity" };
   const q = sym.endsWith("USDT") || sym.endsWith("USDC") ? "USD" : (FIAT_CODES.includes(quote) && sym.length > 3 ? quote : "USD");
   return { kind: marketType === "spot" ? "spot" : "crypto", pip:1, point:1, unitsPerLot:1, quote:q,
-    label:"P&L = price difference x quantity (leverage changes margin, not P&L)" };
+    label:"P&L = price difference x quantity" };
 }
 function classifyResult({ side, entry, exit, sl, tp, trailing, pnl, exitReason }) {
   const long = side !== "SELL";
@@ -786,7 +786,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.1.0",
+        ok: true, service: "parth-vision", version: "5.2.0",
         database: pool ? "connected" : "unavailable",
         features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel"],
       });

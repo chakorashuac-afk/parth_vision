@@ -40,7 +40,7 @@ SL, reward to TP, risk:reward, and result classification (TP Hit, SL Hit,
 Trailing SL, Win, Loss, Breakeven). Conventions: forex pip 0.0001 (JPY
 pairs 0.01), standard lot 100,000 units; Gold pip 0.10, 1 lot = 100 oz;
 Silver pip 0.01, 1 lot = 5,000 oz; crypto/indices/oil P&L = price
-difference x quantity (leverage changes margin, not P&L). The assumption
+difference x quantity. The assumption
 is shown in the form. A manual broker P&L can override the auto value;
 both are stored. Summary cards show net P&L, win rate, profit factor,
 TP/SL/trailing counts and average pips. Database migrations are additive
@@ -192,3 +192,8 @@ There are no default or hardcoded admin credentials in this repository.
 - No broker or exchange passwords/API keys are collected from users.
 - User financial data is private; admin insights are aggregate only.
 - Calculator and market data are education tools, not financial advice.
+
+
+## v5.2.0 journal UX
+- Add Trade / Add Spot Buy button opens a popup; entry, SL, TP, trailing SL, exit and lot auto-fill P&L in the P&L field with pips/points directly below it. No leverage field. Currency is set once at the top of each section and remembered.
+- Saving shows a 10-second overview report (entry, SL, TP, trailing, exit, pips/points, total P&L, Win/Loss) with a Done button, then the trade is in the journal and summaries/dashboard update automatically.
