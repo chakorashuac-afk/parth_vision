@@ -224,6 +224,15 @@ details.optional summary{cursor:pointer;color:var(--muted);font-weight:700}
 .tvSym{font-family:Sora,sans-serif;font-weight:700;font-size:13.5px;color:var(--text);white-space:nowrap}
 .tvBadge{font-size:10.5px;padding:2px 8px}
 .tvMeta{display:inline-flex;align-items:center;gap:10px;font-size:11.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tvCdStack{display:flex;flex-direction:column;line-height:1.35}
+.ohlcStrip{display:flex;align-items:center;gap:6px 10px;flex-wrap:nowrap;white-space:nowrap;flex:1;justify-content:center;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:0}
+.ohlcStrip .cur{font-size:16px;font-weight:800;color:var(--text)}
+.ohlcStrip .cur.up{color:var(--green,#34d399)}.ohlcStrip .cur.down{color:var(--red,#f87171)}
+.ohlcStrip b{color:var(--text);font-weight:700}
+.ohlcChips{display:inline-flex;gap:4px;align-items:center}
+.ohlcChips button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:2px 8px;font-size:10.5px;cursor:pointer}
+.ohlcChips button.active{background:var(--gold);color:#141005;border-color:var(--gold);font-weight:800}
+@media(max-width:1400px){.ohlcStrip{order:5;flex-basis:100%;justify-content:flex-start;flex-wrap:wrap;white-space:normal}}
 .tvMeta [data-chart-clock]{color:var(--blue2);font-weight:700;font-size:12.5px}
 .tvCd b{color:var(--gold);font-weight:700}
 .tvBtn{padding:5px 11px!important;font-size:12px!important}
@@ -1225,6 +1234,7 @@ function swTick() {
       clock.textContent = p(h12) + ":" + p(now.getMinutes()) + ":" + p(now.getSeconds()) + " " + (now.getHours() >= 12 ? "PM" : "AM");
     }
     const c1 = document.querySelector("[data-cd-1h]"), c4 = document.querySelector("[data-cd-4h]");
+    if (typeof ohlcPriceTick === "function") ohlcPriceTick();
     if (c1) c1.textContent = fmtCountdown(candleCloseInMs(1, now.getTime()), false);
     if (c4) c4.textContent = fmtCountdown(candleCloseInMs(4, now.getTime()), true);
   }
@@ -1245,6 +1255,36 @@ function tvSymbol(sym) {
   return sym;
 }
 let chartInterval = "60";
+let ohlcSymbol = null, ohlcTf = 60, ohlcPrevPrice = null, ohlcTimer = null;
+function ohlcPriceTick() {
+  const cur = document.querySelector("[data-ohlc-cur]");
+  if (!cur || !ohlcSymbol) return;
+  const base = ohlcSymbol.toUpperCase().replace(/USDT$/, "");
+  const item = marketItems.find((i) => i.symbol === ohlcSymbol || i.symbol === base);
+  if (item && item.price > 0) {
+    cur.textContent = fmtPrice(item.price);
+    cur.classList.toggle("up", ohlcPrevPrice !== null && item.price > ohlcPrevPrice);
+    cur.classList.toggle("down", ohlcPrevPrice !== null && item.price < ohlcPrevPrice);
+    ohlcPrevPrice = item.price;
+  }
+}
+async function loadOhlc() {
+  if (!ohlcSymbol) return;
+  try {
+    const r = await fetch("/api/market/ohlc?symbol=" + encodeURIComponent(ohlcSymbol) + "&tf=" + ohlcTf);
+    const d = await r.json();
+    const set = (sel, v) => { const el = document.querySelector(sel); if (el) el.textContent = v; };
+    if (d.available) {
+      set("[data-ohlc-o]", fmtPrice(d.open)); set("[data-ohlc-h]", fmtPrice(d.high));
+      set("[data-ohlc-l]", fmtPrice(d.low)); set("[data-ohlc-c]", fmtPrice(d.close));
+      set("[data-ohlc-note]", "");
+    } else {
+      set("[data-ohlc-o]","—"); set("[data-ohlc-h]","—"); set("[data-ohlc-l]","—"); set("[data-ohlc-c]","—");
+      set("[data-ohlc-note]", "OHLC: crypto live · forex/gold price only (free feed)");
+    }
+  } catch { /* strip keeps last values */ }
+  ohlcPriceTick();
+}
 function openChart(sym) {
   const tv = tvSymbol(sym);
   let modal = $("chartModal");
@@ -1256,10 +1296,20 @@ function openChart(sym) {
   modal.innerHTML = `<div class="tvModalBox">
     <div class="tvHead"><span class="tvBrand"><i class="tvLogo"></i>PARTH VISION</span>
       <span class="tvSym">${esc(sym)} Chart</span>
-      <span class="badge tvBadge">${esc(tv)}</span><span class="spacer"></span>
+      <span class="badge tvBadge">${esc(tv)}</span>
+      <span class="ohlcStrip" data-ohlc-strip>
+        <span class="cur" data-ohlc-cur>—</span>
+        <span>O <b data-ohlc-o>—</b></span><span>H <b data-ohlc-h>—</b></span>
+        <span>L <b data-ohlc-l>—</b></span><span>C <b data-ohlc-c>—</b></span>
+        <span class="ohlcChips"><span>OHLC</span>${[["15","15m"],["60","1H"],["240","4H"],["1440","1D"]].map(([v,l]) =>
+          `<button type="button" data-ohlc-tf="${v}" class="${v==="60"?"active":""}">${l}</button>`).join("")}</span>
+        <span data-ohlc-note></span>
+      </span>
       <span class="tvMeta"><span data-chart-clock>--:--:--</span>
-        <span class="tvCd">1H close in <b data-cd-1h>--:--</b></span>
-        <span class="tvCd">4H close in <b data-cd-4h>-:--:--</b></span></span>
+        <span class="tvCdStack">
+          <span class="tvCd">1H close in <b data-cd-1h>--:--</b></span>
+          <span class="tvCd">4H close in <b data-cd-4h>-:--:--</b></span>
+        </span></span>
       ${stopwatchHtml()}
       <button class="btn small tvBtn" id="chartFull" title="Full screen">&#x26F6; Full Screen</button>
       <button class="btn small tvBtn" id="chartClose">Close</button></div>
@@ -1272,8 +1322,17 @@ function openChart(sym) {
   </div>`;
   modal.classList.add("open");
   document.body.style.overflow = "hidden";
+  ohlcSymbol = sym; ohlcTf = 60; ohlcPrevPrice = null;
+  modal.querySelectorAll("[data-ohlc-tf]").forEach((b) => b.addEventListener("click", () => {
+    ohlcTf = Number(b.dataset.ohlcTf);
+    modal.querySelectorAll("[data-ohlc-tf]").forEach((x) => x.classList.toggle("active", x === b));
+    loadOhlc();
+  }));
+  loadOhlc(); ohlcPriceTick();
+  clearInterval(ohlcTimer); ohlcTimer = setInterval(loadOhlc, 60000);
   bindStopwatch(modal); swTick();
   const closeChart = () => { modal.classList.remove("open"); document.body.style.overflow = "";
+    clearInterval(ohlcTimer); ohlcSymbol = null;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
   $("chartClose").addEventListener("click", closeChart);
   $("chartFull").addEventListener("click", () => {

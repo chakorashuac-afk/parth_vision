@@ -945,7 +945,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.6.0",
+        ok: true, service: "parth-vision", version: "5.6.1",
         database: pool ? "connected" : "unavailable",
         features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","referral","help-assistant","schedule-planning"],
       });
@@ -955,6 +955,25 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && p === "/api/market/ticker") {
       try { return sendJson(res, 200, await tickerPayload()); }
       catch { return sendJson(res, 200, { updatedAt: new Date().toISOString(), items: [], note: "Market data temporarily unavailable." }); }
+    }
+    if (req.method === "GET" && p === "/api/market/ohlc") {
+      const sym = String(url.searchParams.get("symbol") || "").toUpperCase().replace(/USDT$/, "");
+      const tf = [15,60,240,1440].includes(Number(url.searchParams.get("tf"))) ? Number(url.searchParams.get("tf")) : 60;
+      const entry = CRYPTO.find((c) => c[0] === sym);
+      if (!entry) return sendJson(res, 200, { available:false, symbol:sym, tf,
+        note:"OHLC strip is live for crypto (Kraken). For forex/gold the free feed gives price only — use the chart candle values." });
+      try {
+        const data = await cachedFetch("ohlc-" + entry[2] + "-" + tf, 30000, async () => {
+          const r = await fetchJson("https://api.kraken.com/0/public/OHLC?pair=" + entry[2] + "&interval=" + tf, 6000);
+          const rows = r.result && r.result[entry[3]];
+          if (!rows || !rows.length) throw new Error("no rows");
+          const last = rows[rows.length - 1];
+          return { available:true, symbol:sym, tf, source:"Kraken",
+            open:Number(last[1]), high:Number(last[2]), low:Number(last[3]), close:Number(last[4]),
+            candleStart:new Date(Number(last[0]) * 1000).toISOString() };
+        });
+        return sendJson(res, 200, data);
+      } catch { return sendJson(res, 200, { available:false, symbol:sym, tf, note:"OHLC temporarily unavailable." }); }
     }
     if (req.method === "GET" && p === "/api/market/calendar") {
       try { return sendJson(res, 200, await calendarPayload()); }

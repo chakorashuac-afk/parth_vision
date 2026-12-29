@@ -242,3 +242,9 @@ event-pair mapping; gainers/losers sign filter; invoice auto number and
 today's date; monthly reminders advance on Done; delete confirmations and
 per-section bulk delete (type DELETE); truly per-section currency;
 formatting and mobile layout fixes.
+
+## v5.6.1 chart header
+
+Stacked 1H/4H candle-close countdowns and a live OHLC strip in the chart
+header (current price ticking from the ticker, O/H/L/C for 15m/1H/4H/1D
+from Kraken for crypto; forex/gold show price only on the free feed).
