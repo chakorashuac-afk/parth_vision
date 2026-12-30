@@ -402,3 +402,23 @@ video growth plan and next steps. Admin can add/edit/delete entries
 - Help Assistant knowledge for expenses/accounts in English, Hindi and
   Roman Hinglish. Additive DB only: `expense_accounts`, `expenses`,
   `expense_budget`; per-user isolation on every endpoint.
+
+## v5.10.1 Daily Expenses deep fix (30 Dec 2026)
+
+- Bank accounts now carry **account type** (Savings/Current/Salary/
+  Business/Trading/Wallet/Other) and optional **last 4 digits only**
+  (validated exactly 4 digits; a full account number is rejected with a
+  clear message), shown as `HDFC ••••1234`, so one bank's savings and
+  current accounts are distinguishable. Duplicate bank+type+last4 is
+  blocked with guidance to use Add Fund instead.
+- **Add Fund** on every account: every add accumulates on top of the
+  current balance (remove mode too), recorded in history as a Fund
+  Added/Removed adjustment, excluded from income/expense totals.
+  Previously editing the balance only *set* it, so adding again did not
+  increase it. Entry currency must now match the account currency —
+  a mismatch gives a clear error instead of silently not updating the
+  balance; the entry form syncs currency from the chosen account.
+- **Transfer between accounts** (same currency, insufficient-balance
+  guard), account **archive/restore**, negative-balance warning,
+  double-submit guards. Additive columns only: `account_type`, `last4`,
+  `archived`.

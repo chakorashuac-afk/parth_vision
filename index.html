@@ -489,7 +489,7 @@ body{background:radial-gradient(1100px 600px at 80% -10%,rgba(47,123,255,.14),tr
 .learnMeta{font-size:12px;opacity:.75;margin:6px 0}.learnArticle{line-height:1.75;max-width:820px}.learnArticle h4{margin:18px 0 6px;color:var(--gold,#e8b64c)}.learnArticle li{margin:4px 0}
 .watchRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}.comingSoon{font-size:13px;opacity:.85}
 
-/* v5.10.0 mobile/overlap fixes */
+/* v5.10.1 mobile/overlap fixes */
 .sideNav{scrollbar-width:none;-ms-overflow-style:none}
 .sideNav::-webkit-scrollbar{display:none;width:0;height:0}
 .tableWrap{scrollbar-width:thin;scrollbar-color:rgba(103,199,255,.35) transparent}
@@ -768,7 +768,7 @@ body.chartOpen .pvHelpBtn,body.chartOpen .pvHelpPanel{display:none!important}
     </ul>
     <div class="socialRow" style="margin-top:12px"><a class="socialBtn" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg> YouTube</a><a class="socialBtn" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg> Instagram</a></div></div>
   </div>
-  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.10.0</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
+  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.10.1</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
 </div></footer>
 </div>
 
@@ -2588,7 +2588,7 @@ function settingsHtml() {
       </select>
       <div class="rowBtns"><button class="btn gold" type="submit">Save Settings</button></div>
       <p class="msg" data-form-msg></p>
-      <p style="color:var(--muted);font-size:12px">Parth Vision v5.10.0</p>
+      <p style="color:var(--muted);font-size:12px">Parth Vision v5.10.1</p>
     </form>
     <form id="passwordForm" class="entryForm"><h3>Change password</h3>
       <label>Current password</label><input name="oldPassword" type="password" autocomplete="current-password">
@@ -3135,8 +3135,11 @@ function bindFreeCalcs(){
    Record only: bank name, purpose, user-entered fund balance.
    Account numbers/passwords are never asked for or stored. */
 const EXP_CATS = {Food:"#ff9f68",Travel:"#67c7ff",Bills:"#b79cff",Shopping:"#ff9ecb",
-  Health:"#5ee0a0",Family:"#ffd166",Business:"#e8b64c",Other:"#9db4d0",Income:"#3ddc97"};
+  Health:"#5ee0a0",Family:"#ffd166",Business:"#e8b64c",Other:"#9db4d0",Income:"#3ddc97",
+  "Fund Added":"#3ddc97","Fund Removed":"#ff8a96","Transfer In":"#67c7ff","Transfer Out":"#b79cff"};
 const EXP_PURPOSES = ["Salary","Business","Savings","Trading","Other"];
+const EXP_ACC_TYPES = ["Savings","Current","Salary","Business","Trading","Wallet","Other"];
+function expAccLabel(a){ return a.bankName + (a.last4 ? " ••••"+a.last4 : "") + " (" + (a.accountType||"Savings") + " · " + a.purpose + ")"; }
 let expenseAccounts = [], expenseItems = [], expenseBudget = {currency:"INR",monthlyAmount:0};
 let expenseDays = {}, expFilterCat = "All", expSearch = "", editingExpenseId = null;
 let editingAccountId = null, expBudgetWarnedFor = "";
@@ -3184,11 +3187,13 @@ function expenseWidgetHtml() {
 }
 function expAccountName(id) {
   const a = expenseAccounts.find(x=>x.id===id);
-  return a ? a.bankName + " (" + a.purpose + ")" : "Cash / no account";
+  return a ? expAccLabel(a) : "Cash / no account";
 }
 function expensesHtml() {
   const p = expPeriods();
-  const totalFund = expenseAccounts.reduce((a,x)=>a+expIn(x.balance, x.currency), 0);
+  const activeAccounts = expenseAccounts.filter(a=>!a.archived);
+  const archivedAccounts = expenseAccounts.filter(a=>a.archived);
+  const totalFund = activeAccounts.reduce((a,x)=>a+expIn(x.balance, x.currency), 0);
   const budgetPct = p.budgetInCur ? Math.min(100, Math.round(p.monthSpend/p.budgetInCur*100)) : 0;
   const catRows = Object.entries(p.byCat).sort((a,b)=>b[1]-a[1]);
   const maxCat = catRows.length ? catRows[0][1] : 0;
@@ -3250,29 +3255,42 @@ function expensesHtml() {
   <div class="card" style="margin-bottom:18px"><div class="dashHead"><h3>Bank Accounts</h3>
     <span class="badge">Total fund ${fmtMoney(totalFund, expCur())}</span></div>
     <p style="color:var(--muted)">Har account ka sirf record rakho — bank ka naam, kis use ke liye hai, aur usmein kitna fund hai.
-    <b style="color:var(--gold)">Account number ya password kabhi mat daalo — Parth Vision kabhi nahi mangta.</b>
-    Kharcha judne par balance apne aap ghatta hai, income judne par badhta hai.</p>
-    ${expenseAccounts.length?expenseAccounts.map(a=>{
+    <b style="color:var(--gold)">Poora account number ya password kabhi mat daalo — Parth Vision kabhi nahi mangta. Sirf last 4 digits pehchan ke liye hain.</b>
+    Balance badhane ke liye account par <b>Add Fund</b> dabao — har baar paisa purane balance ke upar judta hai. Kharcha judne par balance ghatta hai, income judne par badhta hai.</p>
+    ${activeAccounts.length>=2?`<div class="rowBtns" style="margin:0 0 12px"><button class="btn" id="expTransferBtn">⇄ Transfer Between Accounts</button></div>`:""}
+    ${activeAccounts.length?activeAccounts.map(a=>{
       const share = totalFund > 0 ? Math.round(expIn(a.balance,a.currency)/totalFund*100) : 0;
       return `<div class="schedItem"><div style="flex:1;min-width:200px">
-        <div class="schedTitle">${esc(a.bankName)} <span class="catBadge" style="background:#67c7ff">${esc(a.purpose)}</span></div>
-        <div class="schedMeta">Fund: <b style="color:var(--text)">${fmtMoney(a.balance, a.currency)}</b>
+        <div class="schedTitle">${esc(a.bankName)}${a.last4?` <span style="color:var(--muted)">••••${esc(a.last4)}</span>`:""} <span class="catBadge" style="background:#67c7ff">${esc(a.accountType||"Savings")}</span> <span class="catBadge" style="background:#e8b64c">${esc(a.purpose)}</span></div>
+        <div class="schedMeta">Fund: <b style="color:${a.balance<0?"#ff8a96":"var(--text)"}">${fmtMoney(a.balance, a.currency)}</b>${a.balance<0?" ⚠ negative balance":""}
         ${a.currency!==expCur()?" · "+expMoney(a.balance,a.currency):""} · ${share}% of total fund</div>
         <div class="meter" style="margin-top:6px"><i style="width:${share}%"></i></div></div>
         <div class="rowBtns" style="margin:0">
+          <button class="btn small gold" data-acc-fund="${a.id}">＋ Add Fund</button>
           <button class="btn small" data-acc-edit="${a.id}">Edit</button>
+          <button class="btn small" data-acc-archive="${a.id}">Archive</button>
           <button class="btn small danger" data-acc-del="${a.id}">Delete</button></div></div>`;
     }).join(""):`<div class="empty">Abhi koi account record nahi hai. Salary, business, savings, trading — jitne account hain, sab yahan jodo (kam se kam 4 tak aaram se).</div>`}
+    ${archivedAccounts.length?`<h4 style="margin:16px 0 8px">Archived accounts</h4>${archivedAccounts.map(a=>`
+      <div class="schedItem"><div style="flex:1;min-width:200px">
+        <div class="schedTitle">${esc(expAccLabel(a))}</div>
+        <div class="schedMeta">Fund: ${fmtMoney(a.balance,a.currency)} · archived</div></div>
+        <div class="rowBtns" style="margin:0"><button class="btn small" data-acc-restore="${a.id}">Restore</button>
+        <button class="btn small danger" data-acc-del="${a.id}">Delete</button></div></div>`).join("")}`:""}
     <form id="expAccountForm" style="margin-top:14px"><h3>${editingAcc?"Edit account record":"Add bank account record"}</h3>
       <div class="formGrid">
         <div><label>Bank name</label><input name="bankName" placeholder="e.g. SBI / HDFC / ICICI" required value="${editingAcc?esc(editingAcc.bankName):""}"></div>
+        <div><label>Account type</label><select name="accountType">${EXP_ACC_TYPES.map(x=>
+          `<option ${editingAcc&&(editingAcc.accountType||"Savings")===x?"selected":""}>${x}</option>`).join("")}</select></div>
+        <div><label>Last 4 digits only (optional)</label><input name="last4" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="e.g. 1234" value="${editingAcc?esc(editingAcc.last4||""):""}"></div>
         <div><label>Purpose</label><select name="purpose">${EXP_PURPOSES.map(x=>
           `<option ${editingAcc&&editingAcc.purpose===x?"selected":""}>${x}</option>`).join("")}</select></div>
         <div><label>Currency</label><select name="currency">${currencyOptions(editingAcc?editingAcc.currency:expCur())}</select></div>
-        <div><label>Current fund balance</label><input name="balance" type="number" step="0.01" placeholder="e.g. 45000" value="${editingAcc?esc(editingAcc.balance):""}"></div>
+        <div><label>${editingAcc?"Set balance (purana balance badal jayega)":"Opening fund balance"}</label><input name="balance" type="number" step="0.01" placeholder="e.g. 45000" value="${editingAcc?esc(editingAcc.balance):""}"></div>
       </div>
       <div class="rowBtns"><button class="btn gold" type="submit">${editingAcc?"Save Account":"Add Account"}</button>
       ${editingAcc?`<button class="btn" type="button" id="accCancelEdit">Cancel edit</button>`:""}</div>
+      <p style="color:var(--muted);font-size:12.5px;margin-top:8px">Ek hi bank ke savings aur current account alag pehchanne ke liye account type + last 4 digits use karo. Balance aur badhana hai to Edit nahi, account par <b>Add Fund</b> dabao — paisa har baar judta rahega.</p>
       <p class="msg" data-form-msg></p></form>
   </div>
   <div class="card"><div class="dashHead"><h3>Expense History</h3></div>
@@ -3288,11 +3306,11 @@ function expensesHtml() {
       return `<h4 style="margin:16px 0 8px">${esc(ds)} <span style="color:var(--muted);font-size:12.5px">
         · Kharcha ${fmtMoney(daySpend, expCur())}${dayIncome?" · Income "+fmtMoney(dayIncome, expCur()):""}</span></h4>
       ${dayItems.map(e=>`<div class="schedItem"><div style="flex:1;min-width:200px">
-        <div class="schedTitle">${e.kind==="income"?"＋":"−"} ${fmtMoney(e.amount, e.currency)}
+        <div class="schedTitle">${(e.kind==="income"||e.amount>0&&e.kind!=="expense")?"＋":"−"} ${fmtMoney(Math.abs(e.amount), e.currency)}
           <span class="catBadge" style="background:${EXP_CATS[e.category]||"#9db4d0"}">${esc(e.category)}</span></div>
         <div class="schedMeta">${esc(expAccountName(e.accountId))}${e.currency!==expCur()?" · "+expMoney(e.amount,e.currency):""}${e.note?" · "+esc(e.note):""}</div></div>
         <div class="rowBtns" style="margin:0">
-          <button class="btn small" data-exp-edit="${e.id}">Edit</button>
+          ${(e.kind==="adjustment"||e.kind==="transfer")?"":`<button class="btn small" data-exp-edit="${e.id}">Edit</button>`}
           <button class="btn small danger" data-exp-del="${e.id}">Delete</button></div></div>`).join("")}`;
     }).join(""):`<div class="empty">${expenseItems.length?"Is filter me koi entry nahi mili.":"Abhi koi kharcha nahi juda hai — ＋ Add Expense se pehla kharcha jodo."}</div>`}
   </div>`;
@@ -3301,15 +3319,16 @@ function expModalHtml(kind, editing) {
   const isIncome = kind === "income";
   return `<h3>${editing?"Edit":isIncome?"Add Income":"Add Expense"}</h3>
   <form id="expForm"><div class="formGrid">
-    <div><label>Amount (${esc(editing?editing.currency:expCur())})</label>
+    <div><label>Amount</label>
       <input name="amount" type="number" step="0.01" min="0.01" placeholder="e.g. 500" required value="${editing?esc(editing.amount):""}"></div>
+    <div><label>Currency</label><select name="currency" id="expEntryCurrency">${currencyOptions(editing?editing.currency:expCur())}</select></div>
     ${isIncome?`<div><label>Type</label><input value="Income (salary / other)" disabled></div>`
       :`<div><label>Category</label><select name="category">${Object.keys(EXP_CATS).filter(c=>c!=="Income").map(c=>
         `<option ${editing&&editing.category===c?"selected":""}>${c}</option>`).join("")}</select></div>`}
     <div><label>${isIncome?"Income kis account me aayi":"Kharcha kis account se gaya"}</label>
-      <select name="accountId"><option value="">Cash / no account</option>
-      ${expenseAccounts.map(a=>`<option value="${a.id}" ${editing&&editing.accountId===a.id?"selected":""}>
-        ${esc(a.bankName)} (${esc(a.purpose)}) — ${fmtMoney(a.balance,a.currency)}</option>`).join("")}</select></div>
+      <select name="accountId" id="expEntryAccount"><option value="">Cash / no account</option>
+      ${expenseAccounts.filter(a=>!a.archived).map(a=>`<option value="${a.id}" data-cur="${esc(a.currency)}" ${editing&&editing.accountId===a.id?"selected":""}>
+        ${esc(expAccLabel(a))} — ${fmtMoney(a.balance,a.currency)}</option>`).join("")}</select></div>
     <div><label>Date</label><input name="date" type="date" required value="${editing?esc(editing.date):schedToday()}"></div>
     <div><label>Note</label><input name="note" placeholder="${isIncome?"e.g. January salary":"e.g. Petrol / grocery"}" value="${editing?esc(editing.note):""}"></div>
   </div>
@@ -3324,6 +3343,11 @@ function openExpModal(kind, editing) {
   m.classList.add("open");
   const close = () => { m.classList.remove("open"); editingExpenseId = null; };
   $("expCancel").addEventListener("click", close);
+  const accSel = $("expEntryAccount"), curSel = $("expEntryCurrency");
+  if (accSel && curSel) accSel.addEventListener("change", ()=>{
+    const opt = accSel.options[accSel.selectedIndex];
+    if (opt && opt.dataset.cur) curSel.value = opt.dataset.cur;
+  });
   m.addEventListener("click", (e)=>{ if (e.target === m) close(); });
   $("expForm").addEventListener("submit", async (e)=>{
     e.preventDefault();
@@ -3332,10 +3356,13 @@ function openExpModal(kind, editing) {
     const body = { kind, amount:Number(fd.get("amount")),
       category: kind==="income" ? "Income" : fd.get("category"),
       accountId: fd.get("accountId") || null, date: fd.get("date"),
-      currency: editing ? editing.currency : expCur(), note: fd.get("note") || "" };
+      currency: fd.get("currency") || expCur(), note: fd.get("note") || "" };
     const url = editing ? "/api/expenses/"+editing.id : "/api/expenses";
+    const btn = e.target.querySelector('button[type="submit"]'); if (btn) btn.disabled = true;
     const {res,data} = await apiFetch(url,{method:editing?"PATCH":"POST",body:JSON.stringify(body)});
+    if (btn) btn.disabled = false;
     if (!res.ok) { msg.textContent = data.error || "Could not save. Please check amount and date."; return; }
+    if (data.warning) pvShowToast("Balance warning", data.warning, "alert");
     applyExpensesPayload(data); close();
     const p = expPeriods();
     if (kind==="expense" && p.overBudget) {
@@ -3345,6 +3372,73 @@ function openExpModal(kind, editing) {
       pvNotify(kind==="income"?"Income added":"Expense added",
         fmtMoney(body.amount, body.currency) + (kind==="income"?" income jud gayi.":" kharcha jud gaya."),"trade",false);
     }
+    renderApp();
+  });
+}
+function openExpFundModal(acc) {
+  let m = $("expModal");
+  if (!m) { m = document.createElement("div"); m.id = "expModal"; m.className = "tradeModal"; document.body.appendChild(m); }
+  m.innerHTML = `<div class="tradeModalCard"><h3>Add Fund — ${esc(expAccLabel(acc))}</h3>
+  <p style="color:var(--muted)">Current balance <b style="color:var(--text)">${fmtMoney(acc.balance, acc.currency)}</b>.
+  Jo amount yahan daloge woh purane balance ke <b>upar jud jayega</b> — kitni bhi baar add karo, har baar judta rahega aur history me dikhega.</p>
+  <form id="expFundForm"><div class="formGrid">
+    <div><label>Amount (${esc(acc.currency)})</label><input name="amount" type="number" step="0.01" min="0.01" placeholder="e.g. 10000" required></div>
+    <div><label>Type</label><select name="mode"><option value="add">Add fund (balance badhao)</option><option value="remove">Remove fund (balance ghatao)</option></select></div>
+    <div><label>Date</label><input name="date" type="date" required value="${schedToday()}"></div>
+    <div><label>Note</label><input name="note" placeholder="e.g. Salary / cash deposit"></div>
+  </div><div class="rowBtns"><button class="btn gold" type="submit">Save Fund</button>
+  <button class="btn" type="button" id="expCancel">Cancel</button></div>
+  <p class="msg" data-form-msg></p></form></div>`;
+  m.classList.add("open");
+  const close = () => m.classList.remove("open");
+  $("expCancel").addEventListener("click", close);
+  m.addEventListener("click", (e)=>{ if (e.target === m) close(); });
+  $("expFundForm").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const msg = e.target.querySelector("[data-form-msg]");
+    const btn = e.target.querySelector('button[type="submit"]'); if (btn) btn.disabled = true;
+    const {res,data} = await apiFetch("/api/expenses/accounts/"+acc.id+"/fund",
+      {method:"POST",body:JSON.stringify({amount:Number(fd.get("amount")),mode:fd.get("mode"),date:fd.get("date"),note:fd.get("note")||""})});
+    if (btn) btn.disabled = false;
+    if (!res.ok) { msg.textContent = data.error || "Could not add fund."; return; }
+    applyExpensesPayload(data); close();
+    pvNotify(fd.get("mode")==="remove"?"Fund removed":"Fund added",
+      expAccLabel(acc) + " ka naya balance " + fmtMoney(data.account.balance, data.account.currency) + " ho gaya.","trade",false);
+    renderApp();
+  });
+}
+function openExpTransferModal() {
+  const active = expenseAccounts.filter(a=>!a.archived);
+  let m = $("expModal");
+  if (!m) { m = document.createElement("div"); m.id = "expModal"; m.className = "tradeModal"; document.body.appendChild(m); }
+  const opts = (sel) => active.map(a=>`<option value="${a.id}" ${sel===a.id?"selected":""}>${esc(expAccLabel(a))} — ${fmtMoney(a.balance,a.currency)}</option>`).join("");
+  m.innerHTML = `<div class="tradeModalCard"><h3>Transfer Between Accounts</h3>
+  <p style="color:var(--muted)">Ek account se dusre account me paisa bhejo — dono balance apne aap theek ho jayenge aur history me dikhega. Dono account ki currency ek honi chahiye.</p>
+  <form id="expTransferForm"><div class="formGrid">
+    <div><label>From account</label><select name="fromId">${opts(active[0]&&active[0].id)}</select></div>
+    <div><label>To account</label><select name="toId">${opts(active[1]&&active[1].id)}</select></div>
+    <div><label>Amount</label><input name="amount" type="number" step="0.01" min="0.01" placeholder="e.g. 5000" required></div>
+    <div><label>Date</label><input name="date" type="date" required value="${schedToday()}"></div>
+    <div><label>Note</label><input name="note" placeholder="e.g. Savings me bheja"></div>
+  </div><div class="rowBtns"><button class="btn gold" type="submit">Transfer</button>
+  <button class="btn" type="button" id="expCancel">Cancel</button></div>
+  <p class="msg" data-form-msg></p></form></div>`;
+  m.classList.add("open");
+  const close = () => m.classList.remove("open");
+  $("expCancel").addEventListener("click", close);
+  m.addEventListener("click", (e)=>{ if (e.target === m) close(); });
+  $("expTransferForm").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const msg = e.target.querySelector("[data-form-msg]");
+    const btn = e.target.querySelector('button[type="submit"]'); if (btn) btn.disabled = true;
+    const {res,data} = await apiFetch("/api/expenses/transfer",
+      {method:"POST",body:JSON.stringify({fromId:fd.get("fromId"),toId:fd.get("toId"),amount:Number(fd.get("amount")),date:fd.get("date"),note:fd.get("note")||""})});
+    if (btn) btn.disabled = false;
+    if (!res.ok) { msg.textContent = data.error || "Could not transfer."; return; }
+    applyExpensesPayload(data); close();
+    pvNotify("Transfer done","Dono account ke balance update ho gaye.","trade",false);
     renderApp();
   });
 }
@@ -3391,7 +3485,10 @@ function bindExpenses() {
   const af = $("expAccountForm");
   if (af) af.addEventListener("submit", async (e)=>{ e.preventDefault();
     const fd = new FormData(af); const msg = af.querySelector("[data-form-msg]");
+    const last4 = String(fd.get("last4")||"").trim();
+    if (last4 && !/^\d{4}$/.test(last4)) { msg.textContent = "Sirf last 4 digits daalo (jaise 1234). Poora account number kabhi mat daalo."; return; }
     const body = { bankName:fd.get("bankName"), purpose:fd.get("purpose"),
+      accountType:fd.get("accountType"), last4,
       currency:fd.get("currency"), balance:Number(fd.get("balance")||0) };
     const url = editingAccountId ? "/api/expenses/accounts/"+editingAccountId : "/api/expenses/accounts";
     const {res,data} = await apiFetch(url,{method:editingAccountId?"PATCH":"POST",body:JSON.stringify(body)});
@@ -3400,6 +3497,22 @@ function bindExpenses() {
       renderApp(); }
     else msg.textContent = data.error || "Could not save account record.";
   });
+  document.querySelectorAll("[data-acc-fund]").forEach(b=>b.addEventListener("click",()=>{
+    const a = expenseAccounts.find(x=>x.id===b.dataset.accFund);
+    if (a) openExpFundModal(a); }));
+  const trBtn = $("expTransferBtn");
+  if (trBtn) trBtn.addEventListener("click", openExpTransferModal);
+  document.querySelectorAll("[data-acc-archive],[data-acc-restore]").forEach(b=>b.addEventListener("click",async()=>{
+    const id = b.dataset.accArchive || b.dataset.accRestore;
+    const archived = !!b.dataset.accArchive;
+    const {res,data} = await apiFetch("/api/expenses/accounts/"+id,
+      {method:"PATCH",body:JSON.stringify({archived})});
+    if (res.ok) { applyExpensesPayload(data);
+      pvShowToast(archived?"Account archived":"Account restored",
+        archived?"Account archive ho gaya, history safe hai.":"Account wapas active ho gaya.","success");
+      renderApp(); }
+    else pvShowToast("Could not update", data.error||"Please try again.","alert");
+  }));
   document.querySelectorAll("[data-acc-edit]").forEach(b=>b.addEventListener("click",()=>{
     editingAccountId = b.dataset.accEdit; renderApp();
     const f = $("expAccountForm"); if (f) f.scrollIntoView({behavior:"smooth"}); }));
@@ -4550,7 +4663,7 @@ en:"Daily Expenses — track roz ka kharcha:\n1) Menu → Daily Expenses → ＋
 hi:"Daily Expenses — रोज़ का खर्च track करें:\n1) Menu → Daily Expenses → ＋ Add Expense।\n2) Amount, category (Food, Travel, Bills, Shopping, Health, Family, Business, Other), किस account से गया, date और note भरें।\n3) ऊपर Today / This Week / This Month का खर्च और monthly budget में बचा पैसा दिखता है।\n4) Category graph बताता है सबसे ज़्यादा खर्च कहाँ गया। Budget से ज़्यादा खर्च होने पर red warning और sound आएगा।",
 hg:"Daily Expenses — roz ka kharcha track karo:\n1) Menu → Daily Expenses → ＋ Add Expense.\n2) Amount, category, kis account se gaya, date aur note bharo.\n3) Upar Today / This Week / This Month ka kharcha aur budget me bacha paisa dikhta hai.\n4) Category graph batata hai sabse zyada kharcha kahan gaya. Budget se zyada kharcha hone par red warning aur sound aayega."},
 {id:"expenses-accounts",page:"expenses",k:["bank account","account add","bank jodna","account record","fund balance","बैंक अकाउंट","खाता"],
-en:"Bank Accounts in Daily Expenses (record only):\n1) Daily Expenses → Bank Accounts → bank ka naam, purpose (Salary/Business/Savings/Trading), currency aur current fund balance bharo. Kam se kam 4 account aaram se jod sakte ho, zyada bhi.\n2) Total fund aur har account ka % distribution dikhta hai.\n3) Kharcha judne par balance apne aap ghatta hai, income (salary) judne par badhta hai — ＋ Add Income se salary jodo.\nSafety: account number ya password kabhi mat daalo — Parth Vision kabhi nahi mangta. Sirf naam, purpose aur balance ka record rehta hai.",
+en:"Bank Accounts in Daily Expenses (record only):\n1) Daily Expenses → Bank Accounts → bank ka naam, account type (Savings/Current), sirf last 4 digits, purpose, currency aur opening fund balance bharo. Balance aur badhana ho to account par Add Fund dabao — har baar paisa judta hai. Ek account se dusre me bhejne ke liye Transfer button hai. Kam se kam 4 account aaram se jod sakte ho, zyada bhi.\n2) Total fund aur har account ka % distribution dikhta hai.\n3) Kharcha judne par balance apne aap ghatta hai, income (salary) judne par badhta hai — ＋ Add Income se salary jodo.\nSafety: poora account number ya password kabhi mat daalo — Parth Vision kabhi nahi mangta. Sirf last 4 digits pehchan ke liye hain.",
 hi:"Daily Expenses में Bank Accounts (सिर्फ़ record):\n1) Daily Expenses → Bank Accounts → bank का नाम, purpose (Salary/Business/Savings/Trading), currency और current fund balance भरें। कम से कम 4 account आसानी से जोड़ सकते हैं, ज़्यादा भी।\n2) Total fund और हर account का % distribution दिखता है।\n3) खर्च जुड़ने पर balance अपने आप घटता है, income (salary) जुड़ने पर बढ़ता है — ＋ Add Income से salary जोड़ें।\nSafety: account number या password कभी मत डालो — Parth Vision कभी नहीं माँगता। सिर्फ़ नाम, purpose और balance का record रहता है।",
 hg:"Daily Expenses me Bank Accounts (sirf record):\n1) Bank ka naam, purpose (Salary/Business/Savings/Trading), currency aur current fund balance bharo. Kam se kam 4 account aaram se, zyada bhi.\n2) Total fund aur har account ka % dikhta hai.\n3) Kharcha judne par balance ghatta hai, salary judne par badhta hai.\nSafety: account number ya password kabhi mat daalo — Parth Vision kabhi nahi mangta."}
 );
