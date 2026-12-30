@@ -445,3 +445,14 @@ video growth plan and next steps. Admin can add/edit/delete entries
 - Pricing research: `~/workspace/goals/parth-vision/files/pricing-research-premium-limits.md`
   — comparable journals/trackers charge far more than 12 USDT/year;
   recommendation is to keep the launch price for now.
+
+## v5.11.1 Ticker blank-strip fix (30 Dec 2026)
+
+- Live mobile check found the ticker strip rendering as an empty black
+  bar even though ticker data loaded (Live Markets updated, clock
+  ticked). Removed the fade mask from the ticker viewport and gave the
+  viewport/track explicit heights (42px desktop, 40px mobile) instead
+  of flex sizing, so the strip cannot collapse or be masked out in
+  mobile browsers. Ticker content is now two identical `.tickerSet`
+  halves for an exact -50% loop; hold/hover pause and time-only
+  top-right label unchanged.

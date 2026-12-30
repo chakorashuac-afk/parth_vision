@@ -489,7 +489,7 @@ body{background:radial-gradient(1100px 600px at 80% -10%,rgba(47,123,255,.14),tr
 .learnMeta{font-size:12px;opacity:.75;margin:6px 0}.learnArticle{line-height:1.75;max-width:820px}.learnArticle h4{margin:18px 0 6px;color:var(--gold,#e8b64c)}.learnArticle li{margin:4px 0}
 .watchRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}.comingSoon{font-size:13px;opacity:.85}
 
-/* v5.11.0 mobile/overlap fixes */
+/* v5.11.1 mobile/overlap fixes */
 .sideNav{scrollbar-width:none;-ms-overflow-style:none}
 .sideNav::-webkit-scrollbar{display:none;width:0;height:0}
 .tableWrap{scrollbar-width:thin;scrollbar-color:rgba(103,199,255,.35) transparent}
@@ -508,6 +508,18 @@ body.chartOpen .pvHelpBtn,body.chartOpen .pvHelpPanel{display:none!important}
   .tableWrap table{min-width:520px}
   .sideNav{padding-right:28px;mask-image:linear-gradient(90deg,#000 92%,transparent)}
 }
+/* v5.11.1 ticker blank-strip fix: no mask, explicit heights, exact loop.
+   The fade mask + flex-sized viewport could render as an empty black bar
+   in some mobile browsers even though ticker data had loaded. */
+.tickerBar{display:flex;flex-direction:column;align-items:stretch}
+.tickerViewport{flex:0 0 auto;width:100%;height:42px;min-height:42px;overflow:hidden;
+  -webkit-mask-image:none!important;mask-image:none!important}
+.tickerTrack{display:flex;align-items:center;gap:0;width:max-content;height:42px;
+  padding:0;white-space:nowrap;animation:tick 90s linear infinite;will-change:transform}
+.tickerSet{display:flex;align-items:center;gap:34px;padding-right:34px;flex:none}
+.tickItem{color:var(--text);opacity:1;visibility:visible;flex:none}
+.tickerUpdated{order:-1;align-self:flex-end}
+@media(max-width:880px){.tickerViewport,.tickerTrack{height:40px;min-height:40px}}
 </style>
 </head>
 <body>
@@ -768,7 +780,7 @@ body.chartOpen .pvHelpBtn,body.chartOpen .pvHelpPanel{display:none!important}
     </ul>
     <div class="socialRow" style="margin-top:12px"><a class="socialBtn" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg> YouTube</a><a class="socialBtn" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg> Instagram</a></div></div>
   </div>
-  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.11.0</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
+  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.11.1</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
 </div></footer>
 </div>
 
@@ -1003,7 +1015,7 @@ function tickerHtml() {
       `${i.changePct>=0?"▲":"▼"} ${Math.abs(i.changePct).toFixed(2)}%`;
     return `<span class="tickItem" data-tick="${esc(i.symbol)}">${tickIcon(i.symbol)} ${esc(i.symbol)} <span class="tickPrice">${fmtPrice(i.price)}</span> <span class="tickChange ${i.changePct>=0?"up":"down"}">${ch}</span></span>`;
   }).join("");
-  return one + one;
+  return `<span class="tickerSet">${one}</span><span class="tickerSet" aria-hidden="true">${one}</span>`;
 }
 function renderTickers() {
   const disabled = (CONFIG && CONFIG.site && CONFIG.site.tickerDisabled) || [];
@@ -2610,7 +2622,7 @@ function settingsHtml() {
       </select>
       <div class="rowBtns"><button class="btn gold" type="submit">Save Settings</button></div>
       <p class="msg" data-form-msg></p>
-      <p style="color:var(--muted);font-size:12px">Parth Vision v5.11.0</p>
+      <p style="color:var(--muted);font-size:12px">Parth Vision v5.11.1</p>
     </form>
     <form id="passwordForm" class="entryForm"><h3>Change password</h3>
       <label>Current password</label><input name="oldPassword" type="password" autocomplete="current-password">
