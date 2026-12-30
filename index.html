@@ -298,7 +298,7 @@ details.optional summary{cursor:pointer;color:var(--muted);font-weight:700}
 /* v5.6 mobile + formatting fixes */
 body{overflow-x:hidden}
 .tableWrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
-.stat .v{font-size:clamp(19px,2.4vw,26px);overflow-wrap:anywhere;word-break:normal}
+.stat .v{font-size:clamp(19px,2.4vw,26px);overflow-wrap:normal;word-break:keep-all;white-space:nowrap;font-variant-numeric:tabular-nums}
 input[type="date"],input[type="datetime-local"]{min-width:0;max-width:100%}
 .tickerTrack{padding-right:150px}
 .pvHelpBtn{z-index:300!important}.pvHelpPanel{z-index:301!important}
@@ -488,6 +488,26 @@ body{background:radial-gradient(1100px 600px at 80% -10%,rgba(47,123,255,.14),tr
 .learnChips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.learnChips button{border:1px solid var(--border,#26355c);background:rgba(20,32,64,.7);color:inherit;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit;font-size:13px}.learnChips button.on{background:var(--gold,#e8b64c);color:#141414;font-weight:700;border-color:transparent}
 .learnMeta{font-size:12px;opacity:.75;margin:6px 0}.learnArticle{line-height:1.75;max-width:820px}.learnArticle h4{margin:18px 0 6px;color:var(--gold,#e8b64c)}.learnArticle li{margin:4px 0}
 .watchRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}.comingSoon{font-size:13px;opacity:.85}
+
+/* v5.9.1 mobile/overlap fixes */
+.sideNav{scrollbar-width:none;-ms-overflow-style:none}
+.sideNav::-webkit-scrollbar{display:none;width:0;height:0}
+.tableWrap{scrollbar-width:thin;scrollbar-color:rgba(103,199,255,.35) transparent}
+.tableWrap::-webkit-scrollbar{height:6px}
+.tableWrap::-webkit-scrollbar-thumb{background:rgba(103,199,255,.35);border-radius:99px}
+.gainersGrid{align-items:start}
+.gainersGrid .card{min-height:0}
+body.chartOpen .pvHelpBtn,body.chartOpen .pvHelpPanel{display:none!important}
+.bellClose{float:right}
+@media(max-width:880px){
+  .appMain{scroll-margin-top:150px}
+  .appMain h3,.appMain h2{scroll-margin-top:150px}
+  .toastWrap{top:auto;bottom:86px}
+  .bellPanel{position:fixed;right:12px;left:12px;top:120px;width:auto;max-height:70dvh;overflow:auto}
+  table{min-width:0;width:100%}
+  .tableWrap table{min-width:520px}
+  .sideNav{padding-right:28px;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+}
 </style>
 </head>
 <body>
@@ -665,12 +685,12 @@ body{background:radial-gradient(1100px 600px at 80% -10%,rgba(47,123,255,.14),tr
       </div>
       <div class="card proCard">
         <h3>Pro Yearly</h3>
-        <div class="price"><span id="proPrice">$12</span> <small>/ year · USDT (BEP20)</small></div>
+        <div class="price"><span id="proPrice">12 USDT</span> <small>/ year · BEP20</small></div>
         <ul class="tick">
           <li>Unlimited journal, budget, SIP, EMI and business entries</li>
           <li>Full performance and mistake analytics</li>
           <li>Goals, reminders and detailed reports</li>
-          <li>Community and weekly league</li>
+          <li>Community chat — coming soon</li>
           <li>Future AI insights from your own data — never signals</li>
         </ul>
         <div class="rowBtns"><button class="btn gold" id="joinProBtn">Upgrade to Pro</button></div>
@@ -748,7 +768,7 @@ body{background:radial-gradient(1100px 600px at 80% -10%,rgba(47,123,255,.14),tr
     </ul>
     <div class="socialRow" style="margin-top:12px"><a class="socialBtn" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg> YouTube</a><a class="socialBtn" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg> Instagram</a></div></div>
   </div>
-  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only.</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
+  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.9.1</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
 </div></footer>
 </div>
 
@@ -1010,6 +1030,8 @@ function renderTickers() {
   if (tickerUpdatedAt) {
     const label = tickerUpdatedAt.toLocaleTimeString([], {hour12:false});
     document.querySelectorAll(".tickerUpdated").forEach((el) => { el.textContent = label; });
+    document.querySelectorAll("[data-markets-updated]").forEach((el) => {
+      el.textContent = "Updated " + label + " · Tap any symbol for its chart"; });
   }
   /* Keep Markets table + calendar pair price fresh without re-rendering. */
   document.querySelectorAll("[data-price-for]").forEach((el) => {
@@ -1020,7 +1042,7 @@ function renderTickers() {
     const i = marketItems.find((x) => x.symbol === el.dataset.changeFor);
     if (i) {
       el.textContent = i.changePct === null || i.changePct === undefined ? "—" :
-        (i.changePct >= 0 ? "▲ +" : "▼ ") + i.changePct.toFixed(2) + "%";
+        (i.changePct >= 0 ? "▲ +" : "▼ ") + Math.abs(i.changePct).toFixed(2) + "%";
       el.className = i.changePct === null || i.changePct === undefined ? "" : i.changePct >= 0 ? "up" : "down";
     }
   });
@@ -1204,10 +1226,10 @@ function strengthHtml() {
 function marketsHtml() {
   const disabled = (CONFIG && CONFIG.site && CONFIG.site.tickerDisabled) || [];
   const items = marketItems.filter((i) => !disabled.includes(i.symbol));
-  const groups = [["crypto","Top 10 Crypto"],["forex","Major Forex Pairs"],["markets","Gold · Silver · Oil · Indices"]];
+  const groups = [["crypto","Top 10 Crypto"],["forex","Major Forex Pairs"],["markets","Gold · Silver · Dollar Index · Oil · Indices"]];
   return `
   <div class="dashHead" style="margin-bottom:14px"><h3 style="font-size:22px">Live Markets</h3>
-    <span style="color:var(--muted);font-size:13px">${fmtUpdated(marketsUpdatedAt)} · Tap any symbol for its chart</span>
+    <span style="color:var(--muted);font-size:13px" data-markets-updated>${fmtUpdated(marketsUpdatedAt)} · Tap any symbol for its chart</span>
     <button class="btn small" data-refresh="markets">Refresh</button></div>
   <div class="tickerBar" style="border:1px solid var(--line);border-radius:14px;margin-bottom:18px">
     <div class="tickerViewport"><div class="tickerTrack appTickerTrack">${tickerHtml()}</div></div><span class="tickerUpdated">--:--:--</span></div>
@@ -1218,8 +1240,8 @@ function marketsHtml() {
     <tbody>${items.filter((i)=>i.group===g).map((i)=>`<tr>
       <td data-chart="${esc(i.symbol)}" title="Open chart">${tickIcon(i.symbol)} <b>${esc(i.symbol)}</b> <span style="color:var(--muted)">${esc(i.name)}</span></td>
       <td class="tickPrice" data-price-for="${esc(i.symbol)}">${fmtPrice(i.price)}</td>
-      <td data-change-for="${esc(i.symbol)}" class="${i.changePct===null||i.changePct===undefined?"":i.changePct>=0?"up":"down"}">${i.changePct===null||i.changePct===undefined?"—":(i.changePct>=0?"▲ +":"▼ ")+i.changePct.toFixed(2)+"%"}</td>
-      <td style="color:var(--muted)">${esc(i.source || "Unavailable")}</td></tr>`).join("") ||
+      <td data-change-for="${esc(i.symbol)}" class="${i.changePct===null||i.changePct===undefined?"":i.changePct>=0?"up":"down"}">${i.changePct===null||i.changePct===undefined?"—":(i.changePct>=0?"▲ +":"▼ ")+Math.abs(i.changePct).toFixed(2)+"%"}</td>
+      <td style="color:var(--muted)">${esc(i.source || "Unavailable right now")}</td></tr>`).join("") ||
       `<tr><td colspan="4">Prices are connecting...</td></tr>`}
     </tbody></table></div></div>`).join("")}
   <h3 style="font-size:24px;margin:28px 0 16px">Economic Calendar</h3>
@@ -1339,10 +1361,11 @@ function calcSmartEmi() {
     $("seExtraEmi").value === "1", num($("seLump").value));
   const saved = Math.max(0, normal.totalInterest - smart.totalInterest);
   const early = Math.max(0, normal.months - smart.months);
+  const hasExtra = num($("seExtraMonthly").value) > 0 || num($("seLump").value) > 0 || $("seExtraEmi").value === "1";
   out.innerHTML = `<div class="grid g4" style="margin-bottom:14px">
       ${statCard("Monthly EMI", money(emi), "Reducing balance")}
       ${statCard("Interest Saved", money(saved), "Normal " + money(normal.totalInterest) + " vs Smart " + money(smart.totalInterest))}
-      ${statCard("Loan Closes Early", early + " months", "About " + (early / 12).toFixed(1) + " years sooner")}
+      ${statCard("Loan Closes Early", hasExtra ? early + " months" : "—", hasExtra ? "About " + (early / 12).toFixed(1) + " years sooner" : "Turn on extra EMI or prepayment to close early")}
       ${statCard("Total Paid (Smart)", money(smart.totalPaid), "Normal " + money(normal.totalPaid))}
     </div>
     <div class="tableWrap"><table><thead><tr><th>Year</th><th>Opening Balance</th><th>EMI Paid</th>
@@ -1555,7 +1578,7 @@ function openChart(sym) {
   modal.innerHTML = `<div class="tvModalBox">
     <div class="tvHead"><span class="tvBrand"><i class="tvLogo"></i>PARTH VISION</span>
       <span class="tvSym">${esc(sym)} Chart</span>
-      <span class="badge tvBadge">${esc(tv)}</span>
+      <span class="badge tvBadge" title="Chart feed / header price feed">${esc(tv)} chart · header price: ${esc((marketItems.find(i=>i.symbol===sym)||{}).source || "live feed")}</span>
       <span class="ohlcStrip" data-ohlc-strip>
         <span class="cur"><span class="liveDot" data-live-dot title="Live price, updates every second"></span><span data-ohlc-cur>—</span></span>
         <span class="ohlcCol"><span><span class="ohlcTf">1H</span> O <b data-ohlc-o>—</b></span><span>&nbsp;&nbsp;&nbsp;C <b data-ohlc-c>—</b></span></span>
@@ -1579,12 +1602,13 @@ function openChart(sym) {
     target="_blank" rel="noopener">open ${esc(sym)} on TradingView</a>.</p>
   </div>`;
   modal.classList.add("open");
+  document.body.classList.add("chartOpen");
   document.body.style.overflow = "hidden";
   ohlcSymbol = sym; ohlcPrevPrice = null; ohlcOpen = null;
   loadOhlc(); ohlcPriceTick();
   clearInterval(ohlcTimer); ohlcTimer = setInterval(loadOhlc, 60000);
   bindStopwatch(modal); swTick();
-  const closeChart = () => { modal.classList.remove("open"); document.body.style.overflow = "";
+  const closeChart = () => { modal.classList.remove("open"); document.body.classList.remove("chartOpen"); document.body.style.overflow = "";
     clearInterval(ohlcTimer); ohlcSymbol = null;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
   $("chartClose").addEventListener("click", closeChart);
@@ -1732,9 +1756,11 @@ function bindCalculators(prefix) {
     $(prefix+"-emiOut").textContent = money(Math.round(emi)) + " / month";
     $(prefix+"-emiDetail").textContent = "Reducing-balance interest: " + money(Math.round(base.interest)) +
       ". Flat-rate interest on the same loan would be " + money(Math.round(flatInterest)) +
-      " — always ask which method your lender uses. Paying " + money(extra) +
-      " extra monthly closes the loan in " + fast.months + " months instead of " + base.months +
-      " and saves about " + money(Math.max(0, Math.round(base.interest-fast.interest))) + " interest.";
+      " — always ask which method your lender uses. " + (extra > 0
+        ? "Paying " + money(extra) + " extra monthly closes the loan in " + fast.months +
+          " months instead of " + base.months + " and saves about " +
+          money(Math.max(0, Math.round(base.interest-fast.interest))) + " interest."
+        : "Add an extra prepayment amount above to see how much interest and time you can save.");
   }
   function calcBusiness() {
     const margin = val("bePrice") - val("beCost");
@@ -1811,8 +1837,12 @@ async function finishAuth(data) {
   modal.classList.remove("open");
   await enterApp();
 }
+let authBusy = false;
 $("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (authBusy) return; authBusy = true;
+  const loginBtn = $("loginForm").querySelector('[type="submit"]');
+  if (loginBtn) { loginBtn.disabled = true; loginBtn.textContent = "Checking..."; }
   $("loginMsg").textContent = "Checking...";
   try {
     const res = await fetch("/api/auth/login", { method:"POST", headers:{"Content-Type":"application/json"},
@@ -1821,9 +1851,14 @@ $("loginForm").addEventListener("submit", async (e) => {
     if (res.ok && data.token) return finishAuth(data);
     $("loginMsg").textContent = authError(data, "Log in failed. Please try again.");
   } catch { $("loginMsg").textContent = "Could not reach the server. Please check your connection and try again."; }
+  finally { authBusy = false; const b2 = $("loginForm").querySelector('[type="submit"]');
+    if (b2) { b2.disabled = false; b2.textContent = "Log In"; } }
 });
 $("signupForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (authBusy) return; authBusy = true;
+  const signupBtn = $("signupForm").querySelector('[type="submit"]');
+  if (signupBtn) { signupBtn.disabled = true; signupBtn.textContent = "Creating..."; }
   $("loginMsg").textContent = "Creating your account...";
   try {
     const res = await fetch("/api/auth/signup", { method:"POST", headers:{"Content-Type":"application/json"},
@@ -1832,6 +1867,8 @@ $("signupForm").addEventListener("submit", async (e) => {
     if (res.ok && data.token) return finishAuth(data);
     $("loginMsg").textContent = authError(data, "Could not create your account. Please try again.");
   } catch { $("loginMsg").textContent = "Could not reach the server. Please check your connection and try again."; }
+  finally { authBusy = false; const b3 = $("signupForm").querySelector('[type="submit"]');
+    if (b3) { b3.disabled = false; b3.textContent = "Create Account"; } }
 });
 function renderAuthButtons() {
   $("authButtons").innerHTML = currentUser
@@ -2004,7 +2041,7 @@ function entryFormHtml(persona) {
     <h3>Add entry</h3>
     <div class="formGrid">
       <div><label>Type</label><select name="kind">${conf.kinds.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select></div>
-      <div><label>Title</label><input name="title" placeholder="e.g. March salary" required></div>
+      <div><label>Title</label><input name="title" placeholder="${persona==="business"?"e.g. Client payment / shop sale":persona==="job"?"e.g. Monthly salary":persona==="sip"?"e.g. Monthly SIP":persona==="emi"?"e.g. Home loan EMI":"e.g. Entry title"}" required></div>
       <div><label>Amount</label><input name="amount" type="number" step="0.01" placeholder="0"></div>
       <div><label>Date / due date</label><input name="dueDate" type="date"></div>
       <div><label>Note</label><input name="note" placeholder="Optional note"></div>
@@ -2113,8 +2150,11 @@ function calculateTradeClient(v) {
   const sign = side === "SELL" ? -1 : 1;
   const n = (x) => x === "" || x === null || x === undefined || Number.isNaN(Number(x)) ? null : Number(x);
   const entry = n(v.entryPrice), exit = n(v.exitPrice), sl = n(v.slPrice), tp = n(v.tpPrice), trailing = n(v.trailingSl);
-  const quantity = n(v.quantity) ?? (marketType === "spot" ? 0 : 0.01);
+  const rawQuantity = n(v.quantity) ?? (marketType === "spot" ? 0 : 0.01);
   const spec = instrumentSpec(v.symbol, marketType);
+  const lotKindCalc = ["forex","gold","silver"].includes(spec.kind);
+  const interpretedUnits = lotKindCalc && rawQuantity > 1000;
+  const quantity = interpretedUnits ? rawQuantity / spec.unitsPerLot : rawQuantity;
   const units = spec.unitsPerLot * quantity;
   const selected = CUR[v.currency] ? v.currency : "USD";
   const conv = (amountQuote) => amountQuote === null ? null : convert(amountQuote, spec.quote, selected);
@@ -2132,7 +2172,7 @@ function calculateTradeClient(v) {
   let reward = conv(rewardQuote); if (reward === null) reward = rewardQuote;
   const manualPnl = n(v.pnl);
   const pnl = manualPnl !== null ? manualPnl : (autoPnl ?? 0);
-  return { marketType, side, entry, exit, sl, tp, trailing, quantity, spec, currency, selected,
+  return { marketType, side, entry, exit, sl, tp, trailing, quantity, rawQuantity, interpretedUnits, spec, currency, selected,
     pips: diff === null ? null : diff / spec.pip,
     points: diff === null ? null : diff / spec.point,
     pctMove: diff === null || !entry ? null : (diff / entry) * 100,
@@ -2333,7 +2373,7 @@ function journalHtml() {
         <tbody>${dcaPlans.map((p)=>`<tr><td><b>${esc(p.symbol)}</b></td><td>${p.tranche_no}</td><td>${p.planned_buy_price}</td>
           <td>$${p.allocation_usd}</td><td>${esc(p.status)}</td>
           <td><button class="btn small danger" type="button" data-del-dca="${p.id}">Delete</button></td></tr>`).join("")}</tbody></table></div>
-        <div class="rowBtns"><button class="btn small danger" type="button" data-bulk-trades="dca-plans">Clear all DCA plans</button></div>` : ""}
+        <div class="rowBtns"><button class="btn small danger" type="button" data-bulk-trades="dca-plans">Clear all DCA plans</button><button class="btn small" type="button" id="dcaDedupeBtn">Remove duplicate DCA plans</button></div>` : `<div class="rowBtns"><button class="btn small danger" type="button" data-bulk-trades="dca-plans">Clear all DCA plans</button></div>`}
       </form>
     </div>`;
   }
@@ -2423,9 +2463,9 @@ function bindJournal() {
       const payload = formValues(form, marketType);
       const calc = calculateTradeClient(payload);
       const lotKind2 = ["forex","gold","silver"].includes(calc.spec.kind);
-      if (lotKind2 && calc.quantity > 100) {
-        const ok = window.confirm("Quantity " + calc.quantity + " is treated as " + calc.quantity + " LOTS (= " +
-          (calc.quantity*calc.spec.unitsPerLot).toLocaleString() + " units), not units. P&L will be " +
+      if (lotKind2 && calc.rawQuantity > 100 && calc.rawQuantity <= 1000) {
+        const ok = window.confirm("Quantity " + calc.rawQuantity + " is treated as " + calc.rawQuantity + " LOTS (= " +
+          (calc.rawQuantity*calc.spec.unitsPerLot).toLocaleString() + " units), not units. P&L will be " +
           fmtMoney(calc.pnl, calc.currency) + ". Save anyway?");
         if (!ok) { msg.textContent = "Not saved. For units, divide by " + calc.spec.unitsPerLot.toLocaleString() + " to get lot size."; if (btn) btn.disabled = false; return; }
         payload.confirmLargeLot = true;
@@ -2476,6 +2516,13 @@ function bindJournal() {
   });
   document.querySelectorAll("[data-bulk-trades]").forEach((b) =>
     b.addEventListener("click", () => bulkDelete(b.dataset.bulkTrades, b.textContent.replace("Clear all ",""))));
+  const dcaDedupe=$("dcaDedupeBtn");
+  if(dcaDedupe) dcaDedupe.addEventListener("click",async()=>{
+    if(!confirm("Remove duplicate DCA plans (same symbol, tranche and amounts)? The earliest copy is kept.")) return;
+    const {res,data}=await apiFetch("/api/dca-plans/dedupe",{method:"POST",body:JSON.stringify({confirm:true})});
+    if(res.ok){ pvShowToast("DCA plans cleaned", data.removed+" duplicate plan row(s) removed.","success"); await loadUserData(); renderApp(); }
+    else pvShowToast("Could not clean", data.error||"Please try again.","alert");
+  });
   document.querySelectorAll("[data-del-dca]").forEach((b) =>
     b.addEventListener("click", async () => {
       if (!confirmDelete("this DCA plan")) return;
@@ -2523,7 +2570,7 @@ function settingsHtml() {
       <label>Base / display currency</label>
       <select name="baseCurrency">${currencyOptions(displayCurrency)}</select>
       <label>Country</label>
-      <input name="country" value="${esc(currentUser.country || "")}" placeholder="e.g. India">
+      <input name="country" value="${esc(currentUser.country || "India")}" placeholder="e.g. India">
       <h3 style="margin-top:20px">Alert settings</h3>
       <p style="color:var(--muted);font-size:13px">A price alert rings only when price reaches your set price. If price never reaches it, it never rings.</p>
       ${[["pv_pref_alert_sound","Alert sound (price alert chime)"],
@@ -2540,6 +2587,7 @@ function settingsHtml() {
       </select>
       <div class="rowBtns"><button class="btn gold" type="submit">Save Settings</button></div>
       <p class="msg" data-form-msg></p>
+      <p style="color:var(--muted);font-size:12px">Parth Vision v5.9.1</p>
     </form>
     <form id="passwordForm" class="entryForm"><h3>Change password</h3>
       <label>Current password</label><input name="oldPassword" type="password" autocomplete="current-password">
@@ -2718,6 +2766,7 @@ function bellHtml() {
   const c = notifications.count || 0;
   return `<button class="btn small bellBtn" id="bellBtn" title="Notifications">Alerts <span class="badge red" id="bellCount" ${c?"":'style="display:none"'}>${c}</span></button>
   <div id="bellPanel" class="bellPanel hidden">
+    <button class="btn small bellClose" id="bellClose" aria-label="Close notifications">✕ Close</button>
     <h3>Notifications</h3>
     ${(notifications.triggeredAlerts||[]).length ? notifications.triggeredAlerts.map(a=>
       `<p><b>${esc(a.symbol)}</b> ${esc(a.direction)} ${a.target_price} triggered at ${a.triggered_price ?? "—"}</p>`).join("")
@@ -2730,6 +2779,9 @@ function bellHtml() {
   </div>`;
 }
 function bindBell() {
+  const closeBtn = $("bellClose");
+  if (closeBtn) closeBtn.addEventListener("click", (e) => {
+    e.stopPropagation(); const p = $("bellPanel"); if (p) p.classList.add("hidden"); });
   const b = $("bellBtn"); if (!b) return;
   b.addEventListener("click", async () => {
     const p = $("bellPanel"); if (p) p.classList.toggle("hidden");
@@ -2815,11 +2867,11 @@ function gainersHtml() {
   if (!crypto.length) return `<div class="card"><h3>Top Gainers / Losers</h3><p>Crypto change data is connecting...</p></div>`;
   const row = i=>`<tr><td data-chart="${esc(i.symbol)}">${tickIcon(i.symbol)} <b>${esc(i.symbol)}</b></td>
     <td class="tickPrice" data-price-for="${esc(i.symbol)}">${fmtPrice(i.price)}</td>
-    <td class="${i.changePct>=0?"up":"down"}">${i.changePct>=0?"▲ +":"▼ "}${i.changePct.toFixed(2)}%</td></tr>`;
+    <td class="${i.changePct>=0?"up":"down"}" data-change-for="${esc(i.symbol)}">${i.changePct>=0?"▲ +":"▼ "}${Math.abs(i.changePct).toFixed(2)}%</td></tr>`;
   const gainers = crypto.filter(i=>i.changePct>0).slice(0,5);
   const losers = crypto.filter(i=>i.changePct<0).slice(-5).reverse();
-  return `<div class="grid g2">
-    <div class="card"><h3>Top Gainers (crypto)</h3>${gainers.length?`<div class="tableWrap"><table><tbody>${gainers.map(row).join("")}</tbody></table></div>`:`<div class="empty">No crypto is up in the last 24h right now.</div>`}</div>
+  return `<div class="grid g2 gainersGrid">
+    <div class="card"><h3>Top Gainers (crypto)</h3><p style="color:var(--muted);font-size:12px">${fmtUpdated(marketsUpdatedAt)} · same live feed as tables below</p>${gainers.length?`<div class="tableWrap"><table><tbody>${gainers.map(row).join("")}</tbody></table></div>`:`<div class="empty">No crypto is up in the last 24h right now.</div>`}</div>
     <div class="card"><h3>Top Losers (crypto)</h3>${losers.length?`<div class="tableWrap"><table><tbody>${losers.map(row).join("")}</tbody></table></div>`:`<div class="empty">No crypto is down in the last 24h right now.</div>`}</div>
   </div>`;
 }
@@ -3037,12 +3089,19 @@ function riskProHtml(){
     <div><label>Account size (${sym})</label><input id="rpAccount" type="number" value="100000"></div>
     <div><label>Risk per trade (%)</label><input id="rpRisk" type="number" value="1" step="0.1"></div>
     <div><label>Symbol</label><input id="rpSymbol" value="XAUUSD"></div>
-    <div><label>Entry price</label><input id="rpEntry" type="number" step="any" value="3621.60"></div>
-    <div><label>Stop loss</label><input id="rpStop" type="number" step="any" value="3611.60"></div>
+    <div><label>Entry price</label><input id="rpEntry" type="number" step="any" placeholder="Live gold price"></div>
+    <div><label>Stop loss</label><input id="rpStop" type="number" step="any" placeholder="Stop price"></div>
   </div><div id="rpOut" style="margin-top:16px"></div></div>`;
 }
 function calcRiskPro(){
   const out=$("rpOut");if(!out)return;
+  const entryEl=$("rpEntry"), stopEl=$("rpStop");
+  if(entryEl && !entryEl.value){
+    const sym0=String(($("rpSymbol")||{}).value||"XAUUSD").toUpperCase();
+    const item=(marketItems||[]).find(i=>i.symbol===sym0||i.symbol===sym0.replace("USD","/USD")||i.symbol===sym0.replace("USDT",""));
+    if(item && item.price>0){ entryEl.value=item.price;
+      if(stopEl && !stopEl.value) stopEl.value=(item.price*0.997).toFixed(item.price>100?2:4); }
+  }
   const account=num($("rpAccount").value),riskPct=num($("rpRisk").value);
   const entry=num($("rpEntry").value),stop=num($("rpStop").value);
   const spec=instrumentSpec($("rpSymbol").value,"futures");
@@ -3055,7 +3114,7 @@ function calcRiskPro(){
     ${statCard("Risk Amount",fmtMoney(Math.round(riskAmt),displayCurrency),riskPct+"% of account")}
     ${statCard("Stop Distance",dist.toFixed(4),pips.toFixed(1)+" pips")}
     ${statCard("Lot / Quantity",lot?lot.toFixed(3):"—",spec.label)}
-    ${statCard("Units",lot?Math.round(lot*spec.unitsPerLot).toLocaleString():"—","Position units")}
+    ${statCard("Units",lot?(lot*spec.unitsPerLot).toLocaleString("en-IN",{maximumFractionDigits:2}):"—","Position units")}
   </div><p style="font-size:13.5px;margin-top:10px">If stop loss hits, loss stays near your planned risk before spread, slippage and charges.</p>`;
 }
 function bindFreeCalcs(){
@@ -3077,8 +3136,12 @@ function scheduleRange(){
   const today = schedToday();
   const dow = (new Date(today+"T12:00:00").getDay()+6)%7; // Monday=0
   const monday = schedAddDays(today, -dow + scheduleWeekOffset*7);
-  const from = monday < today && scheduleWeekOffset===0 ? monday : monday;
-  return { from, to: schedAddDays(monday,6), monday, today };
+  const sunday = schedAddDays(monday,6);
+  /* Always include today (+/- a week) so Dashboard widget and header counts
+     stay in sync even when browsing another week. */
+  const from = monday < schedAddDays(today,-7) ? monday : schedAddDays(today,-7);
+  const to = sunday > schedAddDays(today,7) ? sunday : schedAddDays(today,7);
+  return { from, to, monday, today };
 }
 function schedOccOn(ds){ return scheduleOccurrences.filter(o=>o.date===ds); }
 function schedFmtTime(t){
@@ -3135,19 +3198,20 @@ const SCHED_TEMPLATES = {
     {title:"Plan tomorrow",category:"Personal",startTime:"22:30",endTime:"22:45",repeatRule:"daily",reminderMinutes:5}]}
 };
 
+function canDailyLog(){ return currentUser && (currentUser.role==="admin" || String(currentUser.handle||"").toLowerCase()==="@parthvisionpv"); }
 function dailyLogHtml(){
-  if(currentUser.role!=="admin") return "";
+  if(!canDailyLog()) return "";
   const ed = editingDailyLog;
   const list = dailyLogEntries===null ? `<div class="empty">Loading daily updates...</div>`
     : dailyLogEntries.length ? dailyLogEntries.map(e=>`<div class="schedItem" style="align-items:flex-start">
         <div style="flex:1;min-width:200px"><div class="schedTitle">${esc(e.title)}</div>
-        <div class="schedMeta">${esc(e.date)} · Admin only</div>
+        <div class="schedMeta">${esc(e.date)} </div>
         <div style="white-space:pre-wrap;margin-top:8px;line-height:1.65;font-size:14px">${esc(e.body)}</div></div>
         <div class="rowBtns" style="margin:0"><button class="btn small" data-daily-edit="${e.id}">Edit</button>
         <button class="btn small danger" data-daily-del="${e.id}">Delete</button></div></div>`).join("")
     : `<div class="empty">No daily update yet — write today's short update below.</div>`;
-  return `<div class="card" style="margin-bottom:18px"><h3>Daily Update — Work Log (Admin Only)</h3>
-    <p style="color:var(--muted)">Roz ka short update: aaj kya kiya, kis par research hui, naye topics kya laane hain, video growth kaise badhega, nayi cheez kaise aayegi. Sirf admin account ko dikhta hai.</p>
+  return `<div class="card" style="margin-bottom:18px"><h3>Daily Update — Work Log</h3>
+    <p style="color:var(--muted)">Roz ka short update: aaj kya kiya, kis par research hui, naye topics kya laane hain, video growth kaise badhega, nayi cheez kaise aayegi. Sirf Parth Vision owner account ko dikhta hai.</p>
     ${list}</div>
   <div class="card"><h3>${ed?"Edit daily update":"Write today's update"}</h3>
     <form id="dailyLogForm"><div class="formGrid">
@@ -3165,7 +3229,7 @@ async function loadDailyLog(){
   dailyLogEntries = res.ok ? (data.entries||[]) : [];
 }
 function scheduleHtml(){
-  if(scheduleView==="daily" && currentUser.role==="admin"){
+  if(scheduleView==="daily" && canDailyLog()){
     return `<div class="card" style="margin-bottom:18px"><div class="dashHead"><h3>Schedule Planning</h3></div>
     <div class="viewToggle" style="margin-top:6px">
       <button class="btn small" data-sched-view="today">Today</button>
@@ -3199,12 +3263,13 @@ function scheduleHtml(){
     <div class="viewToggle" style="margin-top:14px">
       <button class="btn small ${scheduleView==="today"?"gold":""}" data-sched-view="today">Today</button>
       <button class="btn small ${scheduleView==="week"?"gold":""}" data-sched-view="week">Week View</button>
-      ${currentUser.role==="admin"?`<button class="btn small ${scheduleView==="daily"?"gold":""}" data-sched-view="daily">Daily Update</button>`:""}
+      ${canDailyLog()?`<button class="btn small ${scheduleView==="daily"?"gold":""}" data-sched-view="daily">Daily Update</button>`:""}
     </div>
     <div class="schedCats"><button class="btn small gold" id="launchPlanBtn">＋ Parth Vision Launch Plan (till 15 Jan)</button>
       ${Object.entries(SCHED_TEMPLATES).map(([k,t])=>
       `<button class="btn small" data-sched-template="${k}">＋ ${t.label} template</button>`).join("")}</div>
     <p style="color:var(--muted);font-size:12.5px">Templates add editable starter tasks for today onwards — change or delete any of them.</p>
+    <div class="rowBtns"><button class="btn small danger" id="schedDedupeBtn">Clean duplicate tasks</button></div>
   </div>
   <div class="card" style="margin-bottom:18px"><h3>${scheduleView==="week"?"Your week":"Today — "+esc(today)}</h3>
     ${scheduleView==="week"?weekHtml:(todays.length?todays.map(schedItemHtml).join("")
@@ -3265,6 +3330,13 @@ function bindSchedule(){
     const {res,data}=await apiFetch("/api/schedule/launch-plan",{method:"POST",body:"{}"});
     if(res.ok){ pvShowToast("Launch Plan",data.message,"success"); await loadFreeData(); renderApp(); }
     else pvShowToast("Could not add Launch Plan",data.error||"Please try again.","alert");
+  });
+  const dedupeBtn=$("schedDedupeBtn");
+  if(dedupeBtn) dedupeBtn.addEventListener("click",async()=>{
+    if(!confirm("Remove duplicate schedule tasks (same date, time and similar title)? The earliest copy is kept.")) return;
+    const {res,data}=await apiFetch("/api/schedule/dedupe",{method:"POST",body:JSON.stringify({confirm:true})});
+    if(res.ok){ pvShowToast("Schedule cleaned", data.removed+" duplicate task(s) removed.","success"); await loadFreeData(); renderApp(); }
+    else pvShowToast("Could not clean", data.error||"Please try again.","alert");
   });
   document.querySelectorAll("[data-sched-template]").forEach(b=>b.addEventListener("click",async()=>{
     const tpl=SCHED_TEMPLATES[b.dataset.schedTemplate]; if(!tpl) return;
@@ -3809,7 +3881,7 @@ async function loadPaymentConfig() {
   if (!PAY) { $("payConfigMsg").textContent = "Payment details could not be loaded. Please refresh the page."; return; }
   const amt = PAY.amountUsdt + " USDT";
   $("payAmount").textContent = amt;
-  $("proPrice").textContent = "$" + PAY.amountUsdt;
+  $("proPrice").textContent = PAY.amountUsdt + " USDT";
   $("connectPayBtn").textContent = "Pay " + amt + " (BEP20)";
   if ($("adminPayAmount")) $("adminPayAmount").value = PAY.amountUsdt;
   if (PAY.configured && PAY.receivingAddress) {
@@ -4211,18 +4283,39 @@ function pvDetectLang(text) {
   return hits >= 1 ? "hg" : "en";
 }
 function pvNorm(s) { return " " + String(s || "").toLowerCase().replace(/[?!.,;:'"()]/g, " ").replace(/\s+/g, " ") + " "; }
+const PV_SYN = {kese:"kaise",kesey:"kaise",kaese:"kaise",jodna:"add",jodein:"add",jodo:"add",daalna:"add",dalna:"add",
+  banana:"create",banaye:"create",banao:"create",set:"set",lagana:"set",lagaye:"set",chahiye:"want",batao:"tell",
+  bataiye:"tell",samjhao:"explain",samjhaiye:"explain",matlab:"meaning",kya:"what",kyun:"why",kab:"when",
+  kitna:"howmuch",kitni:"howmuch",sona:"gold",chandi:"silver",paisa:"money",paise:"money",kharidna:"buy",
+  bechna:"sell",ghata:"loss",nuksan:"loss",munafa:"profit",faayda:"benefit",fayda:"benefit",
+  "कैसे":"kaise","जोड़ना":"add","जोड़ें":"add","बनाना":"create","बताओ":"tell","समझाओ":"explain",
+  "मतलब":"meaning","क्या":"what","क्यों":"why","कब":"when","कितना":"howmuch","सोना":"gold","चाँदी":"silver",
+  "पैसा":"money","खरीदना":"buy","बेचना":"sell","घाटा":"loss","नुकसान":"loss","मुनाफ़ा":"profit","फायदा":"benefit"};
+function pvTokens(text){
+  return pvNorm(text).trim().split(/\s+/).filter(Boolean)
+    .map(w=>PV_SYN[w]||w).map(w=>w.replace(/(ein|en|na|ne|ta|ti|te|kar|ke|ka|ki|ko|se|me|par)$/,"")||w);
+}
 function pvMatchKb(text) {
   const t = pvNorm(text);
+  const qTokens = pvTokens(text);
   let best = null, bestScore = 0;
   for (const e of PV_KB) {
     let score = 0;
+    const entryTokens = new Set();
     for (const k of e.k) {
       const kk = k.toLowerCase();
-      if (t.includes(kk)) score += kk.length >= 8 ? 3 : kk.length >= 5 ? 2 : 1;
+      if (t.includes(kk)) score += kk.length >= 8 ? 4 : kk.length >= 5 ? 3 : 2;
+      pvTokens(k).forEach(w=>entryTokens.add(w));
+    }
+    pvTokens(e.id.replace(/-/g," ")).forEach(w=>entryTokens.add(w));
+    for (const w of qTokens) {
+      if (w.length < 3) continue;
+      if (entryTokens.has(w)) score += 2;
+      else if ([...entryTokens].some(x=>x.length>=4 && (x.startsWith(w)||w.startsWith(x)))) score += 1;
     }
     if (score > bestScore) { bestScore = score; best = e; }
   }
-  return bestScore >= 2 ? best : null;
+  return bestScore >= 3 ? best : null;
 }
 const PV_SYMBOLS = {btc:"BTC",bitcoin:"BTC",eth:"ETH",ethereum:"ETH",xrp:"XRP",bnb:"BNB",sol:"SOL",solana:"SOL",doge:"DOGE",ada:"ADA",trx:"TRX",link:"LINK",avax:"AVAX",gold:"XAUUSD",xauusd:"XAUUSD",sona:"XAUUSD",silver:"XAGUSD",xagusd:"XAGUSD",chandi:"XAGUSD",oil:"WTI",crude:"WTI",nasdaq:"NASDAQ",spx:"SPX","s&p":"SPX",dxy:"DXY",eurusd:"EURUSD",gbpusd:"GBPUSD",usdjpy:"USDJPY",usdinr:"USDINR",dollar:"DXY"};
 function pvFindSymbol(text) {
@@ -4476,6 +4569,7 @@ pvInitHelp();
   const refParam = new URLSearchParams(location.search).get("ref");
   if (refParam) localStorage.setItem("pv_ref", refParam);
   setInterval(loadTicker, 1000);
+  setInterval(() => { if (document.querySelector("[data-markets-updated]")) renderMarketsMount(); }, 15000);
   setInterval(loadFx, 300000);
   setInterval(() => { if (currentUser) loadFreeData(); }, 30000);
   setInterval(loadStrength, 60000);

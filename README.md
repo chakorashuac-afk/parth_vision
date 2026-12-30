@@ -359,3 +359,23 @@ video growth plan and next steps. Admin can add/edit/delete entries
 (one per date, additive daily_work_log table). Seeded with the
 30 Dec 2026 entry. Launch Plan now also adds a daily 9:00-9:30 PM
 "Daily Update likho" repeat task.
+
+## v5.9.1 critical fixes (30 Dec 2026)
+
+- Forex/Gold/Silver quantity above 1000 is interpreted as units, not lots
+  (EUR/USD 10000 units = 0.10 lot); legacy stored trades recalculate on
+  read so journal/dashboard totals stay sane.
+- Schedule range always includes today, so Dashboard widget and counts
+  match Schedule Planning in any week view. Launch-plan seeding skips
+  similar same-date/time entries; "Clean duplicate tasks" removes
+  duplicates keeping the earliest. Daily Update repeat ends 15 Jan 2027
+  and the tab is visible to admin and the @parthvisionpv owner account.
+- Gainers/Losers share the live ticker feed/timestamp with correct signs;
+  Gold/Silver 24h change computed when Stooq data is available; markets
+  heading is honest about unavailable instruments.
+- Chart header labels chart feed vs header-price source; Help button
+  hides while the chart is open. Help Assistant fuzzy Hindi/Hinglish
+  matching with synonyms.
+- EMI zero-prepayment copy, 12 USDT/year everywhere, number formatting,
+  Risk Pro live entry price, mobile nav/table/toast/notification fixes,
+  login double-submit guard, version shown in footer and Settings.
