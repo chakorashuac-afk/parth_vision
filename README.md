@@ -379,3 +379,26 @@ video growth plan and next steps. Admin can add/edit/delete entries
 - EMI zero-prepayment copy, 12 USDT/year everywhere, number formatting,
   Risk Pro live entry price, mobile nav/table/toast/notification fixes,
   login double-submit guard, version shown in footer and Settings.
+
+## v5.10.0 Daily Expenses (30 Dec 2026)
+
+- New member section **Daily Expenses**: today/week/month spend strip,
+  monthly budget remaining with progress meter, over-budget red warning +
+  sound/toast when a new expense crosses the budget.
+- **＋ Add Expense / ＋ Add Income** popup: amount, category colours
+  (Food, Travel, Bills, Shopping, Health, Family, Business, Other),
+  from-account, date, note. Edit/delete, history grouped by date with
+  day totals, category filter + search.
+- **Bank account records** (4+ supported, up to 20): bank name, purpose
+  (Salary/Business/Savings/Trading/Other), currency, user-entered fund
+  balance. Record only — account numbers/passwords are never asked for
+  or stored; the safety line is shown on screen. Expenses deduct and
+  income adds to the linked account balance automatically (same-currency
+  only, no silent FX conversion). Total fund + per-account % distribution.
+- Category donut + bars graph for the month (code-drawn), per-section
+  currency (INR/USD/others, set once, remembered), Dashboard widget
+  (month spend, budget remaining, top category), `expenseDays` per-day
+  totals in the API ready for the future dashboard heatmap.
+- Help Assistant knowledge for expenses/accounts in English, Hindi and
+  Roman Hinglish. Additive DB only: `expense_accounts`, `expenses`,
+  `expense_budget`; per-user isolation on every endpoint.

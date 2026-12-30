@@ -450,6 +450,26 @@ async function initDb() {
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
     CREATE UNIQUE INDEX IF NOT EXISTS idx_work_log_date ON daily_work_log (log_date);
+    CREATE TABLE IF NOT EXISTS expense_accounts (
+      id UUID PRIMARY KEY, member_id TEXT NOT NULL, bank_name TEXT NOT NULL,
+      purpose TEXT NOT NULL DEFAULT 'Other', currency TEXT NOT NULL DEFAULT 'INR',
+      balance NUMERIC(18,2) NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS expenses (
+      id UUID PRIMARY KEY, member_id TEXT NOT NULL, account_id UUID,
+      kind TEXT NOT NULL DEFAULT 'expense', category TEXT NOT NULL DEFAULT 'Other',
+      amount NUMERIC(18,2) NOT NULL, currency TEXT NOT NULL DEFAULT 'INR',
+      entry_date DATE NOT NULL, note TEXT DEFAULT '',
+      created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS expense_budget (
+      member_id TEXT PRIMARY KEY, currency TEXT NOT NULL DEFAULT 'INR',
+      monthly_amount NUMERIC(18,2) NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_expense_accounts_member ON expense_accounts (member_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_expenses_member_date ON expenses (member_id, entry_date DESC);
     CREATE INDEX IF NOT EXISTS idx_schedule_member ON schedule_tasks (member_id, active, start_date);
     CREATE INDEX IF NOT EXISTS idx_schedule_done_member ON schedule_done (member_id, occurrence_date);
     CREATE INDEX IF NOT EXISTS idx_alerts_member ON price_alerts (member_id, status);
@@ -996,9 +1016,9 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.9.1",
+        ok: true, service: "parth-vision", version: "5.10.0",
         database: pool ? "connected" : "unavailable",
-        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log"],
+        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses"],
       });
     }
     if (req.method === "GET" && p === "/api/config") return sendJson(res, 200, { config: await configPayload() });
@@ -1740,6 +1760,183 @@ const server = http.createServer(async (req, res) => {
          ON CONFLICT (member_id,task_id,occurrence_date) DO NOTHING`,
         [crypto.randomUUID(),user.member_id,b.taskId,date]);
       return sendJson(res, 200, { ok:true, done:true });
+    }
+    /* Daily Expenses: expense/income tracking + bank account records.
+       Record only — bank name, purpose and user-entered fund balance.
+       Account numbers/passwords are never asked for or stored. */
+    const EXP_CATS = ["Food","Travel","Bills","Shopping","Health","Family","Business","Other"];
+    const EXP_PURPOSES = ["Salary","Business","Savings","Trading","Other"];
+    const EXP_CURRENCIES = ["INR","USD","EUR","GBP","AED","SGD","AUD","JPY","CAD","CHF","NZD","CNY","HKD","KRW","ZAR","BRL","MXN","THB","MYR","IDR"];
+    const expCur = (v) => EXP_CURRENCIES.includes(String(v||"").toUpperCase()) ? String(v).toUpperCase() : "INR";
+    const normAccount = (a) => ({ id:a.id, bankName:a.bank_name, purpose:a.purpose,
+      currency:a.currency, balance:Number(a.balance||0) });
+    const normExpense = (e) => ({ id:e.id, accountId:e.account_id, kind:e.kind,
+      category:e.category, amount:Number(e.amount||0), currency:e.currency,
+      date:schedDateStr(e.entry_date), note:e.note||"" });
+    async function expensesPayload(user) {
+      const accounts = (await pool.query(
+        "SELECT * FROM expense_accounts WHERE member_id=$1 ORDER BY created_at ASC LIMIT 50",
+        [user.member_id])).rows.map(normAccount);
+      const items = (await pool.query(
+        "SELECT * FROM expenses WHERE member_id=$1 ORDER BY entry_date DESC, created_at DESC LIMIT 1000",
+        [user.member_id])).rows.map(normExpense);
+      const bud = (await pool.query(
+        "SELECT * FROM expense_budget WHERE member_id=$1",[user.member_id])).rows[0];
+      /* Heatmap-ready: per-day expense totals for the last 370 days. */
+      const heat = {};
+      for (const e of items) if (e.kind === "expense")
+        heat[e.date] = (heat[e.date]||0) + e.amount;
+      return { accounts, items,
+        budget: bud ? { currency:bud.currency, monthlyAmount:Number(bud.monthly_amount||0) }
+                    : { currency:"INR", monthlyAmount:0 },
+        expenseDays: heat };
+    }
+    function cleanExpense(b) {
+      const kind = b.kind === "income" ? "income" : "expense";
+      const amount = Math.round(Number(b.amount) * 100) / 100;
+      const date = String(b.date||b.entryDate||"").slice(0,10);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) return null;
+      if (!validDateStr(date)) return null;
+      return { kind, amount, date,
+        category: kind === "income" ? "Income"
+          : (EXP_CATS.includes(b.category) ? b.category : "Other"),
+        currency: expCur(b.currency),
+        accountId: /^[0-9a-f-]{36}$/i.test(String(b.accountId||"")) ? b.accountId : null,
+        note: String(b.note||"").trim().slice(0,200) };
+    }
+    /* Balance effect of an entry on its account: expense deducts, income adds.
+       Only when entry currency matches the account currency (no silent FX). */
+    async function applyBalance(memberId, entry, sign) {
+      if (!entry.accountId) return;
+      const delta = (entry.kind === "income" ? entry.amount : -entry.amount) * sign;
+      await pool.query(
+        `UPDATE expense_accounts SET balance = balance + $3, updated_at = NOW()
+         WHERE id=$1 AND member_id=$2 AND currency=$4`,
+        [entry.accountId, memberId, delta, entry.currency]);
+    }
+    if (p === "/api/expenses" || p.startsWith("/api/expenses/")) {
+      const user = await requireUser(req, res); if (!user) return;
+      if (req.method === "GET" && p === "/api/expenses")
+        return sendJson(res, 200, await expensesPayload(user));
+      if (req.method === "POST" && p === "/api/expenses/accounts") {
+        const b = await readBody(req);
+        const bankName = String(b.bankName||"").trim().slice(0,60);
+        if (!bankName) return sendJson(res, 400, { error: "Bank name is required." });
+        const count = await pool.query(
+          "SELECT COUNT(*)::int AS c FROM expense_accounts WHERE member_id=$1",[user.member_id]);
+        if (count.rows[0].c >= 20)
+          return sendJson(res, 400, { error: "Maximum 20 account records are supported." });
+        const balance = Math.round(Number(b.balance||0) * 100) / 100;
+        if (!Number.isFinite(balance) || Math.abs(balance) > 1000000000)
+          return sendJson(res, 400, { error: "Enter a valid current fund balance." });
+        const ins = await pool.query(
+          `INSERT INTO expense_accounts (id,member_id,bank_name,purpose,currency,balance)
+           VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+          [crypto.randomUUID(), user.member_id, bankName,
+           EXP_PURPOSES.includes(b.purpose) ? b.purpose : "Other",
+           expCur(b.currency), balance]);
+        return sendJson(res, 201, { account: normAccount(ins.rows[0]),
+          ...(await expensesPayload(user)) });
+      }
+      const accMatch = p.match(/^\/api\/expenses\/accounts\/([0-9a-f-]{36})$/i);
+      if (accMatch && (req.method === "PATCH" || req.method === "DELETE")) {
+        const cur = (await pool.query(
+          "SELECT * FROM expense_accounts WHERE id=$1 AND member_id=$2",
+          [accMatch[1], user.member_id])).rows[0];
+        if (!cur) return sendJson(res, 404, { error: "Account record not found." });
+        if (req.method === "DELETE") {
+          await pool.query("UPDATE expenses SET account_id=NULL WHERE account_id=$1 AND member_id=$2",
+            [accMatch[1], user.member_id]);
+          await pool.query("DELETE FROM expense_accounts WHERE id=$1 AND member_id=$2",
+            [accMatch[1], user.member_id]);
+          return sendJson(res, 200, { ok:true, ...(await expensesPayload(user)) });
+        }
+        const b = await readBody(req);
+        const bankName = String(b.bankName ?? cur.bank_name).trim().slice(0,60);
+        if (!bankName) return sendJson(res, 400, { error: "Bank name is required." });
+        const balance = b.balance === undefined ? Number(cur.balance)
+          : Math.round(Number(b.balance) * 100) / 100;
+        if (!Number.isFinite(balance) || Math.abs(balance) > 1000000000)
+          return sendJson(res, 400, { error: "Enter a valid current fund balance." });
+        const upd = await pool.query(
+          `UPDATE expense_accounts SET bank_name=$3, purpose=$4, currency=$5,
+             balance=$6, updated_at=NOW()
+           WHERE id=$1 AND member_id=$2 RETURNING *`,
+          [accMatch[1], user.member_id, bankName,
+           EXP_PURPOSES.includes(b.purpose) ? b.purpose : cur.purpose,
+           b.currency ? expCur(b.currency) : cur.currency, balance]);
+        return sendJson(res, 200, { account: normAccount(upd.rows[0]),
+          ...(await expensesPayload(user)) });
+      }
+      if (req.method === "POST" && p === "/api/expenses/budget") {
+        const b = await readBody(req);
+        const monthly = Math.round(Number(b.monthlyAmount||0) * 100) / 100;
+        if (!Number.isFinite(monthly) || monthly < 0 || monthly > 100000000)
+          return sendJson(res, 400, { error: "Enter a valid monthly budget." });
+        await pool.query(
+          `INSERT INTO expense_budget (member_id,currency,monthly_amount,updated_at)
+           VALUES ($1,$2,$3,NOW())
+           ON CONFLICT (member_id) DO UPDATE SET currency=$2, monthly_amount=$3, updated_at=NOW()`,
+          [user.member_id, expCur(b.currency), monthly]);
+        return sendJson(res, 200, { ok:true, ...(await expensesPayload(user)) });
+      }
+      if (req.method === "POST" && p === "/api/expenses") {
+        const b = await readBody(req);
+        const c = cleanExpense(b);
+        if (!c) return sendJson(res, 400, { error: "Amount (above 0) and a valid date are required." });
+        if (c.accountId) {
+          const own = await pool.query(
+            "SELECT id FROM expense_accounts WHERE id=$1 AND member_id=$2",
+            [c.accountId, user.member_id]);
+          if (!own.rowCount) return sendJson(res, 400, { error: "Selected account was not found." });
+        }
+        const ins = await pool.query(
+          `INSERT INTO expenses (id,member_id,account_id,kind,category,amount,currency,entry_date,note)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+          [crypto.randomUUID(), user.member_id, c.accountId, c.kind, c.category,
+           c.amount, c.currency, c.date, c.note]);
+        await applyBalance(user.member_id, c, 1);
+        return sendJson(res, 201, { item: normExpense(ins.rows[0]),
+          ...(await expensesPayload(user)) });
+      }
+      const expMatch = p.match(/^\/api\/expenses\/([0-9a-f-]{36})$/i);
+      if (expMatch && (req.method === "PATCH" || req.method === "DELETE")) {
+        const curRow = (await pool.query(
+          "SELECT * FROM expenses WHERE id=$1 AND member_id=$2",
+          [expMatch[1], user.member_id])).rows[0];
+        if (!curRow) return sendJson(res, 404, { error: "Expense entry not found." });
+        const cur = normExpense(curRow);
+        if (req.method === "DELETE") {
+          await pool.query("DELETE FROM expenses WHERE id=$1 AND member_id=$2",
+            [expMatch[1], user.member_id]);
+          await applyBalance(user.member_id, cur, -1);
+          return sendJson(res, 200, { ok:true, ...(await expensesPayload(user)) });
+        }
+        const b = await readBody(req);
+        const c = cleanExpense({ kind:b.kind ?? cur.kind, amount:b.amount ?? cur.amount,
+          date:b.date ?? cur.date, category:b.category ?? cur.category,
+          currency:b.currency ?? cur.currency,
+          accountId:b.accountId !== undefined ? b.accountId : cur.accountId,
+          note:b.note ?? cur.note });
+        if (!c) return sendJson(res, 400, { error: "Amount (above 0) and a valid date are required." });
+        if (c.accountId) {
+          const own = await pool.query(
+            "SELECT id FROM expense_accounts WHERE id=$1 AND member_id=$2",
+            [c.accountId, user.member_id]);
+          if (!own.rowCount) return sendJson(res, 400, { error: "Selected account was not found." });
+        }
+        await applyBalance(user.member_id, cur, -1);
+        const upd = await pool.query(
+          `UPDATE expenses SET account_id=$3, kind=$4, category=$5, amount=$6,
+             currency=$7, entry_date=$8, note=$9, updated_at=NOW()
+           WHERE id=$1 AND member_id=$2 RETURNING *`,
+          [expMatch[1], user.member_id, c.accountId, c.kind, c.category,
+           c.amount, c.currency, c.date, c.note]);
+        await applyBalance(user.member_id, c, 1);
+        return sendJson(res, 200, { item: normExpense(upd.rows[0]),
+          ...(await expensesPayload(user)) });
+      }
+      return sendJson(res, 404, { error: "Not found." });
     }
     if (req.method === "GET" && p === "/api/notifications") {
       const user = await requireUser(req, res); if (!user) return;
