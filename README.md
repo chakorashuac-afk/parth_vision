@@ -422,3 +422,26 @@ video growth plan and next steps. Admin can add/edit/delete entries
   guard), account **archive/restore**, negative-balance warning,
   double-submit guards. Additive columns only: `account_type`, `last4`,
   `archived`.
+
+## v5.11.0 Expenses balances, statement download, premium limits (30 Dec 2026)
+
+- **Account Balances at the top** of Daily Expenses: which account holds
+  how much fund, total fund, and every expense auto-deducts (income adds)
+  from its account. Saving an expense/income now reports the remaining
+  balance in the confirmation ("HDFC ••••1234 me ab ₹48,500 bacha hai").
+- **Account Statement (Premium only):** bank-statement-style report per
+  account or all accounts, any date range, opening/closing balance,
+  running balance per transaction, totals — Print/Save PDF and CSV
+  download (`GET /api/expenses/statement`, `format=csv`). Free users see
+  a locked card with upgrade prompt and the API returns 403
+  `PREMIUM_REQUIRED` — no data leaks.
+- **Free vs Premium limits** (server-enforced, admin exempt, expired
+  premium falls back to free; existing records are grandfathered, only
+  adding new is blocked): bank accounts 1 vs 20, statement download
+  no vs yes, futures journal 3/day vs unlimited, active price alerts
+  3 vs 50, watchlist 5 vs 50, schedule tasks 20 vs 500, goals 3 vs 50,
+  active reminders 5 vs 100, community words 33 vs 51 (when community
+  ships). Membership page shows the full Free vs Premium table.
+- Pricing research: `~/workspace/goals/parth-vision/files/pricing-research-premium-limits.md`
+  — comparable journals/trackers charge far more than 12 USDT/year;
+  recommendation is to keep the launch price for now.

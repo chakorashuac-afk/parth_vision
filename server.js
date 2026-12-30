@@ -566,6 +566,30 @@ async function requireAdmin(req, res) {
   return user;
 }
 
+/* Free vs Premium limits: free is useful, premium removes the ceiling.
+   Admin is always exempt. Expired premium falls back to free limits. */
+const PLAN_LIMITS = {
+  free:    { bankAccounts:1, futuresTradesPerDay:3, priceAlerts:3, watchlist:5,
+             scheduleTasks:20, goals:3, reminders:5, statementDownload:false, communityWords:33 },
+  premium: { bankAccounts:20, futuresTradesPerDay:null, priceAlerts:50, watchlist:50,
+             scheduleTasks:500, goals:50, reminders:100, statementDownload:true, communityWords:51 },
+};
+function isPremiumUser(user) {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  if (!["QUARTER_PASS","ANNUAL_VISION"].includes(user.plan)) return false;
+  if (user.plan_expires_at && new Date(user.plan_expires_at).getTime() < Date.now()) return false;
+  return true;
+}
+function planLimits(user) { return isPremiumUser(user) ? PLAN_LIMITS.premium : PLAN_LIMITS.free; }
+function limitReached(res, what, limit) {
+  return sendJson(res, 403, { code:"PREMIUM_LIMIT", premiumRequired:true,
+    error: "Free plan limit reached: " + what + " (" + limit + "). Upgrade to Premium (12 USDT/year) to unlock more." });
+}
+async function countRows(sql, params) {
+  return (await pool.query(sql, params)).rows[0].c;
+}
+
 function serveStatic(res, file, type) {
   fs.readFile(path.join(ROOT, file), (err, buf) => {
     if (err) return sendJson(res, 404, { error: "Not found" });
@@ -1019,9 +1043,9 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.10.1",
+        ok: true, service: "parth-vision", version: "5.11.0",
         database: pool ? "connected" : "unavailable",
-        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses"],
+        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses","expense-statement","premium-limits"],
       });
     }
     if (req.method === "GET" && p === "/api/config") return sendJson(res, 200, { config: await configPayload() });
@@ -1215,6 +1239,12 @@ const server = http.createServer(async (req, res) => {
       if (!PERSONAS.includes(persona) || !ENTRY_KINDS[persona].includes(kind)) {
         return sendJson(res, 400, { error: "Valid persona and kind are required.", personas: ENTRY_KINDS });
       }
+      if (kind === "goal" && !isPremiumUser(user)) {
+        const gc = await countRows(
+          "SELECT COUNT(*)::int AS c FROM platform_entries WHERE member_id=$1 AND kind='goal'",
+          [user.member_id]);
+        if (gc >= PLAN_LIMITS.free.goals) return limitReached(res, "goals", PLAN_LIMITS.free.goals);
+      }
       const ins = await pool.query(
         `INSERT INTO platform_entries (id,member_id,persona,kind,title,amount,currency,due_date,data)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
@@ -1291,11 +1321,13 @@ const server = http.createServer(async (req, res) => {
       const marketType = b.marketType === "spot" ? "spot" : "futures";
       const symbol = String(b.symbol || "").trim().toUpperCase().replace(/\s+/g, "");
       if (!symbol) return sendJson(res, 400, { error: "Symbol or pair is required." });
-      if (marketType === "futures" && user.role !== "admin") {
+      if (marketType === "futures" && !isPremiumUser(user)) {
         const today = (await pool.query(
           "SELECT COUNT(*)::int AS c FROM trades WHERE member_id=$1 AND market_type='futures' AND traded_at::date=$2::date",
           [user.member_id, new Date().toISOString().slice(0,10)])).rows[0].c;
-        if (today >= 3) return sendJson(res, 429, { error: "Daily trade cap reached (3/3)." });
+        if (today >= PLAN_LIMITS.free.futuresTradesPerDay)
+          return sendJson(res, 429, { code:"PREMIUM_LIMIT", premiumRequired:true,
+            error: "Free plan daily futures journal limit reached (3/3 today). Premium members get unlimited journal entries — upgrade in Membership (12 USDT/year)." });
       }
       const calc = await calculateTrade({ ...b, symbol, marketType });
       const lotKind = ["forex","gold","silver"].includes(calc.spec.kind);
@@ -1354,6 +1386,9 @@ const server = http.createServer(async (req, res) => {
       if (!symbol) return sendJson(res, 400, { error: "Valid symbol required." });
       const exists = await pool.query("SELECT * FROM watchlist WHERE member_id=$1 AND symbol=$2 LIMIT 1", [user.member_id, symbol]);
       if (exists.rowCount) return sendJson(res, 200, { item: exists.rows[0] });
+      const wlLimit = planLimits(user).watchlist;
+      const wlCount = await countRows("SELECT COUNT(*)::int AS c FROM watchlist WHERE member_id=$1",[user.member_id]);
+      if (wlCount >= wlLimit) return limitReached(res, "watchlist symbols", wlLimit);
       const ins = await pool.query(
         "INSERT INTO watchlist (id,member_id,symbol,alert_above,alert_below) VALUES ($1,$2,$3,$4,$5) RETURNING *",
         [crypto.randomUUID(), user.member_id, symbol, num(b.alertAbove), num(b.alertBelow)]);
@@ -1457,6 +1492,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && p === "/api/alerts") {
       const user = await requireUser(req, res); if (!user) return;
       const b = await readBody(req);
+      const alertLimit = planLimits(user).priceAlerts;
+      const alertCount = await countRows(
+        "SELECT COUNT(*)::int AS c FROM price_alerts WHERE member_id=$1 AND status='active'",[user.member_id]);
+      if (alertCount >= alertLimit) return limitReached(res, "active price alerts", alertLimit);
       const symbol = cleanSymbol(b.symbol), target = num(b.targetPrice, 0);
       const direction = b.direction === "below" ? "below" : "above";
       if (!symbol || !(target > 0)) return sendJson(res, 400, { error: "Choose a symbol and a target price above zero." });
@@ -1496,6 +1535,10 @@ const server = http.createServer(async (req, res) => {
       const kind = ["bill","emi","sip","custom"].includes(b.kind) ? b.kind : "custom";
       const due = String(b.dueDate||"").slice(0,10);
       if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return sendJson(res, 400, { error: "Reminder title and due date are required." });
+      const remLimit = planLimits(user).reminders;
+      const remCount = await countRows(
+        "SELECT COUNT(*)::int AS c FROM reminders WHERE member_id=$1 AND status='active'",[user.member_id]);
+      if (remCount >= remLimit) return limitReached(res, "active reminders", remLimit);
       const ins = await pool.query(
         `INSERT INTO reminders (id,member_id,title,kind,amount,currency,due_date,repeat_rule,note)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
@@ -1682,6 +1725,10 @@ const server = http.createServer(async (req, res) => {
       const user = await requireUser(req, res); if (!user) return;
       const b = await readBody(req);
       const list = Array.isArray(b.tasks) ? b.tasks.slice(0,30) : [b];
+      const schedLimit = planLimits(user).scheduleTasks;
+      const schedCount = await countRows(
+        "SELECT COUNT(*)::int AS c FROM schedule_tasks WHERE member_id=$1 AND active=TRUE",[user.member_id]);
+      if (schedCount + list.length > schedLimit) return limitReached(res, "schedule tasks", schedLimit);
       const created = [];
       for (const item of list) {
         const c = cleanScheduleTask(item);
@@ -1796,7 +1843,7 @@ const server = http.createServer(async (req, res) => {
       const heat = {};
       for (const e of items) if (e.kind === "expense")
         heat[e.date] = (heat[e.date]||0) + e.amount;
-      return { accounts, items,
+      return { accounts, items, premium: isPremiumUser(user), limits: planLimits(user),
         budget: bud ? { currency:bud.currency, monthlyAmount:Number(bud.monthly_amount||0) }
                     : { currency:"INR", monthlyAmount:0 },
         expenseDays: heat };
@@ -1838,8 +1885,13 @@ const server = http.createServer(async (req, res) => {
         if (!bankName) return sendJson(res, 400, { error: "Bank name is required." });
         const count = await pool.query(
           "SELECT COUNT(*)::int AS c FROM expense_accounts WHERE member_id=$1",[user.member_id]);
-        if (count.rows[0].c >= 20)
+        const accLimit = planLimits(user).bankAccounts;
+        if (count.rows[0].c >= accLimit) {
+          if (!isPremiumUser(user))
+            return sendJson(res, 403, { code:"PREMIUM_LIMIT", premiumRequired:true,
+              error: "Free plan includes 1 bank account record. Premium members can add up to 20 accounts (salary, business, savings, trading) — upgrade in Membership (12 USDT/year). Your existing account stays fully usable." });
           return sendJson(res, 400, { error: "Maximum 20 account records are supported." });
+        }
         const balance = Math.round(Number(b.balance||0) * 100) / 100;
         if (!Number.isFinite(balance) || Math.abs(balance) > 1000000000)
           return sendJson(res, 400, { error: "Enter a valid current fund balance." });
@@ -1973,6 +2025,75 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { account: normAccount(upd.rows[0]),
           ...(await expensesPayload(user)) });
       }
+      if (req.method === "GET" && p === "/api/expenses/statement") {
+        /* Bank-statement-style report: PREMIUM ONLY. Free users get a clear
+           locked response, never the data. */
+        if (!isPremiumUser(user))
+          return sendJson(res, 403, { code:"PREMIUM_REQUIRED", premiumRequired:true,
+            error: "Statement download is a Premium feature. Upgrade in Membership (12 USDT/year) to download bank-statement-style reports (PDF/CSV) for any account and date range." });
+        const from = String(url.searchParams.get("from")||"").slice(0,10);
+        const to = String(url.searchParams.get("to")||"").slice(0,10);
+        const accountId = String(url.searchParams.get("accountId")||"");
+        if (!validDateStr(from) || !validDateStr(to) || from > to)
+          return sendJson(res, 400, { error: "Choose a valid statement date range (from and to)." });
+        let accRow = null;
+        if (accountId) {
+          accRow = (await pool.query(
+            "SELECT * FROM expense_accounts WHERE id=$1 AND member_id=$2",
+            [accountId, user.member_id])).rows[0];
+          if (!accRow) return sendJson(res, 404, { error: "Account record not found." });
+        }
+        const rows = (await pool.query(
+          `SELECT * FROM expenses WHERE member_id=$1 AND entry_date BETWEEN $2 AND $3
+             ${accRow ? "AND account_id=$4" : ""}
+           ORDER BY entry_date ASC, created_at ASC LIMIT 5000`,
+          accRow ? [user.member_id, from, to, accRow.id] : [user.member_id, from, to])).rows.map(normExpense);
+        const signed = (e) => (e.kind==="adjustment"||e.kind==="transfer") ? e.amount
+          : (e.kind==="income" ? e.amount : -e.amount);
+        /* Running balance only makes sense per account in its own currency.
+           Opening = current balance minus every signed entry after 'from'. */
+        let opening = null, closing = null;
+        if (accRow) {
+          const after = (await pool.query(
+            "SELECT * FROM expenses WHERE member_id=$1 AND account_id=$2 AND entry_date >= $3",
+            [user.member_id, accRow.id, from])).rows.map(normExpense);
+          opening = Math.round((Number(accRow.balance) - after.reduce((a,e)=>a+signed(e),0))*100)/100;
+          closing = Math.round((opening + rows.reduce((a,e)=>a+signed(e),0))*100)/100;
+        }
+        let running = opening;
+        const txns = rows.map(e=>{ const s = signed(e);
+          if (running !== null) running = Math.round((running + s)*100)/100;
+          return { ...e, signedAmount:s, runningBalance:running }; });
+        const totals = {
+          income: Math.round(rows.filter(e=>e.kind==="income").reduce((a,e)=>a+e.amount,0)*100)/100,
+          expense: Math.round(rows.filter(e=>e.kind==="expense").reduce((a,e)=>a+e.amount,0)*100)/100,
+          count: rows.length };
+        if (url.searchParams.get("format") === "csv") {
+          const escCsv = (v) => '"' + String(v??"").replace(/"/g,'""') + '"';
+          const lines = [
+            "Parth Vision - Account Statement",
+            "Account," + escCsv(accRow ? accRow.bank_name + (accRow.last4 ? " ****"+accRow.last4 : "") + " (" + (accRow.account_type||"Savings") + ")" : "All accounts"),
+            "Period," + from + " to " + to,
+            "Currency," + (accRow ? accRow.currency : "mixed"),
+            opening!==null ? "Opening balance," + opening.toFixed(2) : "",
+            closing!==null ? "Closing balance," + closing.toFixed(2) : "",
+            "",
+            "Date,Type,Category,Note,Amount,Running balance",
+            ...txns.map(t=>[t.date,t.kind,t.category,escCsv(t.note),t.signedAmount.toFixed(2),
+              t.runningBalance===null?"":t.runningBalance.toFixed(2)].join(",")),
+            "",
+            "Total income," + totals.income.toFixed(2),
+            "Total expense," + totals.expense.toFixed(2),
+          ].filter(l=>l!=="");
+          res.writeHead(200, { "Content-Type":"text/csv; charset=utf-8",
+            "Content-Disposition":'attachment; filename="parth-vision-statement-'+from+'-to-'+to+'.csv"' });
+          return res.end(lines.join("\n"));
+        }
+        return sendJson(res, 200, { statement: {
+          account: accRow ? normAccount(accRow) : null, from, to,
+          currency: accRow ? accRow.currency : null,
+          openingBalance: opening, closingBalance: closing, totals, transactions: txns } });
+      }
       if (req.method === "POST" && p === "/api/expenses/budget") {
         const b = await readBody(req);
         const monthly = Math.round(Number(b.monthlyAmount||0) * 100) / 100;
@@ -2008,7 +2129,13 @@ const server = http.createServer(async (req, res) => {
         let warning = null;
         if (accRow && c.kind === "expense" && Number(accRow.balance) - c.amount < 0)
           warning = "Balance of " + accRow.bank_name + " is now negative. Please check the amount or add fund.";
+        const freshAcc = accRow ? (await pool.query(
+          "SELECT * FROM expense_accounts WHERE id=$1 AND member_id=$2",
+          [accRow.id, user.member_id])).rows[0] : null;
         return sendJson(res, 201, { item: normExpense(ins.rows[0]), warning,
+          accountBalance: freshAcc ? { accountId:freshAcc.id,
+            label: freshAcc.bank_name + (freshAcc.last4 ? " ••••"+freshAcc.last4 : ""),
+            balance: Number(freshAcc.balance), currency: freshAcc.currency } : null,
           ...(await expensesPayload(user)) });
       }
       const expMatch = p.match(/^\/api\/expenses\/([0-9a-f-]{36})$/i);
