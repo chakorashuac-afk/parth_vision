@@ -489,7 +489,7 @@ body{background:radial-gradient(1100px 600px at 80% -10%,rgba(47,123,255,.14),tr
 .learnMeta{font-size:12px;opacity:.75;margin:6px 0}.learnArticle{line-height:1.75;max-width:820px}.learnArticle h4{margin:18px 0 6px;color:var(--gold,#e8b64c)}.learnArticle li{margin:4px 0}
 .watchRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}.comingSoon{font-size:13px;opacity:.85}
 
-/* v5.11.1 mobile/overlap fixes */
+/* v5.12.0 mobile/overlap fixes */
 .sideNav{scrollbar-width:none;-ms-overflow-style:none}
 .sideNav::-webkit-scrollbar{display:none;width:0;height:0}
 .tableWrap{scrollbar-width:thin;scrollbar-color:rgba(103,199,255,.35) transparent}
@@ -508,7 +508,7 @@ body.chartOpen .pvHelpBtn,body.chartOpen .pvHelpPanel{display:none!important}
   .tableWrap table{min-width:520px}
   .sideNav{padding-right:28px;mask-image:linear-gradient(90deg,#000 92%,transparent)}
 }
-/* v5.11.1 ticker blank-strip fix: no mask, explicit heights, exact loop.
+/* v5.12.0 ticker blank-strip fix: no mask, explicit heights, exact loop.
    The fade mask + flex-sized viewport could render as an empty black bar
    in some mobile browsers even though ticker data had loaded. */
 .tickerBar{display:flex;flex-direction:column;align-items:stretch}
@@ -520,6 +520,92 @@ body.chartOpen .pvHelpBtn,body.chartOpen .pvHelpPanel{display:none!important}
 .tickItem{color:var(--text);opacity:1;visibility:visible;flex:none}
 .tickerUpdated{order:-1;align-self:flex-end}
 @media(max-width:880px){.tickerViewport,.tickerTrack{height:40px;min-height:40px}}
+
+/* ===== v5.12.0 — 7 designer methods =====
+   1 Design System: tokens below are the single source for colour/font/spacing.
+   2 Eight Point Grid: spacing snaps to 8/16/24/32/40/48/56/64/72/96 (4 = half-step).
+   3 Type Scale: 12 caption / 14 small / 16 body / 18 lede / 20 h3 / 24 card-title /
+     32 stat / 40 h2 / 64 h1 (clamped for small screens).
+   4 60-30-10 colour: 60% deep navy surfaces, 30% blue structure/cards,
+     10% gold accent only (primary CTA, eyebrow, key numbers, focus). */
+:root{
+  --pv-navy-60:#04070f; --pv-navy-60b:#081126;
+  --pv-blue-30:#2f7bff; --pv-blue-30-soft:#67c7ff;
+  --pv-gold-10:#e8b64c; --pv-gold-10-soft:#f6cf7d;
+  --sp-1:8px; --sp-2:16px; --sp-3:24px; --sp-4:32px; --sp-5:40px;
+  --sp-6:48px; --sp-7:56px; --sp-8:64px; --sp-9:72px; --sp-12:96px;
+  --fs-caption:12px; --fs-small:14px; --fs-body:16px; --fs-lede:18px;
+  --fs-h3:20px; --fs-title:24px; --fs-stat:32px; --fs-h2:40px; --fs-h1:64px;
+  --radius-card:24px; --radius-ctl:16px;
+  --pv-scroll-tint:0; /* 0 night -> 1 dawn, driven by GSAP ScrollTrigger */
+}
+body{font-size:var(--fs-body)}
+/* 60-30-10: dawn tint washes in on scroll (method 6), gold stays the 10% */
+.heroWrap{background:
+  radial-gradient(880px 520px at 82% -8%,rgba(47,123,255,.20),transparent 60%),
+  radial-gradient(640px 420px at 4% 16%,rgba(232,182,76,calc(.05 + var(--pv-scroll-tint)*.07)),transparent 55%)}
+/* --- 8pt grid + type scale on public surface --- */
+.wrap{padding-left:var(--sp-3);padding-right:var(--sp-3)}
+.hero{gap:var(--sp-7);padding:var(--sp-9) var(--sp-3) var(--sp-8)}
+h1{font-size:clamp(40px,5.6vw,var(--fs-h1));margin:var(--sp-2) 0}
+.lede,.lead{font-size:var(--fs-lede);line-height:1.67}
+.ctaRow{gap:var(--sp-2);margin:var(--sp-4) 0 var(--sp-3)}
+.ctaRow .btn{padding:var(--sp-2) var(--sp-4);font-size:var(--fs-body)}
+.heroStats{gap:var(--sp-2);margin-top:var(--sp-1)}
+.heroStats .hs{padding-top:var(--sp-2)}
+.heroStats .n{font-size:var(--fs-stat)}
+.heroStats .t{font-size:var(--fs-small);margin-top:4px}
+.eyebrow{font-size:var(--fs-caption)}
+section{padding:var(--sp-12) 0}
+h2{font-size:clamp(32px,3.8vw,var(--fs-h2));margin:var(--sp-2) 0}
+.sub{font-size:var(--fs-body);margin-bottom:var(--sp-5)}
+.grid{gap:var(--sp-3)}
+.card{padding:var(--sp-3);border-radius:var(--radius-card)}
+.card h3{font-size:var(--fs-h3)}
+.btn{padding:12px var(--sp-3);font-size:var(--fs-small);border-radius:999px}
+.ptab{padding:12px var(--sp-3);font-size:var(--fs-small)}
+.badge{padding:4px 12px;font-size:var(--fs-caption)}
+input,select,textarea{padding:12px var(--sp-2);border-radius:var(--radius-ctl);font-size:var(--fs-body)}
+.marquee{padding:var(--sp-2) 0}
+.marqueeTrack{gap:var(--sp-6);font-size:var(--fs-small)}
+.dragHint{font-size:var(--fs-small);margin-top:var(--sp-2)}
+@media(max-width:880px){
+  section{padding:var(--sp-8) 0}
+  .hero{gap:var(--sp-5);padding:var(--sp-6) var(--sp-2) var(--sp-5)}
+  .wrap{padding-left:var(--sp-2);padding-right:var(--sp-2)}
+}
+/* --- 5 Three.js hero: canvas sits behind logo, never over text/logo wording --- */
+.stage{position:relative}
+#pvHero3d{position:absolute;inset:-8% -12%;width:124%;height:116%;pointer-events:none;z-index:0}
+.stage>div{position:relative;z-index:1}
+.logoCard{transition:transform .35s cubic-bezier(.2,.8,.25,1),box-shadow .35s ease;will-change:transform}
+.logoCard.pvTilt{transition:transform .12s ease-out,box-shadow .35s ease}
+/* --- 6 scroll reveal (GSAP enhances; CSS fallback state is visible) --- */
+.pvReveal{opacity:1}
+html.pvGsap .pvReveal{opacity:0;transform:translateY(32px)}
+/* --- 7 micro-interactions: every click/hover answers --- */
+.btn,.ptab,.sideNav button,.learnChips button,.pvHelpBtn,.socialBtn,.swBtn{
+  transition:transform .15s ease,box-shadow .2s ease,background .2s ease,color .2s ease,border-color .2s ease}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(47,123,255,.28)}
+.btn.gold:hover,.btn.primary:hover{box-shadow:0 14px 36px rgba(232,182,76,.42)}
+.btn:active,.ptab:active,.sideNav button:active,.pvHelpBtn:active{transform:scale(.97)}
+.card{transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+@media(hover:hover){.card:hover{transform:translateY(-4px);border-color:rgba(103,199,255,.4);
+  box-shadow:0 24px 56px rgba(0,0,0,.45)}}
+nav a{position:relative;transition:color .2s ease}
+nav a::after{content:"";position:absolute;left:0;bottom:-6px;height:2px;width:0;
+  background:linear-gradient(90deg,var(--pv-blue-30-soft),var(--pv-gold-10));transition:width .25s ease}
+nav a:hover::after{width:100%}
+:focus-visible{outline:2px solid var(--pv-gold-10);outline-offset:3px;border-radius:8px}
+.tickItem{transition:opacity .15s ease}
+.tickerBar.paused .tickerTrack{animation-play-state:paused!important}
+@media(hover:hover){.tickerBar:hover .tickerTrack{animation-play-state:paused!important}}
+@media(prefers-reduced-motion:reduce){
+  .btn,.card,.logoCard,nav a::after{transition:none!important}
+  html.pvGsap .pvReveal{opacity:1;transform:none}
+  #pvHero3d{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -780,7 +866,7 @@ body.chartOpen .pvHelpBtn,body.chartOpen .pvHelpPanel{display:none!important}
     </ul>
     <div class="socialRow" style="margin-top:12px"><a class="socialBtn" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg> YouTube</a><a class="socialBtn" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg> Instagram</a></div></div>
   </div>
-  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.11.1</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
+  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.12.0</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
 </div></footer>
 </div>
 
@@ -2622,7 +2708,7 @@ function settingsHtml() {
       </select>
       <div class="rowBtns"><button class="btn gold" type="submit">Save Settings</button></div>
       <p class="msg" data-form-msg></p>
-      <p style="color:var(--muted);font-size:12px">Parth Vision v5.11.1</p>
+      <p style="color:var(--muted);font-size:12px">Parth Vision v5.12.0</p>
     </form>
     <form id="passwordForm" class="entryForm"><h3>Change password</h3>
       <label>Current password</label><input name="oldPassword" type="password" autocomplete="current-password">
@@ -5120,5 +5206,188 @@ pvInitHelp();
 })();
 
 </script>
+
+<script>
+/* v5.12.0 designer methods 5-7 + ticker hold-to-pause hardening.
+   All free CDN, all optional: every feature falls back gracefully. */
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* --- Ticker hold-to-pause: CSS class + WAAPI pause (belt and braces).
+     The v5.11.1 strip moved under a held pointer in live check; pausing the
+     animation object itself cannot be overridden by later CSS shorthands. --- */
+  function setTickerPaused(bar, paused){
+    if(!bar) return;
+    bar.classList.toggle("paused", paused);
+    var track = bar.querySelector(".tickerTrack");
+    if(track && track.getAnimations){
+      track.getAnimations().forEach(function(a){
+        try{ paused ? a.pause() : a.play(); }catch(e){}
+      });
+    }
+  }
+  document.addEventListener("pointerdown", function(e){
+    var bar = e.target.closest && e.target.closest(".tickerBar");
+    if(bar) setTickerPaused(bar, true);
+  }, true);
+  ["pointerup","pointercancel"].forEach(function(ev){
+    document.addEventListener(ev, function(){
+      document.querySelectorAll(".tickerBar.paused").forEach(function(bar){
+        setTimeout(function(){
+          if(!bar.matches(":hover")) setTickerPaused(bar, false);
+        }, 2000); /* resume after 2s, as directed */
+      });
+    }, true);
+  });
+
+  if(reduced) return; /* respect reduced motion: no 3D, no scroll animation */
+
+  /* --- Method 5 fallback: CSS 3D tilt, logo follows cursor gently.
+     No wobble/shake: slow, small angles, eases back flat on leave. --- */
+  var stage = document.querySelector(".stage");
+  var logo = document.getElementById("logoCard");
+  if(stage && logo && window.matchMedia("(hover:hover)").matches){
+    stage.addEventListener("pointermove", function(e){
+      var r = stage.getBoundingClientRect();
+      var x = (e.clientX - r.left) / r.width - .5;
+      var y = (e.clientY - r.top) / r.height - .5;
+      logo.classList.add("pvTilt");
+      logo.style.transform = "rotateY(" + (x*10).toFixed(2) + "deg) rotateX(" + (-y*8).toFixed(2) + "deg) translateZ(0)";
+    });
+    stage.addEventListener("pointerleave", function(){
+      logo.classList.remove("pvTilt");
+      logo.style.transform = "";
+    });
+  }
+
+  function loadScript(src){
+    return new Promise(function(resolve, reject){
+      var s = document.createElement("script");
+      s.src = src; s.async = true;
+      s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  /* --- Method 5: Three.js real 3D floating cards behind the logo --- */
+  if(stage && logo){
+    loadScript("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js")
+    .then(function(){
+      if(!window.THREE) return;
+      var canvas = document.createElement("canvas");
+      canvas.id = "pvHero3d"; canvas.setAttribute("aria-hidden","true");
+      stage.insertBefore(canvas, stage.firstChild);
+      var renderer;
+      try{ renderer = new THREE.WebGLRenderer({canvas:canvas, alpha:true, antialias:true}); }
+      catch(e){ canvas.remove(); return; }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      var scene = new THREE.Scene();
+      var camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+      camera.position.z = 14;
+      scene.add(new THREE.AmbientLight(0x8fb8ff, .85));
+      var goldLight = new THREE.PointLight(0xe8b64c, 1.1, 40);
+      goldLight.position.set(6,4,6); scene.add(goldLight);
+      var blueLight = new THREE.PointLight(0x2f7bff, 1.2, 40);
+      blueLight.position.set(-6,-3,5); scene.add(blueLight);
+      /* floating glass cards: navy-blue bodies, gold/blue edges (60-30-10) */
+      var cards = [];
+      var mobile = window.innerWidth < 700;
+      var count = mobile ? 7 : 14;
+      var geo = new THREE.BoxGeometry(1.9, 1.15, .07);
+      for(var i=0;i<count;i++){
+        var isGold = i % 5 === 0; /* ~20% of cards, small area = gold 10% */
+        var mat = new THREE.MeshPhysicalMaterial({
+          color: isGold ? 0xe8b64c : 0x12306e,
+          metalness:.35, roughness:.25, transparent:true,
+          opacity: isGold ? .55 : .78
+        });
+        var card = new THREE.Mesh(geo, mat);
+        var angle = (i/count) * Math.PI * 2;
+        var radius = 5.3 + (i % 3) * .9;
+        card.position.set(Math.cos(angle)*radius, Math.sin(angle)*radius*.72, -1.5 - (i%4));
+        card.rotation.set(Math.random()*.6-.3, Math.random()*.8-.4, Math.random()*.4-.2);
+        card.userData = {baseY:card.position.y, phase:Math.random()*Math.PI*2, speed:.5+Math.random()*.6};
+        scene.add(card); cards.push(card);
+      }
+      var mouseX = 0, mouseY = 0, tx = 0, ty = 0, visible = true;
+      window.addEventListener("pointermove", function(e){
+        mouseX = (e.clientX / window.innerWidth - .5) * 2;
+        mouseY = (e.clientY / window.innerHeight - .5) * 2;
+      }, {passive:true});
+      if("IntersectionObserver" in window){
+        new IntersectionObserver(function(en){ visible = en[0].isIntersecting; })
+          .observe(stage);
+      }
+      function resize(){
+        var w = stage.clientWidth || 460, h = stage.clientHeight || 460;
+        renderer.setSize(w*1.24, h*1.16, false);
+        camera.aspect = (w*1.24)/(h*1.16);
+        camera.updateProjectionMatrix();
+      }
+      resize(); window.addEventListener("resize", resize);
+      var clock = new THREE.Clock();
+      (function animate(){
+        requestAnimationFrame(animate);
+        if(!visible || document.hidden) return; /* light on battery */
+        var t = clock.getElapsedTime();
+        tx += (mouseX - tx) * .04; ty += (mouseY - ty) * .04;
+        cards.forEach(function(c){
+          c.position.y = c.userData.baseY + Math.sin(t*c.userData.speed + c.userData.phase) * .28;
+          c.rotation.y += .0035; c.rotation.x += .0016;
+        });
+        scene.rotation.y = tx * .22;
+        scene.rotation.x = ty * .14;
+        renderer.render(scene, camera);
+      })();
+    })
+    .catch(function(){ /* CDN failed: CSS tilt above still gives 3D feel */ });
+  }
+
+  /* --- Method 6: GSAP ScrollTrigger reveal + night-to-dawn tint --- */
+  var revealEls = document.querySelectorAll(
+    "#publicView section .eyebrow, #publicView section h2, #publicView section .sub, " +
+    "#publicView section .card, #publicView .heroStats .hs");
+  revealEls.forEach(function(el){ el.classList.add("pvReveal"); });
+  Promise.race([loadScript("https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"),new Promise(function(_,rej){setTimeout(rej,4000)})])
+  .then(function(){ return loadScript("https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"); })
+  .then(function(){
+    if(!window.gsap || !window.ScrollTrigger) throw new Error("gsap unavailable");
+    document.documentElement.classList.add("pvGsap");
+    gsap.registerPlugin(ScrollTrigger);
+    revealEls.forEach(function(el){
+      gsap.to(el, {opacity:1, y:0, duration:.8, ease:"power3.out",
+        scrollTrigger:{trigger:el, start:"top 88%", once:true}});
+    });
+    /* day-night: deep navy night at top, warm dawn tint grows toward pricing */
+    var tint = {v:0};
+    gsap.to(tint, {v:1, ease:"none",
+      scrollTrigger:{trigger:"#pricing", start:"top bottom", end:"top 30%", scrub:true},
+      onUpdate:function(){
+        document.documentElement.style.setProperty("--pv-scroll-tint", tint.v.toFixed(3));
+      }});
+  })
+  .catch(function(){
+    /* No GSAP: IntersectionObserver reveal, content never stays hidden */
+    document.documentElement.classList.remove("pvGsap");
+    if("IntersectionObserver" in window){
+      var io = new IntersectionObserver(function(entries){
+        entries.forEach(function(en){
+          if(en.isIntersecting){
+            en.target.style.transition = "opacity .7s ease, transform .7s ease";
+            en.target.style.opacity = "1"; en.target.style.transform = "none";
+            io.unobserve(en.target);
+          }
+        });
+      }, {threshold:.12});
+      revealEls.forEach(function(el){
+        el.style.opacity = "0"; el.style.transform = "translateY(32px)";
+        io.observe(el);
+      });
+    }
+  });
+})();
+</script>
+
 </body>
 </html>

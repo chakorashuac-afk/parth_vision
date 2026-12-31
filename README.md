@@ -456,3 +456,26 @@ video growth plan and next steps. Admin can add/edit/delete entries
   mobile browsers. Ticker content is now two identical `.tickerSet`
   halves for an exact -50% loop; hold/hover pause and time-only
   top-right label unchanged.
+
+## v5.12.0 Seven designer methods (1 Jan 2027)
+
+- 1 Design System: colour/font/spacing tokens in `:root` are the single
+  source (navy/blue/gold, Sora/Manrope/IBM Plex Mono).
+- 2 Eight Point Grid: public spacing snapped to 8/16/24/32/40/48/56/64/
+  72/96px (sections 96 desktop / 64 mobile, cards 24, grid gap 24).
+- 3 Type Scale: 12/14/16/18/20/24/32/40/64px scale applied to public
+  headings, lede, stats, buttons and captions.
+- 4 60-30-10 colour: 60% deep navy, 30% blue structure, 10% gold accent
+  (primary CTA, eyebrow, key numbers, focus ring only).
+- 5 Three.js hero (free CDN): real 3D floating glass cards behind the
+  logo, cursor-follow parallax, pauses off-screen/hidden tab, fewer
+  cards on mobile; CSS 3D logo tilt fallback if CDN/WebGL unavailable.
+  Logo stays clear, no wobble.
+- 6 GSAP ScrollTrigger (free CDN): section/card reveal on scroll and a
+  night-to-dawn warm tint scrubbed toward Pricing; IntersectionObserver
+  fallback reveals content if GSAP fails to load.
+- 7 Micro-interactions: button hover lift + press scale, card hover
+  lift, nav underline sweep, gold focus-visible ring.
+- Ticker hold-to-pause hardened: paused class with `!important` plus
+  Web Animations API pause on pointer-down, resume 2s after release.
+- `prefers-reduced-motion` disables 3D/scroll/hover motion.
