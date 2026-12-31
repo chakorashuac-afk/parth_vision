@@ -479,3 +479,11 @@ video growth plan and next steps. Admin can add/edit/delete entries
 - Ticker hold-to-pause hardened: paused class with `!important` plus
   Web Animations API pause on pointer-down, resume 2s after release.
 - `prefers-reduced-motion` disables 3D/scroll/hover motion.
+- Micro-interactions x10 (second reel): skeleton cards exact shape with
+  200ms crossfade; tab pill glide spring 300ms; liquid favourite fill +
+  bounce; shared-element card-to-modal morph; velocity tilt with spring
+  back; haptic detents (light vibrate where supported); number roll on
+  changed digits only (ticker/balance); stack recede (page scale .92 +
+  dim behind modal); hold-to-confirm 1s on Pay/Clear-all/Remove-Premium
+  (release cancels, keyboard hold supported); submit button morphs to
+  progress loader then checkmark on success toast.

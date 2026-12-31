@@ -372,7 +372,7 @@ input[type="date"],input[type="datetime-local"]{min-width:0;max-width:100%}
  radial-gradient(900px 520px at 50% 110%,rgba(47,123,255,.16),transparent 70%);
  animation:aurora 14s ease-in-out infinite alternate}
 .heroWrap::after{content:"";position:absolute;left:-20%;right:-20%;bottom:-6px;height:300px;z-index:-1;pointer-events:none;
- background:linear-gradient(rgba(103,199,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(103,199,255,.16) 1px,transparent 1px);
+ background:linear-gradient(rgba(103,199,255,.32) 1px,transparent 1px),linear-gradient(90deg,rgba(103,199,255,.32) 1px,transparent 1px);
  background-size:56px 56px;transform:perspective(520px) rotateX(62deg);transform-origin:bottom;
  -webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.85),transparent 88%);mask-image:linear-gradient(to top,rgba(0,0,0,.85),transparent 88%)}
 @keyframes aurora{from{transform:translate3d(-2%,0,0) scale(1)}to{transform:translate3d(2%,2%,0) scale(1.06)}}
@@ -604,6 +604,68 @@ nav a:hover::after{width:100%}
   .btn,.card,.logoCard,nav a::after{transition:none!important}
   html.pvGsap .pvReveal{opacity:1;transform:none}
   #pvHero3d{display:none}
+}
+
+
+/* ===== v5.12.0 micro-interactions (second reel, 10 methods) ===== */
+/* 1 Skeleton cards: exact card shape, shimmer, 200ms crossfade out */
+.pvSkeleton{position:relative;overflow:hidden}
+.pvSkeleton::after{content:"";position:absolute;inset:0;border-radius:inherit;
+  background:
+    linear-gradient(rgba(103,199,255,.32),rgba(103,199,255,.32)) 24px 24px/42% 20px no-repeat,
+    linear-gradient(rgba(103,199,255,.22),rgba(103,199,255,.22)) 24px 60px/86% 14px no-repeat,
+    linear-gradient(rgba(103,199,255,.22),rgba(103,199,255,.22)) 24px 88px/72% 14px no-repeat,
+    linear-gradient(rgba(232,182,76,.14),rgba(232,182,76,.14)) 24px 122px/34% 26px no-repeat,
+    linear-gradient(100deg,rgba(13,24,52,.96) 40%,rgba(47,123,255,.18) 50%,rgba(13,24,52,.96) 60%);
+  background-size:auto,auto,auto,auto,220% 100%;animation:pvShimmer 1.2s linear infinite;
+  opacity:1;transition:opacity .2s ease;pointer-events:none;z-index:2}
+.pvSkeleton.pvSkelDone::after{opacity:0}
+@keyframes pvShimmer{from{background-position:180% 0}to{background-position:-40% 0}}
+/* 2 Tab pill glide: spring 300ms */
+.pvPillHost{position:relative}
+.pvPill{position:absolute;top:0;left:0;border-radius:999px;pointer-events:none;z-index:0;
+  background:linear-gradient(90deg,var(--gold),var(--gold2));
+  box-shadow:0 6px 22px rgba(232,182,76,.3);
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1),width .3s cubic-bezier(.34,1.56,.64,1),height .3s ease}
+.pvPillHost .ptab{position:relative;z-index:1}
+.pvPillHost .ptab.active{background:transparent;box-shadow:none}
+/* 3 Liquid favourite fill + bounce */
+[data-fav-trade]{position:relative;overflow:hidden;transition:color .3s ease}
+[data-fav-trade].pvFavFill{animation:pvHeartBounce .55s cubic-bezier(.34,1.8,.64,1)}
+[data-fav-trade].pvFavFill::after{content:"";position:absolute;left:0;right:0;bottom:0;height:0;
+  background:linear-gradient(180deg,rgba(246,207,125,.0),rgba(232,182,76,.45));
+  animation:pvLiquidFill .55s ease forwards;pointer-events:none}
+@keyframes pvLiquidFill{from{height:0}to{height:100%}}
+@keyframes pvHeartBounce{0%{transform:scale(1)}35%{transform:scale(1.35)}60%{transform:scale(.92)}100%{transform:scale(1)}}
+/* 4 Shared-element morph clone */
+.pvMorph{position:fixed;z-index:200;border-radius:24px;pointer-events:none;margin:0;
+  transition:all .38s cubic-bezier(.25,.9,.3,1);overflow:hidden}
+/* 5 Velocity tilt */
+.card.pvVelTilt{transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.card.pvVelActive{transition:transform .08s linear}
+/* 7 Number roll: only changed digits */
+.pvDigit{display:inline-block;animation:pvDigitRoll .45s cubic-bezier(.25,.9,.3,1)}
+@keyframes pvDigitRoll{from{transform:translateY(55%);opacity:0}to{transform:translateY(0);opacity:1}}
+/* 8 Stack recede: page scales to .92 and dims behind sheet/modal */
+main,header{transition:transform .38s cubic-bezier(.25,.9,.3,1),filter .38s ease;transform-origin:50% 0}
+body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:brightness(.62)}
+.modalCard{animation:pvSheetIn .38s cubic-bezier(.25,.9,.3,1)}
+@keyframes pvSheetIn{from{transform:translateY(40px) scale(.96);opacity:.4}to{transform:none;opacity:1}}
+/* 9 Hold-to-confirm: 1s fill, release cancels */
+.pvHold{position:relative;overflow:hidden;-webkit-touch-callout:none;user-select:none}
+.pvHold::before{content:"";position:absolute;inset:0;width:calc(var(--pvHoldP,0)*100%);
+  background:rgba(255,255,255,.28);transition:none;pointer-events:none}
+.pvHold.pvHolding::before{transition:width 1s linear;width:100%}
+/* 10 Button -> progress loader -> checkmark */
+.btn.pvLoading{pointer-events:none;min-width:56px}
+.btn.pvLoading .pvSpin{display:inline-block;width:18px;height:18px;border-radius:50%;
+  border:3px solid rgba(35,22,0,.25);border-top-color:currentColor;animation:pvSpinBtn .7s linear infinite;vertical-align:-4px}
+@keyframes pvSpinBtn{to{transform:rotate(360deg)}}
+.btn.pvDone{background:linear-gradient(90deg,#2fbf8f,#3ddc97)!important;color:#06281b!important;border:none}
+@media(prefers-reduced-motion:reduce){
+  .pvSkeleton::after,.pvPill,.pvMorph,.card.pvVelTilt,.pvDigit,.modalCard,
+  main,header,.btn.pvLoading .pvSpin{animation:none!important;transition:none!important}
+  body.pvSheetOpen main,body.pvSheetOpen header{transform:none}
 }
 
 </style>
@@ -5386,6 +5448,268 @@ pvInitHelp();
       });
     }
   });
+})();
+</script>
+
+
+<script>
+/* v5.12.0 micro-interactions x10 — finance-adapted, reduced-motion safe. */
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var finePointer = window.matchMedia("(hover:hover) and (pointer:fine)").matches;
+
+  /* 6 Haptic detents: light tick where supported */
+  function haptic(ms){ if(!reduced && navigator.vibrate){ try{ navigator.vibrate(ms||8); }catch(e){} } }
+  window.pvHaptic = haptic;
+  document.addEventListener("change", function(e){
+    if(e.target.matches('input[type="checkbox"],input[type="range"],select')) haptic(8);
+  }, true);
+  document.addEventListener("input", function(e){
+    if(e.target.matches('input[type="range"]')) haptic(4); /* detent per step */
+  }, true);
+
+  /* 1 Skeleton cards: exact shape of the card, 200ms crossfade when real
+     content arrives. Applied to cards still showing a Loading state. */
+  function skeletonize(el){
+    if(el.classList.contains("pvSkeleton")) return;
+    el.classList.add("pvSkeleton");
+    var mo = new MutationObserver(function(){
+      if(!/loading|connecting/i.test(el.textContent)){
+        el.classList.add("pvSkelDone");
+        setTimeout(function(){ el.classList.remove("pvSkeleton","pvSkelDone"); }, 220);
+        mo.disconnect();
+      }
+    });
+    mo.observe(el,{childList:true,subtree:true,characterData:true});
+    setTimeout(function(){ /* never trap content under skeleton */
+      el.classList.add("pvSkelDone");
+      setTimeout(function(){ el.classList.remove("pvSkeleton","pvSkelDone"); },220);
+      mo.disconnect();
+    }, 15000);
+  }
+  window.pvSkeleton = skeletonize;
+  function scanSkeletons(){
+    document.querySelectorAll("#markets .card, .card").forEach(function(c){
+      if(/prices are connecting|loading/i.test(c.textContent) && c.textContent.length < 300) skeletonize(c);
+    });
+  }
+  scanSkeletons(); setTimeout(scanSkeletons, 1500);
+
+  /* 2 Tab pill glide (spring 300ms) for tab groups */
+  function pillHost(host){
+    if(!host || host.querySelector(":scope > .pvPill")) return;
+    var tabs = host.querySelectorAll(":scope > .ptab");
+    if(tabs.length < 2) return;
+    host.classList.add("pvPillHost");
+    var pill = document.createElement("span"); pill.className = "pvPill";
+    host.insertBefore(pill, host.firstChild);
+    function move(){
+      var active = host.querySelector(":scope > .ptab.active") || tabs[0];
+      pill.style.width = active.offsetWidth + "px";
+      pill.style.height = active.offsetHeight + "px";
+      pill.style.transform = "translate(" + active.offsetLeft + "px," + active.offsetTop + "px)";
+    }
+    move(); window.addEventListener("resize", move);
+    new MutationObserver(move).observe(host,{attributes:true,subtree:true,attributeFilter:["class"]});
+    host.addEventListener("click", function(e){
+      if(e.target.closest(".ptab")){ haptic(8); setTimeout(move, 30); }
+    });
+  }
+  document.querySelectorAll(".authTabs").forEach(pillHost);
+  new MutationObserver(function(){
+    document.querySelectorAll(".authTabs").forEach(pillHost);
+  }).observe(document.body,{childList:true,subtree:true});
+
+  /* 3 Liquid favourite fill + bounce (trade favourite / watchlist star) */
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("[data-fav-trade],[data-watch-alert]");
+    if(!b) return;
+    haptic(12);
+    if(reduced) return;
+    b.classList.remove("pvFavFill"); void b.offsetWidth;
+    b.classList.add("pvFavFill");
+    setTimeout(function(){ b.classList.remove("pvFavFill"); }, 600);
+  }, true);
+
+  /* 4 Shared-element morph + 8 Stack recede when a modal/sheet opens */
+  var lastCard = null, lastCardAt = 0;
+  document.addEventListener("pointerdown", function(e){
+    var c = e.target.closest(".card");
+    if(c){ lastCard = c; lastCardAt = Date.now(); }
+  }, true);
+  function syncSheet(){
+    var open = document.querySelector(".modal.open");
+    document.body.classList.toggle("pvSheetOpen", !!open);
+    if(open && lastCard && Date.now() - lastCardAt < 600 && !reduced){
+      var from = lastCard.getBoundingClientRect();
+      var cardEl = open.querySelector(".modalCard");
+      if(cardEl && from.width > 40){
+        var to = cardEl.getBoundingClientRect();
+        var clone = lastCard.cloneNode(true);
+        clone.className += " pvMorph";
+        clone.style.left = from.left+"px"; clone.style.top = from.top+"px";
+        clone.style.width = from.width+"px"; clone.style.height = from.height+"px";
+        document.body.appendChild(clone);
+        requestAnimationFrame(function(){
+          clone.style.left = to.left+"px"; clone.style.top = to.top+"px";
+          clone.style.width = to.width+"px"; clone.style.height = Math.min(to.height, from.height*1.6)+"px";
+          clone.style.opacity = "0";
+        });
+        setTimeout(function(){ clone.remove(); }, 420);
+      }
+      lastCard = null;
+    }
+  }
+  new MutationObserver(syncSheet).observe(document.body,
+    {attributes:true,subtree:true,attributeFilter:["class"]});
+
+  /* 5 Velocity tilt: tilt follows pointer speed, springs back on leave */
+  if(finePointer && !reduced){
+    var last = null;
+    document.addEventListener("pointermove", function(e){
+      var c = e.target.closest(".card");
+      if(!c || c.id === "logoCard") return;
+      var now = performance.now();
+      if(last && last.el === c){
+        var dt = Math.max(now - last.t, 8);
+        var vx = (e.clientX - last.x) / dt, vy = (e.clientY - last.y) / dt;
+        var r = c.getBoundingClientRect();
+        var px = (e.clientX - r.left)/r.width - .5, py = (e.clientY - r.top)/r.height - .5;
+        var ry = Math.max(-7, Math.min(7, px*8 + vx*2.2));
+        var rx = Math.max(-7, Math.min(7, -py*8 - vy*2.2));
+        c.classList.add("pvVelTilt","pvVelActive");
+        c.style.transform = "perspective(900px) rotateY("+ry.toFixed(2)+"deg) rotateX("+rx.toFixed(2)+"deg) translateY(-4px)";
+      }
+      last = {el:c, x:e.clientX, y:e.clientY, t:now};
+    }, {passive:true});
+    document.addEventListener("pointerout", function(e){
+      var c = e.target.closest(".card");
+      if(c && !c.contains(e.relatedTarget)){
+        c.classList.remove("pvVelActive");
+        c.style.transform = ""; /* spring back via .pvVelTilt transition */
+        if(last && last.el === c) last = null;
+      }
+    }, true);
+  }
+
+  /* 7 Number roll: only the digits that changed (ticker prices, balances).
+     App updates via textContent (childList) as well as characterData, so
+     track previous text per element. */
+  if(!reduced){
+    var rolling = false, prevText = new WeakMap();
+    new MutationObserver(function(muts){
+      if(rolling) return;
+      var seen = new Set();
+      muts.forEach(function(m){
+        var el = m.type === "characterData" ? m.target.parentElement : m.target;
+        if(!el || el.nodeType !== 1 || seen.has(el)) return;
+        if(!(el.classList && (el.classList.contains("tickPrice") || el.hasAttribute("data-pv-roll")))) return;
+        seen.add(el);
+        var newT = el.textContent, oldT = prevText.get(el) || "";
+        prevText.set(el, newT);
+        if(!oldT || oldT === newT || newT.length > 24) return;
+        rolling = true;
+        var html = "", oi = oldT.length - 1;
+        for(var i = newT.length - 1; i >= 0; i--){
+          var ch = newT[i], och = oi >= 0 ? oldT[oi] : "";
+          html = (/\d/.test(ch) && ch !== och)
+            ? '<span class="pvDigit">'+ch+"</span>" + html : ch + html;
+          oi--;
+        }
+        el.innerHTML = html;
+        prevText.set(el, newT);
+        setTimeout(function(){ rolling = false; }, 60);
+      });
+    }).observe(document.body,{characterData:true,childList:true,subtree:true});
+  }
+
+  /* 9 Hold-to-confirm (1s) for Pay + destructive bulk/premium actions.
+     Release early cancels; keyboard hold Enter/Space works the same. */
+  function isHoldTarget(el){
+    return el && (el.id === "connectPayBtn" ||
+      el.matches(".btn.danger[data-bulk],.btn.danger[data-bulk-trades],[data-premium='remove']"));
+  }
+  var holdTimer = null, holdEl = null, holdDone = new WeakSet();
+  function holdStart(el){
+    holdEl = el; el.classList.add("pvHold","pvHolding"); haptic(6);
+    holdTimer = setTimeout(function(){
+      holdDone.add(el); el.classList.remove("pvHolding");
+      haptic(18); el.click();
+      setTimeout(function(){ holdDone.delete(el); }, 300);
+    }, 1000);
+  }
+  function holdCancel(){
+    if(holdTimer){ clearTimeout(holdTimer); holdTimer = null; }
+    if(holdEl){ holdEl.classList.remove("pvHolding"); holdEl = null; }
+  }
+  document.addEventListener("pointerdown", function(e){
+    var el = e.target.closest("button");
+    if(isHoldTarget(el) && !holdDone.has(el)){
+      el.title = "Press and hold for 1 second to confirm";
+      holdStart(el);
+    }
+  }, true);
+  ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+    document.addEventListener(ev, holdCancel, true);
+  });
+  document.addEventListener("keydown", function(e){
+    var el = e.target.closest && e.target.closest("button");
+    if(isHoldTarget(el) && (e.key === "Enter" || e.key === " ") && !e.repeat && !holdDone.has(el)){
+      e.preventDefault(); holdStart(el);
+    }
+  }, true);
+  document.addEventListener("keyup", holdCancel, true);
+  document.addEventListener("click", function(e){
+    var el = e.target.closest("button");
+    if(isHoldTarget(el) && !holdDone.has(el)){
+      e.preventDefault(); e.stopImmediatePropagation(); /* not held long enough */
+    }
+  }, true);
+  document.addEventListener("contextmenu", function(e){
+    if(isHoldTarget(e.target.closest("button"))) e.preventDefault();
+  }, true);
+
+  /* 10 Button -> progress loader -> checkmark on success toast */
+  var busyBtn = null;
+  document.addEventListener("click", function(e){
+    var el = e.target.closest("button.btn");
+    if(!el || el.id === "connectWalletBtn" || el.classList.contains("pvLoading")) return;
+    if(!(el.type === "submit" || el.id === "connectPayBtn")) return;
+    if(isHoldTarget(el) && !holdDone.has(el)) return;
+    busyBtn = el;
+    el.dataset.pvLabel = el.innerHTML;
+    el.classList.add("pvLoading");
+    el.innerHTML = '<span class="pvSpin" aria-label="Working"></span>';
+    setTimeout(function(){ restoreBtn(false); }, 6000); /* never stuck */
+  }, true);
+  function restoreBtn(success){
+    if(!busyBtn) return;
+    var el = busyBtn; busyBtn = null;
+    if(success && !reduced){
+      el.classList.remove("pvLoading"); el.classList.add("pvDone");
+      el.innerHTML = "✓ Done"; haptic(14);
+      setTimeout(function(){
+        el.classList.remove("pvDone");
+        if(el.dataset.pvLabel) el.innerHTML = el.dataset.pvLabel;
+      }, 1100);
+    } else {
+      el.classList.remove("pvLoading");
+      if(el.dataset.pvLabel) el.innerHTML = el.dataset.pvLabel;
+    }
+  }
+  new MutationObserver(function(muts){
+    if(!busyBtn) return;
+    for(var i=0;i<muts.length;i++){
+      var added = muts[i].addedNodes;
+      for(var j=0;j<added.length;j++){
+        if(added[j].nodeType === 1 && (added[j].classList.contains("toast") ||
+           added[j].querySelector && added[j].querySelector(".toast"))){
+          restoreBtn(true); return;
+        }
+      }
+    }
+  }).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 
