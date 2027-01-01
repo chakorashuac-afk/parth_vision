@@ -488,6 +488,34 @@ video growth plan and next steps. Admin can add/edit/delete entries
   (release cancels, keyboard hold supported); submit button morphs to
   progress loader then checkmark on success toast.
 
+## v5.15.0 Chat v2 + audio calling (1 Jan 2027)
+
+- The named chat section is gone. Members tap the message icon at the top
+  of the app and an Instagram-DM-style popup opens with two tabs:
+  **Personal** (one-to-one text chat, username search, block/report) and
+  **Community** (category groups: Trading, Crypto, Forex, Student, Salary,
+  Business, General). Text only — no photo, video or file sharing.
+- Username and Premium/Admin badge show on every message. Word limits are
+  enforced on the server: Free 33 words, Premium 51 words. The word filter
+  blocks abuse, links and signal-selling. Scroll up to load older messages
+  from the retained month.
+- **Monthly reset** at Asia/Kolkata month change: only the previous
+  month's last-day messages carry into the new month. Older personal and
+  group messages are physically deleted with no backup, except a reported
+  message keeps its snapshot in the admin report record.
+- **Audio calling** inside personal chats: WhatsApp-style internet calling
+  over WebRTC, peer-to-peer. No audio, recording or call content is stored
+  on the server; only light signaling passes through and is deleted when
+  the call ends. Free 2 minutes, Premium 30 minutes (the shorter limit of
+  the two members applies), auto-cut at the limit, then a 1-minute gap
+  before the next call. Free STUN only — some strict networks need a TURN
+  relay, which is not configured, so those calls may not connect; the app
+  says so honestly instead of pretending.
+- Admin Panel > **Chat & Calls**: enable/disable chat, free/premium call
+  limits and gap settings, open reports with reported-message snapshots,
+  mute/block controls, member chat activity counts and recent call timing.
+  Personal message text is shown to admin only when a member reports it.
+
 ## v5.14.0 SEO + traffic readiness (1 Jan 2027)
 - robots.txt + sitemap.xml (71 URLs: home, Learn library, 8 free-tool pages, 61 Learn topics).
 - Server-rendered public pages: /learn, /learn/<slug> (Article structured data), /tools/<slug>

@@ -120,6 +120,7 @@ function weiToUsdt(wei) {
 /* Simple in-memory rate limit for payment submission. */
 const paymentAttempts = new Map();
 const communityPostHits = new Map();
+let chatPurgeAt = 0, chatPurgeCutoff = "";
 function paymentRateLimited(key) {
   const now = Date.now(), windowMs = 10 * 60 * 1000, max = 12;
   const hits = (paymentAttempts.get(key) || []).filter((t) => now - t < windowMs);
@@ -515,6 +516,57 @@ async function initDb() {
     CREATE INDEX IF NOT EXISTS idx_community_room_time ON community_messages (room, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_community_member ON community_messages (member_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_community_reports_status ON community_reports (status, created_at DESC);
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS chat_enabled BOOLEAN NOT NULL DEFAULT TRUE;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS chat_free_call_minutes INT NOT NULL DEFAULT 2;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS chat_premium_call_minutes INT NOT NULL DEFAULT 30;
+    ALTER TABLE app_config ADD COLUMN IF NOT EXISTS chat_call_gap_minutes INT NOT NULL DEFAULT 1;
+    ALTER TABLE community_reports ADD COLUMN IF NOT EXISTS message_kind TEXT NOT NULL DEFAULT 'group';
+    ALTER TABLE community_reports ADD COLUMN IF NOT EXISTS conversation_id UUID;
+    ALTER TABLE community_reports ADD COLUMN IF NOT EXISTS reported_member_id TEXT;
+    ALTER TABLE community_reports ADD COLUMN IF NOT EXISTS body_snapshot TEXT NOT NULL DEFAULT '';
+    ALTER TABLE community_reports ADD COLUMN IF NOT EXISTS username_snapshot TEXT NOT NULL DEFAULT '';
+    ALTER TABLE community_reports ADD COLUMN IF NOT EXISTS handle_snapshot TEXT NOT NULL DEFAULT '';
+    ALTER TABLE community_reports ADD COLUMN IF NOT EXISTS room_snapshot TEXT NOT NULL DEFAULT '';
+    CREATE TABLE IF NOT EXISTS chat_conversations (
+      id UUID PRIMARY KEY, member_a TEXT NOT NULL, member_b TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_message_at TIMESTAMPTZ
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_conversation_pair ON chat_conversations (member_a, member_b);
+    CREATE TABLE IF NOT EXISTS direct_messages (
+      id UUID PRIMARY KEY, conversation_id UUID NOT NULL, sender_member_id TEXT NOT NULL,
+      username TEXT NOT NULL DEFAULT '', handle TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL, word_count INT NOT NULL DEFAULT 0,
+      deleted BOOLEAN NOT NULL DEFAULT FALSE, deleted_by TEXT,
+      report_count INT NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_direct_messages_conversation ON direct_messages (conversation_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_direct_messages_sender ON direct_messages (sender_member_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS chat_reads (
+      conversation_id UUID NOT NULL, member_id TEXT NOT NULL,
+      last_read_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (conversation_id, member_id)
+    );
+    CREATE TABLE IF NOT EXISTS chat_user_blocks (
+      blocker_member_id TEXT NOT NULL, blocked_member_id TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (blocker_member_id, blocked_member_id)
+    );
+    CREATE TABLE IF NOT EXISTS call_sessions (
+      id UUID PRIMARY KEY, caller_member_id TEXT NOT NULL, callee_member_id TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'ringing', limit_seconds INT NOT NULL DEFAULT 120,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), accepted_at TIMESTAMPTZ,
+      expires_at TIMESTAMPTZ, ended_at TIMESTAMPTZ, end_reason TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_call_sessions_caller ON call_sessions (caller_member_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_call_sessions_callee ON call_sessions (callee_member_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_call_sessions_status ON call_sessions (status, created_at DESC);
+    CREATE TABLE IF NOT EXISTS call_signals (
+      id BIGSERIAL PRIMARY KEY, call_id UUID NOT NULL, sender_member_id TEXT NOT NULL,
+      signal_type TEXT NOT NULL, payload TEXT NOT NULL DEFAULT 'null',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_call_signals_call ON call_signals (call_id, id);
   `;
   /* Run each statement separately: one legacy-schema surprise must never
      roll back every migration or stop the server from starting. */
@@ -612,6 +664,69 @@ function isPremiumUser(user) {
   if (!["QUARTER_PASS","ANNUAL_VISION"].includes(user.plan)) return false;
   if (user.plan_expires_at && new Date(user.plan_expires_at).getTime() < Date.now()) return false;
   return true;
+}
+/* Chat monthly reset (Asia/Kolkata): during a month, members see that
+   month plus only the last day of the previous month. Anything older is
+   physically deleted, with no backup, except reported messages keep a
+   snapshot inside their report record for admin review. */
+function chatRetentionCutoff(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata",
+    year: "numeric", month: "2-digit" }).formatToParts(now);
+  const year = Number(parts.find((x) => x.type === "year").value);
+  const month = Number(parts.find((x) => x.type === "month").value);
+  const prevYear = month === 1 ? year - 1 : year;
+  const prevMonth = month === 1 ? 12 : month - 1;
+  const lastDay = new Date(Date.UTC(prevYear, prevMonth, 0)).getUTCDate();
+  /* Midnight IST on that last day, expressed in UTC (IST = UTC+5:30). */
+  return new Date(Date.UTC(prevYear, prevMonth - 1, lastDay) - 330 * 60000);
+}
+async function purgeChatHistory(force = false) {
+  if (!pool) return;
+  const cutoff = chatRetentionCutoff();
+  const cutoffIso = cutoff.toISOString();
+  if (!force && chatPurgeCutoff === cutoffIso && Date.now() - chatPurgeAt < 15000) return;
+  chatPurgeAt = Date.now(); chatPurgeCutoff = cutoffIso;
+  /* Preserve reported content as a snapshot before any deletion. */
+  try {
+    const pendingReports = (await pool.query(
+      `SELECT id, message_id, body_snapshot, username_snapshot, handle_snapshot,
+              room_snapshot, reported_member_id, conversation_id, message_kind
+       FROM community_reports
+       WHERE body_snapshot='' OR reported_member_id IS NULL`)).rows;
+    for (const report of pendingReports) {
+      const groupMsg = (await pool.query(
+        "SELECT body, username, handle, room, member_id FROM community_messages WHERE id=$1",
+        [report.message_id])).rows[0];
+      const directMsg = groupMsg ? null : (await pool.query(
+        "SELECT body, username, handle, sender_member_id, conversation_id FROM direct_messages WHERE id=$1",
+        [report.message_id])).rows[0];
+      if (!groupMsg && !directMsg) continue;
+      await pool.query(
+        `UPDATE community_reports SET body_snapshot=$2, username_snapshot=$3,
+           handle_snapshot=$4, room_snapshot=$5, reported_member_id=$6,
+           conversation_id=$7, message_kind=$8 WHERE id=$1`,
+        [report.id,
+         report.body_snapshot || (groupMsg ? groupMsg.body : directMsg.body),
+         report.username_snapshot || (groupMsg ? groupMsg.username : directMsg.username),
+         report.handle_snapshot || (groupMsg ? groupMsg.handle : directMsg.handle),
+         report.room_snapshot || (groupMsg ? groupMsg.room : "personal"),
+         report.reported_member_id || (groupMsg ? groupMsg.member_id : directMsg.sender_member_id),
+         report.conversation_id || (directMsg ? directMsg.conversation_id : null),
+         directMsg ? "direct" : (report.message_kind || "group")]).catch(() => {});
+    }
+  } catch { /* snapshot preservation must never block the reset */ }
+  await pool.query("DELETE FROM community_messages WHERE created_at < $1", [cutoffIso]).catch(() => {});
+  await pool.query("DELETE FROM direct_messages WHERE created_at < $1", [cutoffIso]).catch(() => {});
+  const cutoffDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata",
+    year: "numeric", month: "2-digit", day: "2-digit" }).format(cutoff);
+  await pool.query("DELETE FROM community_seed_log WHERE seed_date < $1", [cutoffDate]).catch(() => {});
+  await pool.query(
+    `DELETE FROM call_signals WHERE call_id IN
+       (SELECT id FROM call_sessions WHERE status IN ('ended','rejected','cancelled','missed')
+          AND ended_at < NOW() - INTERVAL '5 minutes')`).catch(() => {});
+  await pool.query(
+    "DELETE FROM call_sessions WHERE status IN ('ended','rejected','cancelled','missed') AND created_at < $1",
+    [cutoffIso]).catch(() => {});
 }
 function planLimits(user) { return isPremiumUser(user) ? PLAN_LIMITS.premium : PLAN_LIMITS.free; }
 function limitReached(res, what, limit) {
@@ -1228,9 +1343,9 @@ ${articleHtml(t.article)}
     }
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.14.0",
+        ok: true, service: "parth-vision", version: "5.15.0",
         database: pool ? "connected" : "unavailable",
-        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses","expense-statement","premium-limits","community-chat"],
+        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses","expense-statement","premium-limits","chat-v2","personal-messages","audio-calling"],
       });
     }
     if (req.method === "GET" && p === "/api/config") return sendJson(res, 200, { config: await configPayload() });
@@ -2499,18 +2614,26 @@ ${articleHtml(t.article)}
       return sendJson(res, 200, { code, invited: invited.rows[0].cnt, rewardDays: cfg.referralRewardDays });
     }
 
-    /* ---------- Community Chat (text only, login required) ----------
-       Category rooms, username on every message, premium badge.
-       Free 33 words / Premium 51 words, enforced on the server.
-       Word filter blocks abuse and signal-selling. Admin can delete,
-       mute and block. A daily seed question from the avatar guides
-       keeps every room alive. No photos, no uploads, no links. */
-    const COMMUNITY_ROOMS = [
+    /* ---------- Chat v2: Personal + group rooms + audio calls ----------
+       Icon-only entry in the member app opens an Instagram-DM-style popup.
+       Text only. Username + badge on every message. Free 33 words /
+       Premium 51 words, enforced on the server. Word filter blocks abuse
+       and signal-selling. Monthly reset (Asia/Kolkata midnight): only the
+       previous month's last-day messages carry into the new month; older
+       messages are physically deleted with no backup, except a reported
+       message keeps its snapshot in the report record for the admin.
+       Audio calls are WebRTC peer-to-peer: no audio, recording or call
+       content touches this server. Only light signaling (offer/answer/ICE)
+       passes through and is deleted when the call ends. Free 2 minutes /
+       Premium 30 minutes, auto-cut, then a 1-minute gap (admin can change
+       these limits). Free STUN only: some strict networks need a TURN
+       relay, which is not configured, so those calls may not connect. */
+    const CHAT_ROOMS = [
       ["trading","Trading"],["crypto","Crypto"],["forex","Forex"],
       ["student","Student"],["salary","Salary"],["business","Business"],
       ["general","General"],
     ];
-    const COMMUNITY_SEEDS = {
+    const CHAT_SEEDS = {
       trading: [
         "Today's question: what is your maximum risk on one trade, and how do you decide it before entry?",
         "Today's question: which mistake cost you the most recently — late entry, no stop loss, or revenge trading?",
@@ -2548,38 +2671,115 @@ ${articleHtml(t.article)}
         "Today's question: what percentage of sales do you keep aside for GST and tax?",
       ],
       general: [
-        "Welcome to Parth Vision Community. Introduce yourself: your city, your goal, and one money habit you are building.",
+        "Welcome to Parth Vision. Introduce yourself: your city, your goal, and one money habit you are building.",
         "Today's question: what is one disciplined money habit that changed your month?",
         "Today's question: Learn, Plan, Execute, Record, Analyze, Improve, Grow — which step is weakest for you?",
-        "Today's question: what topic should Parth Vision research next for the community?",
+        "Today's question: what topic should Parth Vision research next for members?",
       ],
     };
-    function communityWordCount(text) {
+    function chatWordCount(text) {
       const t = String(text || "").trim();
       return t ? t.split(/\s+/).filter(Boolean).length : 0;
     }
-    const COMMUNITY_ABUSE = ["fuck","fucking","bitch","bastard","asshole","chutiya","chutiye",
+    const CHAT_ABUSE = ["fuck","fucking","bitch","bastard","asshole","chutiya","chutiye",
       "madarchod","bhenchod","behenchod","gaand","gandu","randi","harami","kamina","saala kutta"];
-    const COMMUNITY_SELLING = ["guaranteed profit","profit guarantee","guaranteed return",
+    const CHAT_SELLING = ["guaranteed profit","profit guarantee","guaranteed return",
       "100% profit","100% sure","sure shot","sureshot","jackpot call","paid signal",
       "signal group","vip signal","premium signal","dm me for","join my channel",
       "join my group","double your money","fixed profit","daily income guarantee",
       "earn daily guaranteed","no loss","loss proof","account management service",
       "send me your money","invest with me","t.me/","wa.me/","whatsapp me","telegram me"];
-    function communityFilterHit(text) {
+    function chatFilterHit(text) {
       const low = " " + String(text || "").toLowerCase().replace(/[^a-z0-9%./ ]+/g, " ") + " ";
-      for (const w of COMMUNITY_ABUSE) if (low.includes(" " + w + " ") || low.includes(" " + w)) return "abuse";
-      for (const phrase of COMMUNITY_SELLING) if (low.includes(phrase)) return "selling";
+      for (const w of CHAT_ABUSE) if (low.includes(" " + w + " ") || low.includes(" " + w)) return "abuse";
+      for (const phrase of CHAT_SELLING) if (low.includes(phrase)) return "selling";
       if (/https?:\/\/|www\./i.test(text)) return "link";
       return null;
     }
-    function communityRateLimited(memberId) {
+    function chatRateLimited(memberId) {
       const now = Date.now();
       const hits = (communityPostHits.get(memberId) || []).filter((t) => now - t < 60000);
       hits.push(now); communityPostHits.set(memberId, hits);
       return hits.length > 6;
     }
-    function communityRow(m) {
+    async function chatSettings() {
+      const cfg = (await pool.query(
+        "SELECT chat_enabled, chat_free_call_minutes, chat_premium_call_minutes, chat_call_gap_minutes FROM app_config WHERE id=1"
+      ).catch(() => ({ rows: [] }))).rows[0] || {};
+      return {
+        enabled: cfg.chat_enabled !== false,
+        freeCallMinutes: Math.min(120, Math.max(1, Number(cfg.chat_free_call_minutes ?? 2) || 2)),
+        premiumCallMinutes: Math.min(240, Math.max(1, Number(cfg.chat_premium_call_minutes ?? 30) || 30)),
+        callGapMinutes: Math.min(60, Math.max(0, Number(cfg.chat_call_gap_minutes ?? 1) || 0)),
+      };
+    }
+    async function chatModeration(memberId) {
+      const r = await pool.query("SELECT * FROM community_moderation WHERE member_id=$1", [memberId]);
+      return r.rows[0] || null;
+    }
+    function chatUserRow(u) {
+      if (!u) return null;
+      return {
+        memberId: u.member_id,
+        username: u.username || String(u.handle || "").replace(/^@/, ""),
+        handle: u.handle || "",
+        premium: isPremiumUser(u), admin: u.role === "admin",
+        lastActiveAt: u.last_active_at || null,
+      };
+    }
+    async function chatUserByMemberId(memberId) {
+      const r = await pool.query(
+        "SELECT member_id,username,handle,role,plan,plan_expires_at,last_active_at FROM users WHERE member_id=$1",
+        [memberId]);
+      return r.rows[0] || null;
+    }
+    async function chatPairBlocked(a, b) {
+      const r = await pool.query(
+        "SELECT 1 FROM chat_user_blocks WHERE (blocker_member_id=$1 AND blocked_member_id=$2) OR (blocker_member_id=$2 AND blocked_member_id=$1) LIMIT 1",
+        [a, b]);
+      return r.rowCount > 0;
+    }
+    /* Shared message validation: word limit, filter, mute/block, rate limit.
+       Returns an error object to send, or null when the message may post. */
+    async function chatValidatePost(user, body) {
+      if (!body) return { status: 400, error: "Write a message first." };
+      if (body.length > 1000)
+        return { status: 400, error: "Message is too long. Keep it short and clear." };
+      const words = chatWordCount(body);
+      const limit = planLimits(user).communityWords;
+      if (words > limit)
+        return { status: 403, code: "CHAT_WORD_LIMIT", premiumRequired: !isPremiumUser(user),
+          wordLimit: limit, wordCount: words,
+          error: isPremiumUser(user)
+            ? "Premium messages can be up to " + limit + " words. Yours is " + words + " words — please shorten it."
+            : "Free messages can be up to " + limit + " words. Yours is " + words + " words — shorten it, or upgrade to Premium for " + PLAN_LIMITS.premium.communityWords + " words." };
+      const hit = chatFilterHit(body);
+      if (hit === "abuse")
+        return { status: 400, code: "CHAT_FILTER",
+          error: "This message was blocked by the word filter. Please keep the language respectful." };
+      if (hit === "selling")
+        return { status: 400, code: "CHAT_FILTER",
+          error: "Signal-selling and guaranteed-profit claims are not allowed here. Share learning and process, not promises." };
+      if (hit === "link")
+        return { status: 400, code: "CHAT_FILTER",
+          error: "Links are not allowed in chat. Write your point in plain text." };
+      const mod = await chatModeration(user.member_id);
+      if (mod && mod.blocked)
+        return { status: 403, code: "CHAT_BLOCKED",
+          error: "Your chat access is blocked by the admin. Contact Parth Vision if you believe this is a mistake." };
+      if (mod && mod.muted_until && new Date(mod.muted_until) > new Date())
+        return { status: 403, code: "CHAT_MUTED", mutedUntil: mod.muted_until,
+          error: "You are muted in chat until " + new Date(mod.muted_until).toLocaleString("en-IN") + "." };
+      if (user.role !== "admin" && chatRateLimited(user.member_id))
+        return { status: 429, code: "CHAT_RATE_LIMIT",
+          error: "You are posting too fast. Please wait a minute before the next message." };
+      return null;
+    }
+    function sendChatError(res, e) {
+      const { status, ...rest } = e;
+      return sendJson(res, status, rest);
+    }
+    function groupMsgRow(m) {
       const premium = m.is_guide ? false : isPremiumUser(
         { role: m.live_role, plan: m.live_plan, plan_expires_at: m.live_expires });
       return {
@@ -2592,11 +2792,15 @@ ${articleHtml(t.article)}
         createdAt: m.created_at,
       };
     }
-    const COMMUNITY_SELECT = `SELECT m.*, u.username AS live_username, u.handle AS live_handle,
+    const GROUP_SELECT = `SELECT m.*, u.username AS live_username, u.handle AS live_handle,
       u.role AS live_role, u.plan AS live_plan, u.plan_expires_at AS live_expires
       FROM community_messages m LEFT JOIN users u ON u.member_id = m.member_id`;
-    async function communitySeedToday(room) {
-      const today = new Date().toISOString().slice(0, 10);
+    function istToday() {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata",
+        year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    }
+    async function chatSeedToday(room) {
+      const today = istToday();
       const existing = await pool.query(
         "SELECT 1 FROM community_seed_log WHERE room=$1 AND seed_date=$2 LIMIT 1", [room, today]);
       if (existing.rowCount) return;
@@ -2604,151 +2808,717 @@ ${articleHtml(t.article)}
         "INSERT INTO community_seed_log (room,seed_date) VALUES ($1,$2) ON CONFLICT (room,seed_date) DO NOTHING RETURNING room",
         [room, today]);
       if (!ins.rowCount) return;
-      const seeds = COMMUNITY_SEEDS[room] || COMMUNITY_SEEDS.general;
+      const seeds = CHAT_SEEDS[room] || CHAT_SEEDS.general;
       const dayNo = Math.floor(Date.now() / 86400000);
       const guide = dayNo % 2 === 0 ? "Smart Questioner" : "Premium Mentor";
       const body = seeds[dayNo % seeds.length];
       await pool.query(
         `INSERT INTO community_messages (id,room,member_id,username,handle,is_guide,guide_name,body,word_count)
          VALUES ($1,$2,'PV-GUIDE',$3,'@parthvision.pv',TRUE,$3,$4,$5)`,
-        [crypto.randomUUID(), room, guide, body, communityWordCount(body)]);
+        [crypto.randomUUID(), room, guide, body, chatWordCount(body)]);
     }
-    async function communityModeration(memberId) {
-      const r = await pool.query("SELECT * FROM community_moderation WHERE member_id=$1", [memberId]);
-      return r.rows[0] || null;
+    /* ---- Personal (DM) helpers ---- */
+    function dmMsgRow(m) {
+      return {
+        id: m.id, conversationId: m.conversation_id, memberId: m.sender_member_id,
+        username: m.live_username || m.username || String(m.handle || "").replace(/^@/, ""),
+        handle: m.live_handle || m.handle,
+        premium: isPremiumUser({ role: m.live_role, plan: m.live_plan, plan_expires_at: m.live_expires }),
+        admin: m.live_role === "admin", guide: false,
+        body: m.deleted ? "" : m.body, deleted: Boolean(m.deleted),
+        wordCount: m.word_count, reportCount: m.report_count,
+        createdAt: m.created_at,
+      };
     }
-    if (p === "/api/community/rooms" && req.method === "GET") {
+    const DM_SELECT = `SELECT m.*, u.username AS live_username, u.handle AS live_handle,
+      u.role AS live_role, u.plan AS live_plan, u.plan_expires_at AS live_expires
+      FROM direct_messages m LEFT JOIN users u ON u.member_id = m.sender_member_id`;
+    async function chatConversationFor(user, conversationId) {
+      const r = await pool.query("SELECT * FROM chat_conversations WHERE id=$1", [conversationId]);
+      const c = r.rows[0];
+      if (!c || (c.member_a !== user.member_id && c.member_b !== user.member_id)) return null;
+      return c;
+    }
+    async function chatConversationPayload(user, c) {
+      const otherId = c.member_a === user.member_id ? c.member_b : c.member_a;
+      const other = await chatUserByMemberId(otherId);
+      const last = (await pool.query(
+        "SELECT body, sender_member_id, deleted, created_at FROM direct_messages WHERE conversation_id=$1 ORDER BY created_at DESC LIMIT 1",
+        [c.id])).rows[0] || null;
+      const read = (await pool.query(
+        "SELECT last_read_at FROM chat_reads WHERE conversation_id=$1 AND member_id=$2",
+        [c.id, user.member_id])).rows[0];
+      const unread = (await pool.query(
+        `SELECT COUNT(*)::int AS cnt FROM direct_messages
+         WHERE conversation_id=$1 AND sender_member_id<>$2 AND deleted=FALSE
+           AND ($3::timestamptz IS NULL OR created_at > $3)`,
+        [c.id, user.member_id, read ? read.last_read_at : null])).rows[0].cnt;
+      const iBlocked = (await pool.query(
+        "SELECT 1 FROM chat_user_blocks WHERE blocker_member_id=$1 AND blocked_member_id=$2 LIMIT 1",
+        [user.member_id, otherId])).rowCount > 0;
+      return {
+        id: c.id, other: chatUserRow(other),
+        lastMessage: last ? (last.deleted ? "Message deleted" : last.body) : "",
+        lastMessageAt: last ? last.created_at : c.created_at,
+        lastFromMe: last ? last.sender_member_id === user.member_id : false,
+        unread, blockedByMe: iBlocked,
+        blocked: await chatPairBlocked(user.member_id, otherId),
+      };
+    }
+    async function chatConversationList(user) {
+      const rows = (await pool.query(
+        `SELECT * FROM chat_conversations WHERE member_a=$1 OR member_b=$1
+         ORDER BY COALESCE(last_message_at, created_at) DESC LIMIT 100`,
+        [user.member_id])).rows;
+      const out = [];
+      for (const c of rows) out.push(await chatConversationPayload(user, c));
+      return out;
+    }
+    async function chatMarkRead(user, conversationId) {
+      await pool.query(
+        `INSERT INTO chat_reads (conversation_id,member_id,last_read_at) VALUES ($1,$2,NOW())
+         ON CONFLICT (conversation_id,member_id) DO UPDATE SET last_read_at=NOW()`,
+        [conversationId, user.member_id]).catch(() => {});
+    }
+    /* ---- Audio call helpers (signaling only, no media on server) ---- */
+    async function chatExpireCalls() {
+      await pool.query(
+        `UPDATE call_sessions SET status='missed', ended_at=NOW(), end_reason='no-answer'
+         WHERE status='ringing' AND created_at < NOW() - INTERVAL '45 seconds'`).catch(() => {});
+      const expired = (await pool.query(
+        `UPDATE call_sessions SET status='ended', ended_at=NOW(), end_reason='limit'
+         WHERE status='active' AND expires_at IS NOT NULL AND expires_at <= NOW()
+         RETURNING id`).catch(() => ({ rows: [] }))).rows;
+      for (const row of expired)
+        await pool.query("DELETE FROM call_signals WHERE call_id=$1", [row.id]).catch(() => {});
+      await pool.query(
+        `DELETE FROM call_signals WHERE call_id IN
+           (SELECT id FROM call_sessions WHERE status IN ('ended','rejected','cancelled','missed')
+              AND ended_at < NOW() - INTERVAL '5 minutes')`).catch(() => {});
+    }
+    function callRow(r, meId) {
+      const other = r.caller_member_id === meId
+        ? { memberId: r.callee_member_id, username: r.callee_username, handle: r.callee_handle,
+            premium: isPremiumUser({ role: r.callee_role, plan: r.callee_plan, plan_expires_at: r.callee_expires }),
+            admin: r.callee_role === "admin" }
+        : { memberId: r.caller_member_id, username: r.caller_username, handle: r.caller_handle,
+            premium: isPremiumUser({ role: r.caller_role, plan: r.caller_plan, plan_expires_at: r.caller_expires }),
+            admin: r.caller_role === "admin" };
+      return {
+        id: r.id, status: r.status, direction: r.caller_member_id === meId ? "outgoing" : "incoming",
+        callerMemberId: r.caller_member_id, calleeMemberId: r.callee_member_id, other,
+        limitSeconds: r.limit_seconds, createdAt: r.created_at,
+        acceptedAt: r.accepted_at, expiresAt: r.expires_at,
+        endedAt: r.ended_at, endReason: r.end_reason || "",
+        serverNow: new Date().toISOString(),
+      };
+    }
+    const CALL_SELECT = `SELECT s.*,
+      cu.username AS caller_username, cu.handle AS caller_handle, cu.role AS caller_role,
+      cu.plan AS caller_plan, cu.plan_expires_at AS caller_expires,
+      tu.username AS callee_username, tu.handle AS callee_handle, tu.role AS callee_role,
+      tu.plan AS callee_plan, tu.plan_expires_at AS callee_expires
+      FROM call_sessions s
+      LEFT JOIN users cu ON cu.member_id = s.caller_member_id
+      LEFT JOIN users tu ON tu.member_id = s.callee_member_id`;
+    async function chatCallFor(user, callId) {
+      const r = await pool.query(CALL_SELECT + " WHERE s.id=$1", [callId]);
+      const row = r.rows[0];
+      if (!row || (row.caller_member_id !== user.member_id && row.callee_member_id !== user.member_id))
+        return null;
+      return row;
+    }
+
+    const isChatPath = p.startsWith("/api/chat/") || p.startsWith("/api/community/") ||
+      p === "/api/admin/chat" || p.startsWith("/api/admin/chat/") ||
+      p === "/api/admin/community" || p.startsWith("/api/admin/community/");
+    if (isChatPath) await purgeChatHistory().catch(() => {});
+
+    if (p === "/api/chat/bootstrap" && req.method === "GET") {
+      const user = await requireUser(req, res); if (!user) return;
+      const settings = await chatSettings();
+      const counts = await pool.query(
+        "SELECT room, COUNT(*)::int AS cnt FROM community_messages WHERE deleted=FALSE GROUP BY room");
+      const byRoom = Object.fromEntries(counts.rows.map((r) => [r.room, r.cnt]));
+      const mod = await chatModeration(user.member_id);
+      const conversations = await chatConversationList(user);
+      return sendJson(res, 200, {
+        settings,
+        rooms: CHAT_ROOMS.map(([key, label]) => ({ key, label, messages: byRoom[key] || 0 })),
+        conversations,
+        unreadTotal: conversations.reduce((sum, c) => sum + (c.unread || 0), 0),
+        wordLimit: planLimits(user).communityWords, premium: isPremiumUser(user),
+        admin: user.role === "admin",
+        mutedUntil: mod && mod.muted_until && new Date(mod.muted_until) > new Date() ? mod.muted_until : null,
+        blocked: Boolean(mod && mod.blocked),
+        retentionNote: "Messages reset every month. Only the last day of the previous month carries over.",
+      });
+    }
+    if (p === "/api/chat/users" && req.method === "GET") {
+      const user = await requireUser(req, res); if (!user) return;
+      const q = String(url.searchParams.get("q") || "").trim().toLowerCase().replace(/^@/, "");
+      if (q.length < 2) return sendJson(res, 200, { users: [] });
+      const rows = (await pool.query(
+        `SELECT member_id,username,handle,role,plan,plan_expires_at,last_active_at FROM users
+         WHERE member_id<>$1 AND (LOWER(username) LIKE $2 OR LOWER(handle) LIKE $3)
+         ORDER BY CASE WHEN LOWER(username)=$4 OR LOWER(handle)=$5 THEN 0 ELSE 1 END, last_active_at DESC
+         LIMIT 20`,
+        [user.member_id, "%" + q + "%", "%" + q + "%", q, "@" + q])).rows;
+      const users = [];
+      for (const u of rows) {
+        const row = chatUserRow(u);
+        row.blocked = await chatPairBlocked(user.member_id, u.member_id);
+        users.push(row);
+      }
+      return sendJson(res, 200, { users });
+    }
+    if (p === "/api/chat/conversations" && req.method === "GET") {
+      const user = await requireUser(req, res); if (!user) return;
+      return sendJson(res, 200, { conversations: await chatConversationList(user) });
+    }
+    if (p === "/api/chat/conversations" && req.method === "POST") {
+      const user = await requireUser(req, res); if (!user) return;
+      const settings = await chatSettings();
+      if (!settings.enabled)
+        return sendJson(res, 403, { code: "CHAT_DISABLED", error: "Chat is temporarily switched off by the admin." });
+      const b = await readBody(req);
+      const otherId = String(b.memberId || "").trim();
+      if (!otherId || otherId === user.member_id)
+        return sendJson(res, 400, { error: "Choose another member to message." });
+      const other = await chatUserByMemberId(otherId);
+      if (!other) return sendJson(res, 404, { error: "Member not found." });
+      if (await chatPairBlocked(user.member_id, otherId))
+        return sendJson(res, 403, { code: "CHAT_USER_BLOCKED",
+          error: "This conversation is blocked. Unblock the member to message again." });
+      const [a, bb] = [user.member_id, otherId].sort();
+      let conv = (await pool.query(
+        "SELECT * FROM chat_conversations WHERE member_a=$1 AND member_b=$2", [a, bb])).rows[0];
+      if (!conv) {
+        conv = (await pool.query(
+          "INSERT INTO chat_conversations (id,member_a,member_b) VALUES ($1,$2,$3) RETURNING *",
+          [crypto.randomUUID(), a, bb])).rows[0];
+      }
+      return sendJson(res, 200, { conversation: await chatConversationPayload(user, conv) });
+    }
+    const dmConvMatch = p.match(/^\/api\/chat\/conversations\/([0-9a-f-]{36})(\/messages|\/read)?$/i);
+    if (dmConvMatch && req.method === "GET" && dmConvMatch[2] === "/messages") {
+      const user = await requireUser(req, res); if (!user) return;
+      const conv = await chatConversationFor(user, dmConvMatch[1]);
+      if (!conv) return sendJson(res, 404, { error: "Conversation not found." });
+      const before = String(url.searchParams.get("before") || "");
+      const after = String(url.searchParams.get("after") || "");
+      let rows;
+      if (after) {
+        rows = (await pool.query(DM_SELECT +
+          " WHERE m.conversation_id=$1 AND m.created_at > $2 ORDER BY m.created_at ASC LIMIT 100",
+          [conv.id, after])).rows;
+        return sendJson(res, 200, { messages: rows.map(dmMsgRow), hasMore: false,
+          wordLimit: planLimits(user).communityWords, premium: isPremiumUser(user) });
+      }
+      rows = before
+        ? (await pool.query(DM_SELECT +
+            " WHERE m.conversation_id=$1 AND m.created_at < $2 ORDER BY m.created_at DESC LIMIT 51",
+            [conv.id, before])).rows
+        : (await pool.query(DM_SELECT +
+            " WHERE m.conversation_id=$1 ORDER BY m.created_at DESC LIMIT 51",
+            [conv.id])).rows;
+      const hasMore = rows.length > 50;
+      rows = rows.slice(0, 50).reverse();
+      await chatMarkRead(user, conv.id);
+      return sendJson(res, 200, { messages: rows.map(dmMsgRow), hasMore,
+        wordLimit: planLimits(user).communityWords, premium: isPremiumUser(user) });
+    }
+    if (dmConvMatch && req.method === "POST" && dmConvMatch[2] === "/read") {
+      const user = await requireUser(req, res); if (!user) return;
+      const conv = await chatConversationFor(user, dmConvMatch[1]);
+      if (!conv) return sendJson(res, 404, { error: "Conversation not found." });
+      await chatMarkRead(user, conv.id);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (dmConvMatch && req.method === "POST" && dmConvMatch[2] === "/messages") {
+      const user = await requireUser(req, res); if (!user) return;
+      const settings = await chatSettings();
+      if (!settings.enabled)
+        return sendJson(res, 403, { code: "CHAT_DISABLED", error: "Chat is temporarily switched off by the admin." });
+      const conv = await chatConversationFor(user, dmConvMatch[1]);
+      if (!conv) return sendJson(res, 404, { error: "Conversation not found." });
+      const otherId = conv.member_a === user.member_id ? conv.member_b : conv.member_a;
+      if (await chatPairBlocked(user.member_id, otherId))
+        return sendJson(res, 403, { code: "CHAT_USER_BLOCKED",
+          error: "This conversation is blocked. Unblock the member to message again." });
+      const b = await readBody(req);
+      const body = String(b.body || "").replace(/\s+/g, " ").trim();
+      const invalid = await chatValidatePost(user, body);
+      if (invalid) return sendChatError(res, invalid);
+      const dup = await pool.query(
+        `SELECT 1 FROM direct_messages WHERE conversation_id=$1 AND sender_member_id=$2
+           AND LOWER(body)=LOWER($3) AND deleted=FALSE
+           AND created_at > NOW() - INTERVAL '2 minutes' LIMIT 1`,
+        [conv.id, user.member_id, body]);
+      if (dup.rowCount)
+        return sendJson(res, 409, { code: "CHAT_DUPLICATE",
+          error: "You just sent this same message. Please add something new." });
+      const ins = await pool.query(
+        `INSERT INTO direct_messages (id,conversation_id,sender_member_id,username,handle,body,word_count)
+         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+        [crypto.randomUUID(), conv.id, user.member_id,
+         user.username || String(user.handle || "").replace(/^@/, ""), user.handle || "",
+         body, chatWordCount(body)]);
+      await pool.query("UPDATE chat_conversations SET last_message_at=NOW() WHERE id=$1", [conv.id]);
+      await chatMarkRead(user, conv.id);
+      const row = (await pool.query(DM_SELECT + " WHERE m.id=$1", [ins.rows[0].id])).rows[0];
+      return sendJson(res, 201, { message: dmMsgRow(row) });
+    }
+    const dmMsgMatch = p.match(/^\/api\/chat\/direct-messages\/([0-9a-f-]{36})(\/report)?$/i);
+    if (dmMsgMatch && req.method === "DELETE" && !dmMsgMatch[2]) {
+      const user = await requireUser(req, res); if (!user) return;
+      const msg = (await pool.query("SELECT * FROM direct_messages WHERE id=$1", [dmMsgMatch[1]])).rows[0];
+      if (!msg) return sendJson(res, 404, { error: "Message not found." });
+      if (msg.sender_member_id !== user.member_id && user.role !== "admin")
+        return sendJson(res, 403, { error: "You can delete only your own messages." });
+      await pool.query("UPDATE direct_messages SET deleted=TRUE, deleted_by=$2 WHERE id=$1",
+        [msg.id, user.member_id]);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (dmMsgMatch && req.method === "POST" && dmMsgMatch[2]) {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const msg = (await pool.query(
+        "SELECT * FROM direct_messages WHERE id=$1 AND deleted=FALSE", [dmMsgMatch[1]])).rows[0];
+      if (!msg) return sendJson(res, 404, { error: "Message not found." });
+      const conv = await chatConversationFor(user, msg.conversation_id);
+      if (!conv) return sendJson(res, 403, { error: "You cannot report a message outside your conversations." });
+      if (msg.sender_member_id === user.member_id)
+        return sendJson(res, 400, { error: "You cannot report your own message." });
+      try {
+        await pool.query(
+          `INSERT INTO community_reports
+             (id,message_id,reporter_member_id,reason,message_kind,conversation_id,
+              reported_member_id,body_snapshot,username_snapshot,handle_snapshot,room_snapshot)
+           VALUES ($1,$2,$3,$4,'direct',$5,$6,$7,$8,$9,'personal')`,
+          [crypto.randomUUID(), msg.id, user.member_id, String(b.reason || "").slice(0, 200),
+           msg.conversation_id, msg.sender_member_id, msg.body, msg.username, msg.handle]);
+      } catch (err) {
+        if (err && err.code === "23505")
+          return sendJson(res, 409, { error: "You already reported this message. The admin will review it." });
+        throw err;
+      }
+      await pool.query("UPDATE direct_messages SET report_count=report_count+1 WHERE id=$1", [msg.id]);
+      return sendJson(res, 201, { ok: true, message: "Reported. The admin will review this message." });
+    }
+    const chatUserAction = p.match(/^\/api\/chat\/users\/([^/]+)\/(block|report)$/);
+    if (chatUserAction && req.method === "POST") {
+      const user = await requireUser(req, res); if (!user) return;
+      const targetId = decodeURIComponent(chatUserAction[1]);
+      const b = await readBody(req);
+      if (!targetId || targetId === user.member_id)
+        return sendJson(res, 400, { error: "Choose another member." });
+      const target = await chatUserByMemberId(targetId);
+      if (!target) return sendJson(res, 404, { error: "Member not found." });
+      if (chatUserAction[2] === "block") {
+        if (target.role === "admin" && b.blocked !== false)
+          return sendJson(res, 400, { error: "The admin account cannot be blocked. Report the concern instead." });
+        if (b.blocked === false) {
+          await pool.query(
+            "DELETE FROM chat_user_blocks WHERE blocker_member_id=$1 AND blocked_member_id=$2",
+            [user.member_id, targetId]);
+          return sendJson(res, 200, { ok: true, blocked: false });
+        }
+        await pool.query(
+          `INSERT INTO chat_user_blocks (blocker_member_id,blocked_member_id) VALUES ($1,$2)
+           ON CONFLICT (blocker_member_id,blocked_member_id) DO NOTHING`,
+          [user.member_id, targetId]);
+        return sendJson(res, 200, { ok: true, blocked: true });
+      }
+      const existing = await pool.query(
+        `SELECT 1 FROM community_reports WHERE reporter_member_id=$1 AND reported_member_id=$2
+           AND message_kind='user' AND status='open' LIMIT 1`,
+        [user.member_id, targetId]);
+      if (existing.rowCount)
+        return sendJson(res, 409, { error: "You already reported this member. The admin will review it." });
+      await pool.query(
+        `INSERT INTO community_reports
+           (id,message_id,reporter_member_id,reason,message_kind,reported_member_id,
+            username_snapshot,handle_snapshot,room_snapshot)
+         VALUES ($1,$2,$3,$4,'user',$5,$6,$7,'personal')`,
+        [crypto.randomUUID(), crypto.randomUUID(), user.member_id,
+         String(b.reason || "").slice(0, 200), targetId,
+         target.username || "", target.handle || ""]);
+      return sendJson(res, 201, { ok: true, message: "Reported. The admin will review this member." });
+    }
+
+    /* Group rooms (existing /api/community paths kept working) */
+    if ((p === "/api/community/rooms" || p === "/api/chat/rooms") && req.method === "GET") {
       const user = await requireUser(req, res); if (!user) return;
       const counts = await pool.query(
         "SELECT room, COUNT(*)::int AS cnt FROM community_messages WHERE deleted=FALSE GROUP BY room");
       const byRoom = Object.fromEntries(counts.rows.map((r) => [r.room, r.cnt]));
-      const mod = await communityModeration(user.member_id);
+      const mod = await chatModeration(user.member_id);
       return sendJson(res, 200, {
-        rooms: COMMUNITY_ROOMS.map(([key, label]) => ({ key, label, messages: byRoom[key] || 0 })),
+        rooms: CHAT_ROOMS.map(([key, label]) => ({ key, label, messages: byRoom[key] || 0 })),
         wordLimit: planLimits(user).communityWords, premium: isPremiumUser(user),
         admin: user.role === "admin",
         mutedUntil: mod && mod.muted_until && new Date(mod.muted_until) > new Date() ? mod.muted_until : null,
         blocked: Boolean(mod && mod.blocked),
       });
     }
-    if (p === "/api/community/messages" && req.method === "GET") {
+    if ((p === "/api/community/messages" || p === "/api/chat/group/messages") && req.method === "GET") {
       const user = await requireUser(req, res); if (!user) return;
       const room = String(url.searchParams.get("room") || "general").toLowerCase();
-      if (!COMMUNITY_ROOMS.some(([k]) => k === room))
-        return sendJson(res, 400, { error: "Unknown community room." });
-      await communitySeedToday(room).catch(() => {});
+      if (!CHAT_ROOMS.some(([k]) => k === room))
+        return sendJson(res, 400, { error: "Unknown group." });
+      await chatSeedToday(room).catch(() => {});
+      const before = String(url.searchParams.get("before") || "");
       const after = String(url.searchParams.get("after") || "");
-      const rows = after
-        ? (await pool.query(COMMUNITY_SELECT +
-            " WHERE m.room=$1 AND m.created_at > $2 ORDER BY m.created_at ASC LIMIT 100",
-            [room, after])).rows
-        : (await pool.query(COMMUNITY_SELECT +
-            " WHERE m.room=$1 ORDER BY m.created_at DESC LIMIT 80", [room])).rows.reverse();
-      return sendJson(res, 200, { room, messages: rows.map(communityRow),
+      if (after) {
+        const rows = (await pool.query(GROUP_SELECT +
+          " WHERE m.room=$1 AND m.created_at > $2 ORDER BY m.created_at ASC LIMIT 100",
+          [room, after])).rows;
+        return sendJson(res, 200, { room, messages: rows.map(groupMsgRow), hasMore: false,
+          wordLimit: planLimits(user).communityWords, premium: isPremiumUser(user) });
+      }
+      let rows = before
+        ? (await pool.query(GROUP_SELECT +
+            " WHERE m.room=$1 AND m.created_at < $2 ORDER BY m.created_at DESC LIMIT 51",
+            [room, before])).rows
+        : (await pool.query(GROUP_SELECT +
+            " WHERE m.room=$1 ORDER BY m.created_at DESC LIMIT 51", [room])).rows;
+      const hasMore = rows.length > 50;
+      rows = rows.slice(0, 50).reverse();
+      return sendJson(res, 200, { room, messages: rows.map(groupMsgRow), hasMore,
         wordLimit: planLimits(user).communityWords, premium: isPremiumUser(user) });
     }
-    if (p === "/api/community/messages" && req.method === "POST") {
+    if ((p === "/api/community/messages" || p === "/api/chat/group/messages") && req.method === "POST") {
       const user = await requireUser(req, res); if (!user) return;
+      const settings = await chatSettings();
+      if (!settings.enabled)
+        return sendJson(res, 403, { code: "CHAT_DISABLED", error: "Chat is temporarily switched off by the admin." });
       const b = await readBody(req);
       const room = String(b.room || "general").toLowerCase();
       const body = String(b.body || "").replace(/\s+/g, " ").trim();
-      if (!COMMUNITY_ROOMS.some(([k]) => k === room))
-        return sendJson(res, 400, { error: "Unknown community room." });
-      if (!body) return sendJson(res, 400, { error: "Write a message first." });
-      if (body.length > 1000)
-        return sendJson(res, 400, { error: "Message is too long. Keep it short and clear." });
-      const words = communityWordCount(body);
-      const limit = planLimits(user).communityWords;
-      if (words > limit)
-        return sendJson(res, 403, { code: "COMMUNITY_WORD_LIMIT", premiumRequired: !isPremiumUser(user),
-          wordLimit: limit, wordCount: words,
-          error: isPremiumUser(user)
-            ? "Premium messages can be up to " + limit + " words. Yours is " + words + " words — please shorten it."
-            : "Free messages can be up to " + limit + " words. Yours is " + words + " words — shorten it, or upgrade to Premium for " + PLAN_LIMITS.premium.communityWords + " words." });
-      const hit = communityFilterHit(body);
-      if (hit === "abuse")
-        return sendJson(res, 400, { code: "COMMUNITY_FILTER",
-          error: "This message was blocked by the community word filter. Please keep the language respectful." });
-      if (hit === "selling")
-        return sendJson(res, 400, { code: "COMMUNITY_FILTER",
-          error: "Signal-selling and guaranteed-profit claims are not allowed in Parth Vision Community. Share learning and process, not promises." });
-      if (hit === "link")
-        return sendJson(res, 400, { code: "COMMUNITY_FILTER",
-          error: "Links are not allowed in community chat. Write your point in plain text." });
-      const mod = await communityModeration(user.member_id);
-      if (mod && mod.blocked)
-        return sendJson(res, 403, { code: "COMMUNITY_BLOCKED",
-          error: "Your community access is blocked by the admin. Contact Parth Vision if you believe this is a mistake." });
-      if (mod && mod.muted_until && new Date(mod.muted_until) > new Date())
-        return sendJson(res, 403, { code: "COMMUNITY_MUTED", mutedUntil: mod.muted_until,
-          error: "You are muted in community chat until " + new Date(mod.muted_until).toLocaleString("en-IN") + "." });
-      if (user.role !== "admin" && communityRateLimited(user.member_id))
-        return sendJson(res, 429, { code: "COMMUNITY_RATE_LIMIT",
-          error: "You are posting too fast. Please wait a minute before the next message." });
+      if (!CHAT_ROOMS.some(([k]) => k === room))
+        return sendJson(res, 400, { error: "Unknown group." });
+      const invalid = await chatValidatePost(user, body);
+      if (invalid) return sendChatError(res, invalid);
       const dup = await pool.query(
         `SELECT 1 FROM community_messages WHERE member_id=$1 AND LOWER(body)=LOWER($2)
          AND deleted=FALSE AND created_at > NOW() - INTERVAL '2 minutes' LIMIT 1`,
         [user.member_id, body]);
       if (dup.rowCount)
-        return sendJson(res, 409, { code: "COMMUNITY_DUPLICATE",
+        return sendJson(res, 409, { code: "CHAT_DUPLICATE",
           error: "You just posted this same message. Please add something new." });
       const ins = await pool.query(
         `INSERT INTO community_messages (id,room,member_id,username,handle,body,word_count)
          VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
         [crypto.randomUUID(), room, user.member_id,
-         user.username || String(user.handle || "").replace(/^@/, ""), user.handle || "", body, words]);
-      const row = (await pool.query(COMMUNITY_SELECT + " WHERE m.id=$1", [ins.rows[0].id])).rows[0];
-      return sendJson(res, 201, { message: communityRow(row) });
+         user.username || String(user.handle || "").replace(/^@/, ""), user.handle || "",
+         body, chatWordCount(body)]);
+      const row = (await pool.query(GROUP_SELECT + " WHERE m.id=$1", [ins.rows[0].id])).rows[0];
+      return sendJson(res, 201, { message: groupMsgRow(row) });
     }
-    const communityMsgMatch = p.match(/^\/api\/community\/messages\/([0-9a-f-]{36})(\/report)?$/i);
-    if (communityMsgMatch && req.method === "DELETE" && !communityMsgMatch[2]) {
+    const groupMsgMatch = p.match(/^\/api\/(?:community|chat\/group)\/messages\/([0-9a-f-]{36})(\/report)?$/i);
+    if (groupMsgMatch && req.method === "DELETE" && !groupMsgMatch[2]) {
       const user = await requireUser(req, res); if (!user) return;
-      const r = await pool.query("SELECT * FROM community_messages WHERE id=$1", [communityMsgMatch[1]]);
-      if (!r.rowCount) return sendJson(res, 404, { error: "Message not found." });
-      const msg = r.rows[0];
+      const msg = (await pool.query("SELECT * FROM community_messages WHERE id=$1", [groupMsgMatch[1]])).rows[0];
+      if (!msg) return sendJson(res, 404, { error: "Message not found." });
       if (msg.member_id !== user.member_id && user.role !== "admin")
         return sendJson(res, 403, { error: "You can delete only your own messages." });
       await pool.query("UPDATE community_messages SET deleted=TRUE, deleted_by=$2 WHERE id=$1",
         [msg.id, user.member_id]);
       return sendJson(res, 200, { ok: true });
     }
-    if (communityMsgMatch && req.method === "POST" && communityMsgMatch[2]) {
+    if (groupMsgMatch && req.method === "POST" && groupMsgMatch[2]) {
       const user = await requireUser(req, res); if (!user) return;
       const b = await readBody(req);
-      const r = await pool.query("SELECT * FROM community_messages WHERE id=$1 AND deleted=FALSE",
-        [communityMsgMatch[1]]);
-      if (!r.rowCount) return sendJson(res, 404, { error: "Message not found." });
-      if (r.rows[0].member_id === user.member_id)
+      const msg = (await pool.query(
+        "SELECT * FROM community_messages WHERE id=$1 AND deleted=FALSE", [groupMsgMatch[1]])).rows[0];
+      if (!msg) return sendJson(res, 404, { error: "Message not found." });
+      if (msg.member_id === user.member_id)
         return sendJson(res, 400, { error: "You cannot report your own message." });
-      if (r.rows[0].is_guide)
+      if (msg.is_guide)
         return sendJson(res, 400, { error: "Guide questions cannot be reported." });
       try {
         await pool.query(
-          "INSERT INTO community_reports (id,message_id,reporter_member_id,reason) VALUES ($1,$2,$3,$4)",
-          [crypto.randomUUID(), r.rows[0].id, user.member_id, String(b.reason || "").slice(0, 200)]);
+          `INSERT INTO community_reports
+             (id,message_id,reporter_member_id,reason,message_kind,reported_member_id,
+              body_snapshot,username_snapshot,handle_snapshot,room_snapshot)
+           VALUES ($1,$2,$3,$4,'group',$5,$6,$7,$8,$9)`,
+          [crypto.randomUUID(), msg.id, user.member_id, String(b.reason || "").slice(0, 200),
+           msg.member_id, msg.body, msg.username, msg.handle, msg.room]);
       } catch (err) {
         if (err && err.code === "23505")
           return sendJson(res, 409, { error: "You already reported this message. The admin will review it." });
         throw err;
       }
-      await pool.query("UPDATE community_messages SET report_count=report_count+1 WHERE id=$1",
-        [r.rows[0].id]);
+      await pool.query("UPDATE community_messages SET report_count=report_count+1 WHERE id=$1", [msg.id]);
       return sendJson(res, 201, { ok: true, message: "Reported. The admin will review this message." });
     }
-    if (p === "/api/admin/community" && req.method === "GET") {
+
+    /* Audio calls: create / incoming / actions / signaling */
+    if (p === "/api/chat/calls" && req.method === "POST") {
+      const user = await requireUser(req, res); if (!user) return;
+      const settings = await chatSettings();
+      if (!settings.enabled)
+        return sendJson(res, 403, { code: "CHAT_DISABLED", error: "Chat and calling are temporarily switched off by the admin." });
+      const b = await readBody(req);
+      const calleeId = String(b.calleeMemberId || "").trim();
+      if (!calleeId || calleeId === user.member_id)
+        return sendJson(res, 400, { error: "Choose another member to call." });
+      const callee = await chatUserByMemberId(calleeId);
+      if (!callee) return sendJson(res, 404, { error: "Member not found." });
+      if (await chatPairBlocked(user.member_id, calleeId))
+        return sendJson(res, 403, { code: "CHAT_USER_BLOCKED",
+          error: "This member is blocked, so the call cannot start." });
+      const mod = await chatModeration(user.member_id);
+      if (mod && mod.blocked)
+        return sendJson(res, 403, { code: "CHAT_BLOCKED",
+          error: "Your chat access is blocked by the admin, so calling is not available." });
+      if (mod && mod.muted_until && new Date(mod.muted_until) > new Date())
+        return sendJson(res, 403, { code: "CHAT_MUTED", mutedUntil: mod.muted_until,
+          error: "You are muted in chat until " + new Date(mod.muted_until).toLocaleString("en-IN") + ", so calling is paused too." });
+      await chatExpireCalls();
+      const busy = await pool.query(
+        `SELECT 1 FROM call_sessions WHERE status IN ('ringing','active')
+           AND (caller_member_id IN ($1,$2) OR callee_member_id IN ($1,$2)) LIMIT 1`,
+        [user.member_id, calleeId]);
+      if (busy.rowCount)
+        return sendJson(res, 409, { code: "CALL_BUSY",
+          error: "A call is already in progress. End it before starting another call." });
+      if (settings.callGapMinutes > 0) {
+        const recent = (await pool.query(
+          `SELECT ended_at FROM call_sessions
+           WHERE accepted_at IS NOT NULL AND ended_at IS NOT NULL
+             AND (caller_member_id IN ($1,$2) OR callee_member_id IN ($1,$2))
+           ORDER BY ended_at DESC LIMIT 1`,
+          [user.member_id, calleeId])).rows[0];
+        if (recent) {
+          const waitMs = new Date(recent.ended_at).getTime() +
+            settings.callGapMinutes * 60000 - Date.now();
+          if (waitMs > 0)
+            return sendJson(res, 429, { code: "CALL_GAP", retryAfterSeconds: Math.ceil(waitMs / 1000),
+              error: "Please wait " + Math.ceil(waitMs / 1000) + " seconds before the next call. " +
+                "There is a " + settings.callGapMinutes + "-minute gap between calls." });
+        }
+      }
+      const callerMinutes = isPremiumUser(user) ? settings.premiumCallMinutes : settings.freeCallMinutes;
+      const calleeMinutes = isPremiumUser(callee) ? settings.premiumCallMinutes : settings.freeCallMinutes;
+      const limitSeconds = Math.min(callerMinutes, calleeMinutes) * 60;
+      const ins = await pool.query(
+        `INSERT INTO call_sessions (id,caller_member_id,callee_member_id,status,limit_seconds)
+         VALUES ($1,$2,$3,'ringing',$4) RETURNING id`,
+        [crypto.randomUUID(), user.member_id, calleeId, limitSeconds]);
+      const row = await chatCallFor(user, ins.rows[0].id);
+      return sendJson(res, 201, { call: callRow(row, user.member_id), settings });
+    }
+    if (p === "/api/chat/calls/incoming" && req.method === "GET") {
+      const user = await requireUser(req, res); if (!user) return;
+      await chatExpireCalls();
+      const rows = (await pool.query(CALL_SELECT +
+        ` WHERE (s.callee_member_id=$1 AND s.status='ringing')
+             OR ((s.caller_member_id=$1 OR s.callee_member_id=$1) AND s.status='active')
+           ORDER BY s.created_at DESC LIMIT 5`, [user.member_id])).rows;
+      const conversations = await chatConversationList(user);
+      return sendJson(res, 200, {
+        calls: rows.map((r) => callRow(r, user.member_id)),
+        unreadTotal: conversations.reduce((sum, c) => sum + (c.unread || 0), 0),
+      });
+    }
+    const callMatch = p.match(/^\/api\/chat\/calls\/([0-9a-f-]{36})(\/action|\/signals)?$/i);
+    if (callMatch && req.method === "GET" && !callMatch[2]) {
+      const user = await requireUser(req, res); if (!user) return;
+      await chatExpireCalls();
+      const row = await chatCallFor(user, callMatch[1]);
+      if (!row) return sendJson(res, 404, { error: "Call not found." });
+      return sendJson(res, 200, { call: callRow(row, user.member_id) });
+    }
+    if (callMatch && req.method === "POST" && callMatch[2] === "/action") {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const action = String(b.action || "");
+      await chatExpireCalls();
+      const row = await chatCallFor(user, callMatch[1]);
+      if (!row) return sendJson(res, 404, { error: "Call not found." });
+      if (action === "accept") {
+        if (row.callee_member_id !== user.member_id || row.status !== "ringing")
+          return sendJson(res, 409, { error: "This call can no longer be accepted." });
+        await pool.query(
+          `UPDATE call_sessions SET status='active', accepted_at=NOW(),
+             expires_at=NOW() + ($2 || ' seconds')::interval WHERE id=$1`,
+          [row.id, String(row.limit_seconds)]);
+      } else if (action === "reject") {
+        if (row.callee_member_id !== user.member_id || row.status !== "ringing")
+          return sendJson(res, 409, { error: "This call can no longer be rejected." });
+        await pool.query(
+          "UPDATE call_sessions SET status='rejected', ended_at=NOW(), end_reason='rejected' WHERE id=$1",
+          [row.id]);
+        await pool.query("DELETE FROM call_signals WHERE call_id=$1", [row.id]).catch(() => {});
+      } else if (action === "cancel") {
+        if (row.caller_member_id !== user.member_id || row.status !== "ringing")
+          return sendJson(res, 409, { error: "This call can no longer be cancelled." });
+        await pool.query(
+          "UPDATE call_sessions SET status='cancelled', ended_at=NOW(), end_reason='cancelled' WHERE id=$1",
+          [row.id]);
+        await pool.query("DELETE FROM call_signals WHERE call_id=$1", [row.id]).catch(() => {});
+      } else if (action === "end") {
+        if (!["ringing","active"].includes(row.status))
+          return sendJson(res, 200, { call: callRow(row, user.member_id) });
+        await pool.query(
+          "UPDATE call_sessions SET status='ended', ended_at=NOW(), end_reason='ended' WHERE id=$1",
+          [row.id]);
+        await pool.query("DELETE FROM call_signals WHERE call_id=$1", [row.id]).catch(() => {});
+      } else {
+        return sendJson(res, 400, { error: "Unknown call action." });
+      }
+      const fresh = await chatCallFor(user, row.id);
+      return sendJson(res, 200, { call: callRow(fresh, user.member_id) });
+    }
+    if (callMatch && req.method === "POST" && callMatch[2] === "/signals") {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const type = String(b.type || "");
+      if (!["offer","answer","ice"].includes(type))
+        return sendJson(res, 400, { error: "Unknown signal type." });
+      const payload = JSON.stringify(b.payload ?? null);
+      if (payload.length > 30000)
+        return sendJson(res, 400, { error: "Signal is too large." });
+      await chatExpireCalls();
+      const row = await chatCallFor(user, callMatch[1]);
+      if (!row) return sendJson(res, 404, { error: "Call not found." });
+      if (!["ringing","active"].includes(row.status))
+        return sendJson(res, 409, { code: "CALL_ENDED", error: "This call has ended." });
+      const ins = await pool.query(
+        `INSERT INTO call_signals (call_id,sender_member_id,signal_type,payload)
+         VALUES ($1,$2,$3,$4) RETURNING id`,
+        [row.id, user.member_id, type, payload]);
+      return sendJson(res, 201, { ok: true, signalId: Number(ins.rows[0].id) });
+    }
+    if (callMatch && req.method === "GET" && callMatch[2] === "/signals") {
+      const user = await requireUser(req, res); if (!user) return;
+      await chatExpireCalls();
+      const row = await chatCallFor(user, callMatch[1]);
+      if (!row) return sendJson(res, 404, { error: "Call not found." });
+      const after = Math.max(0, Number(url.searchParams.get("after") || 0) || 0);
+      const rows = (await pool.query(
+        `SELECT id, signal_type, payload, created_at FROM call_signals
+         WHERE call_id=$1 AND sender_member_id<>$2 AND id>$3
+         ORDER BY id ASC LIMIT 100`,
+        [row.id, user.member_id, after])).rows;
+      return sendJson(res, 200, {
+        call: callRow(row, user.member_id),
+        signals: rows.map((s) => {
+          let payload = null;
+          try { payload = JSON.parse(s.payload); } catch { payload = null; }
+          return { id: Number(s.id), type: s.signal_type, payload, createdAt: s.created_at };
+        }),
+      });
+    }
+
+    /* Admin: chat + calling control */
+    if ((p === "/api/admin/chat" || p === "/api/admin/community") && req.method === "GET") {
       const admin = await requireAdmin(req, res); if (!admin) return;
+      await chatExpireCalls();
       const reports = await pool.query(
         `SELECT r.id, r.reason, r.status, r.created_at, r.reporter_member_id,
-                m.id AS message_id, m.room, m.body, m.username, m.handle, m.member_id, m.report_count
-         FROM community_reports r JOIN community_messages m ON m.id = r.message_id
+                r.message_id, r.message_kind, r.conversation_id, r.reported_member_id,
+                COALESCE(NULLIF(r.body_snapshot,''), m.body, d.body, '') AS body,
+                COALESCE(NULLIF(r.username_snapshot,''), m.username, d.username, '') AS username,
+                COALESCE(NULLIF(r.handle_snapshot,''), m.handle, d.handle, '') AS handle,
+                COALESCE(NULLIF(r.room_snapshot,''), m.room, 'personal') AS room,
+                COALESCE(m.report_count, d.report_count, 1) AS report_count,
+                COALESCE(r.reported_member_id, m.member_id, d.sender_member_id) AS member_id
+         FROM community_reports r
+         LEFT JOIN community_messages m ON m.id = r.message_id
+         LEFT JOIN direct_messages d ON d.id = r.message_id
          WHERE r.status='open' ORDER BY r.created_at DESC LIMIT 100`);
       const moderated = await pool.query(
         `SELECT * FROM community_moderation
          WHERE blocked=TRUE OR (muted_until IS NOT NULL AND muted_until > NOW())
          ORDER BY updated_at DESC LIMIT 100`);
-      return sendJson(res, 200, { reports: reports.rows, moderated: moderated.rows });
+      const activityUsers = (await pool.query(
+        `SELECT member_id, username, handle, role, plan, last_active_at, created_at
+         FROM users ORDER BY last_active_at DESC LIMIT 50`)).rows;
+      const groupCounts = Object.fromEntries((await pool.query(
+        "SELECT member_id, COUNT(*)::int AS cnt, MAX(created_at) AS last_at FROM community_messages WHERE deleted=FALSE GROUP BY member_id"
+      )).rows.map((x) => [x.member_id, x]));
+      const directCounts = Object.fromEntries((await pool.query(
+        "SELECT sender_member_id AS member_id, COUNT(*)::int AS cnt, MAX(created_at) AS last_at FROM direct_messages WHERE deleted=FALSE GROUP BY sender_member_id"
+      )).rows.map((x) => [x.member_id, x]));
+      const callCounts = {};
+      for (const row of (await pool.query(
+        "SELECT caller_member_id, callee_member_id, created_at FROM call_sessions")).rows) {
+        for (const id of [row.caller_member_id, row.callee_member_id]) {
+          if (!callCounts[id]) callCounts[id] = { cnt: 0, last_at: null };
+          callCounts[id].cnt++;
+          if (!callCounts[id].last_at || row.created_at > callCounts[id].last_at)
+            callCounts[id].last_at = row.created_at;
+        }
+      }
+      const reportCounts = Object.fromEntries((await pool.query(
+        "SELECT reported_member_id AS member_id, COUNT(*)::int AS cnt FROM community_reports WHERE status='open' AND reported_member_id IS NOT NULL GROUP BY reported_member_id"
+      )).rows.map((x) => [x.member_id, x.cnt]));
+      const activityRows = activityUsers.map((u) => {
+        const lastCandidates = [groupCounts[u.member_id]?.last_at,
+          directCounts[u.member_id]?.last_at, callCounts[u.member_id]?.last_at,
+          u.last_active_at].filter(Boolean).map((x) => new Date(x).getTime());
+        return {
+          memberId: u.member_id, username: u.username, handle: u.handle,
+          role: u.role, plan: u.plan, lastActiveAt: u.last_active_at,
+          groupMessages: groupCounts[u.member_id]?.cnt || 0,
+          directMessages: directCounts[u.member_id]?.cnt || 0,
+          calls: callCounts[u.member_id]?.cnt || 0,
+          openReports: reportCounts[u.member_id] || 0,
+          _sortAt: Math.max(...lastCandidates, 0),
+        };
+      }).sort((a, b) => b._sortAt - a._sortAt)
+        .map(({ _sortAt, ...rest }) => rest);
+      const calls = await pool.query(CALL_SELECT + " ORDER BY s.created_at DESC LIMIT 50");
+      const stats = (await pool.query(
+        `SELECT
+           (SELECT COUNT(*)::int FROM community_messages WHERE deleted=FALSE) AS group_messages,
+           (SELECT COUNT(*)::int FROM direct_messages WHERE deleted=FALSE) AS direct_messages,
+           (SELECT COUNT(*)::int FROM chat_conversations) AS conversations,
+           (SELECT COUNT(*)::int FROM call_sessions WHERE status IN ('ringing','active')) AS live_calls,
+           (SELECT COUNT(*)::int FROM call_sessions) AS total_calls,
+           (SELECT COUNT(*)::int FROM community_reports WHERE status='open') AS open_reports`
+      )).rows[0];
+      return sendJson(res, 200, {
+        settings: await chatSettings(),
+        reports: reports.rows, moderated: moderated.rows,
+        activity: activityRows,
+        calls: calls.rows.map((r) => ({
+          id: r.id, status: r.status, limitSeconds: r.limit_seconds,
+          caller: { memberId: r.caller_member_id, username: r.caller_username, handle: r.caller_handle },
+          callee: { memberId: r.callee_member_id, username: r.callee_username, handle: r.callee_handle },
+          createdAt: r.created_at, acceptedAt: r.accepted_at, endedAt: r.ended_at,
+          endReason: r.end_reason || "",
+          durationSeconds: r.accepted_at && r.ended_at
+            ? Math.max(0, Math.round((new Date(r.ended_at) - new Date(r.accepted_at)) / 1000)) : null,
+        })),
+        stats: {
+          groupMessages: stats.group_messages, directMessages: stats.direct_messages,
+          conversations: stats.conversations, liveCalls: stats.live_calls,
+          totalCalls: stats.total_calls, openReports: stats.open_reports,
+        },
+        privacyNote: "Activity shows counts and call timing only. Personal message text is shown here only when a member reports it. Call audio is never recorded or stored.",
+      });
     }
-    if (p === "/api/admin/community/moderate" && req.method === "POST") {
+    if (p === "/api/admin/chat/settings" && req.method === "POST") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const b = await readBody(req);
+      const freeMin = Math.min(120, Math.max(1, Math.round(num(b.freeCallMinutes, 2))));
+      const premiumMin = Math.min(240, Math.max(1, Math.round(num(b.premiumCallMinutes, 30))));
+      const gapMin = Math.min(60, Math.max(0, Math.round(num(b.callGapMinutes, 1))));
+      const enabled = b.enabled !== false;
+      await pool.query(
+        `UPDATE app_config SET chat_enabled=$1, chat_free_call_minutes=$2,
+           chat_premium_call_minutes=$3, chat_call_gap_minutes=$4, updated_at=NOW() WHERE id=1`,
+        [enabled, freeMin, premiumMin, gapMin]);
+      await pool.query("INSERT INTO audit_logs (id,actor,action,details) VALUES ($1,$2,'chat-settings',$3)",
+        [crypto.randomUUID(), admin.email,
+         JSON.stringify({ enabled, freeMin, premiumMin, gapMin })]);
+      return sendJson(res, 200, { ok: true, settings: await chatSettings() });
+    }
+    if ((p === "/api/admin/chat/moderate" || p === "/api/admin/community/moderate") && req.method === "POST") {
       const admin = await requireAdmin(req, res); if (!admin) return;
       const b = await readBody(req);
       const memberId = String(b.memberId || "").trim();
@@ -2774,29 +3544,33 @@ ${articleHtml(t.article)}
          ["mute60","mute24h","unmute"].includes(action),
          ["block","unblock"].includes(action)]);
       await pool.query("INSERT INTO audit_logs (id,actor,action,details) VALUES ($1,$2,$3,$4)",
-        [crypto.randomUUID(), admin.email, "community-" + action,
+        [crypto.randomUUID(), admin.email, "chat-" + action,
          JSON.stringify({ memberId, handle: target.handle })]);
-      const mod = await communityModeration(memberId);
+      const mod = await chatModeration(memberId);
       return sendJson(res, 200, { ok: true, moderation: mod });
     }
-    const communityReportMatch = p.match(/^\/api\/admin\/community\/reports\/([0-9a-f-]{36})\/resolve$/i);
-    if (communityReportMatch && req.method === "POST") {
+    const chatReportResolve = p.match(/^\/api\/admin\/(?:chat|community)\/reports\/([0-9a-f-]{36})\/resolve$/i);
+    if (chatReportResolve && req.method === "POST") {
       const admin = await requireAdmin(req, res); if (!admin) return;
       const b = await readBody(req);
-      const r = await pool.query("SELECT * FROM community_reports WHERE id=$1", [communityReportMatch[1]]);
-      if (!r.rowCount) return sendJson(res, 404, { error: "Report not found." });
+      const report = (await pool.query(
+        "SELECT * FROM community_reports WHERE id=$1", [chatReportResolve[1]])).rows[0];
+      if (!report) return sendJson(res, 404, { error: "Report not found." });
       if (b.action === "delete-message") {
         await pool.query("UPDATE community_messages SET deleted=TRUE, deleted_by=$2 WHERE id=$1",
-          [r.rows[0].message_id, admin.member_id]);
+          [report.message_id, admin.member_id]);
+        await pool.query("UPDATE direct_messages SET deleted=TRUE, deleted_by=$2 WHERE id=$1",
+          [report.message_id, admin.member_id]);
         await pool.query(
           "UPDATE community_reports SET status='resolved' WHERE message_id=$1 AND status='open'",
-          [r.rows[0].message_id]);
+          [report.message_id]);
       } else {
         await pool.query("UPDATE community_reports SET status='dismissed' WHERE id=$1",
-          [communityReportMatch[1]]);
+          [report.id]);
       }
       return sendJson(res, 200, { ok: true });
     }
+
 
     /* Daily Work Log (admin/owner only) */
     async function seedWorkLog(){
@@ -3205,5 +3979,7 @@ ${articleHtml(t.article)}
 });
 
 initDb()
+  .then(() => { purgeChatHistory(true).catch(() => {});
+    setInterval(() => purgeChatHistory().catch(() => {}), 3600000); })
   .then(() => server.listen(PORT, () => console.log(`Parth Vision server running on ${PORT} (database ${pool ? "connected" : "unavailable"})`)))
   .catch((err) => { console.error("Database init failed:", err.message); process.exit(1); });

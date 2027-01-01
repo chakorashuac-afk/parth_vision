@@ -170,19 +170,62 @@ footer{border-top:1px solid var(--line);padding:52px 0 40px;color:var(--muted);f
 .modalCard{width:min(440px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:30px;box-shadow:0 30px 80px rgba(0,0,0,.5);max-height:92vh;overflow:auto}
 .authTabs{display:flex;gap:10px;margin:18px 0 6px}
 .hidden{display:none!important}
-/* Community Chat */
-.commIconBtn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:999px;border:1px solid var(--line);background:rgba(47,123,255,.08);color:var(--gold2);cursor:pointer}
+/* Chat v2 popup + audio calls */
+body.pvChatOpenBody{overflow:hidden}
+.commIconBtn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:999px;border:1px solid var(--line);background:rgba(47,123,255,.08);color:var(--gold2);cursor:pointer}
 .commIconBtn:hover{border-color:var(--gold);color:var(--gold)}
-.commRooms{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
-.commRoom{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:800;cursor:pointer;font-family:inherit;font-size:14px}
-.commRoom.active{background:linear-gradient(90deg,rgba(232,182,76,.25),rgba(47,123,255,.18));color:var(--gold2);border-color:rgba(232,182,76,.55)}
-.commList{display:flex;flex-direction:column;gap:12px;max-height:56vh;overflow-y:auto;padding:6px 2px;scroll-behavior:smooth}
-.commMsg{display:flex;gap:11px;align-items:flex-start}
+.pvChatUnreadBadge{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--red,#e5484d);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid var(--bg)}
+body.pvChatOpenBody .pvHelpBtn,body.pvChatOpenBody .pvHelpPanel{display:none!important}
+.pvChatOverlay{position:fixed;inset:0;z-index:120;background:rgba(2,5,12,.78);display:grid;place-items:center;padding:18px}
+.pvChatOverlay.hidden,.pvCallOverlay.hidden{display:none!important}
+.pvChatPanel{width:min(980px,100%);height:min(760px,calc(100dvh - 36px));display:flex;flex-direction:column;background:var(--bg2);border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);overflow:hidden}
+.pvChatHead{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:rgba(13,24,52,.65)}
+.pvChatTabs{display:flex;gap:6px;background:rgba(4,7,15,.65);border:1px solid var(--line);border-radius:999px;padding:4px}
+.pvChatTabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:800;padding:8px 18px;border-radius:999px;cursor:pointer}
+.pvChatTabs button.active{background:linear-gradient(90deg,rgba(232,182,76,.3),rgba(47,123,255,.22));color:var(--gold2)}
+.pvChatPlan{margin-left:auto;color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
+.pvChatIconBtn{width:38px;height:38px;flex:none;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;font-size:16px}
+.pvChatIconBtn:hover{border-color:var(--gold);color:var(--gold)}
+.pvChatBody{flex:1;min-height:0;display:grid;grid-template-columns:340px 1fr}
+.pvChatListPane{border-right:1px solid var(--line);overflow-y:auto;padding:14px;background:rgba(4,7,15,.35)}
+.pvChatThreadPane{min-width:0;display:flex;flex-direction:column;min-height:0;padding:0!important;margin:0}
+.pvChatSearch{margin-bottom:12px}
+.pvChatSearch input{width:100%;box-sizing:border-box}
+.pvChatSearchList{margin-top:8px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pvChatRules{color:var(--muted);font-size:12.5px;line-height:1.55;margin:0 0 12px}
+.pvChatNotice{border:1px solid rgba(232,182,76,.5);background:rgba(52,40,13,.4);color:var(--gold2);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px;line-height:1.5}
+.pvChatList{display:grid;gap:6px}
+.pvChatListItem{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:1px solid transparent;background:transparent;color:var(--text);border-radius:16px;padding:10px;cursor:pointer;font:inherit}
+.pvChatListItem:hover{background:rgba(47,123,255,.08)}
+.pvChatListItem.active{background:linear-gradient(90deg,rgba(232,182,76,.18),rgba(47,123,255,.12));border-color:rgba(232,182,76,.4)}
+.pvChatListMain{flex:1;min-width:0;display:grid;gap:2px}
+.pvChatListMain b{display:flex;align-items:center;gap:6px;min-width:0}.pvChatListMain b>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pvChatListMain .badge,.pvChatThreadTitle .badge{white-space:nowrap;flex:none}
+.pvChatListMain small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pvChatListSide{display:grid;justify-items:end;gap:4px;color:var(--muted)}
+.pvChatUnread{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--gold);color:#14100a;font-size:11.5px;font-weight:900;display:grid;place-items:center}
 .commAvatar{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-family:Sora,sans-serif;background:linear-gradient(135deg,rgba(232,182,76,.35),rgba(47,123,255,.35));color:var(--gold2);border:1px solid rgba(232,182,76,.45)}
-.commMsg.guide .commAvatar{background:linear-gradient(135deg,var(--gold),#b8860b);color:#14100a}
-.commBubble{flex:1;min-width:0;background:rgba(13,24,52,.72);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 14px}
-.commMsg.own .commBubble{border-color:rgba(232,182,76,.45);background:rgba(52,40,13,.45)}
-.commMsg.guide .commBubble{border-color:rgba(103,199,255,.5);background:rgba(8,32,64,.65)}
+.pvChatEmptyThread{flex:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:28px;color:var(--muted)}
+.pvChatEmptyThread h3{color:var(--text);margin:10px 0 6px}
+.pvChatEmptyThread p{max-width:380px;line-height:1.6;margin:0}
+.pvChatEmptyIcon{font-size:42px}
+.pvChatThreadHead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:rgba(13,24,52,.5)}
+.pvChatBack{display:none}
+.pvChatThreadTitle{flex:1;min-width:0;display:grid}
+.pvChatThreadTitle b{display:flex;align-items:center;gap:6px;min-width:0}.pvChatThreadTitle b>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pvChatThreadTitle small{color:var(--muted)}
+.pvChatCallBtn{width:42px;height:42px;flex:none;border-radius:999px;border:1px solid rgba(232,182,76,.55);background:rgba(232,182,76,.14);cursor:pointer;font-size:18px}
+.pvChatCallBtn:disabled{opacity:.45;cursor:not-allowed}
+.pvChatSmallBtn{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.pvChatSmallBtn:hover{color:var(--gold);border-color:var(--gold)}
+.pvChatMessages{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.pvChatOlder{align-self:center}
+.pvChatMsgRow{display:flex;gap:9px;align-items:flex-start;max-width:88%}
+.pvChatMsgRow.own{align-self:flex-end;flex-direction:row-reverse}
+.pvChatMsgAvatar{width:32px;height:32px;font-size:13px}
+.pvChatBubble{min-width:0;background:rgba(13,24,52,.78);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:9px 13px}
+.pvChatMsgRow.own .pvChatBubble{border-radius:16px 4px 16px 16px;border-color:rgba(232,182,76,.5);background:rgba(52,40,13,.5)}
+.pvChatMsgRow.guide .pvChatBubble{border-color:rgba(103,199,255,.55);background:rgba(8,32,64,.68)}
 .commMeta{display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:13px}
 .commMeta b{color:var(--text)}
 .commHandle{color:var(--muted);font-size:12.5px}
@@ -192,13 +235,42 @@ footer{border-top:1px solid var(--line);padding:52px 0 40px;color:var(--muted);f
 .commActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .commActions button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:3px 11px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
 .commActions button:hover{color:var(--gold);border-color:var(--gold)}
-.commComposer{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
-.commComposer textarea{width:100%;box-sizing:border-box;min-height:64px;resize:vertical}
-.commComposerRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+.commBubble{background:rgba(13,24,52,.72);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+.pvChatComposer{border-top:1px solid var(--line);padding:12px 14px;background:rgba(4,7,15,.45)}
+.pvChatComposer textarea{width:100%;box-sizing:border-box;min-height:52px;max-height:120px;resize:vertical}
+.pvChatComposerRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:9px}
 .commCount{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
 .commCount.over{color:var(--red);font-weight:800}
-.commRules{color:var(--muted);font-size:13.5px;line-height:1.6;margin:0 0 14px}
-@media(max-width:640px){.commList{max-height:52vh}.commTime{margin-left:0}.commAvatar{width:32px;height:32px}}
+.pvChatUpgradeNote{color:var(--muted);font-size:12px}
+.pvCallOverlay{position:fixed;inset:0;z-index:140;background:rgba(2,5,12,.9);display:grid;place-items:center;padding:18px}
+.pvCallCard{width:min(420px,100%);text-align:center;background:var(--bg2);border:1px solid rgba(232,182,76,.45);border-radius:28px;padding:34px 26px;box-shadow:0 30px 90px rgba(0,0,0,.65)}
+.pvCallAvatar{width:92px;height:92px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;font-family:Sora,sans-serif;font-size:38px;font-weight:800;background:linear-gradient(135deg,rgba(232,182,76,.4),rgba(47,123,255,.4));color:var(--gold2);border:2px solid rgba(232,182,76,.6)}
+.pvCallCard h3{margin:0 0 4px}
+.pvCallHandle{color:var(--muted);margin:0}
+.pvCallStatus{font-size:17px;font-weight:800;color:var(--gold2);margin:18px 0 4px;line-height:1.5}
+.pvCallTimer{font-family:"IBM Plex Mono",monospace;color:var(--muted);margin:0;min-height:20px}
+.pvCallNote{color:var(--muted);font-size:12.5px;line-height:1.55}
+.pvCallActions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:20px}
+@media(max-width:760px){
+  .pvChatThreadHead{gap:8px;padding:10px 12px}
+  .pvChatThreadHead .badge{display:none}
+  .pvChatCallBtn{width:36px;height:36px;font-size:16px}
+  .pvChatSmallBtn{padding:7px 10px;font-size:12px}
+  .pvChatComposerRow{flex-wrap:nowrap}
+  .pvChatUpgradeNote{display:none}
+  .pvChatComposerRow .btn{margin-left:auto;flex:none}
+  .pvChatOverlay{padding:0}
+  .pvChatPanel{height:100dvh;border-radius:0;border:0}
+  .pvChatPlan{display:none}
+  .pvChatBody{grid-template-columns:1fr}
+  .pvChatListPane{border-right:0}
+  .pvChatThreadPane{display:none}
+  .pvChatBody.thread-open .pvChatListPane{display:none}
+  .pvChatBody.thread-open .pvChatThreadPane{display:flex}
+  .pvChatBack{display:block}
+  .pvChatMsgRow{max-width:96%}
+  .commTime{margin-left:0}
+}
 
 /* Member app shell */
 .appShell{display:grid;grid-template-columns:252px 1fr;min-height:100vh}
@@ -829,7 +901,7 @@ body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:bright
   <section id="about"><div class="wrap">
     <p class="eyebrow">About Parth Vision</p>
     <h2>Trade With Purpose. Build With Vision.</h2>
-    <p class="sub">See Beyond. Think Bigger. Lead Forward. Parth Vision is a trading education, technology, performance intelligence and global trading community ecosystem. Its purpose is simple: help traders become disciplined, analytical and consistent — with structured education, a trading journal and dashboard, risk management, performance analytics and a community that learns together.</p>
+    <p class="sub">See Beyond. Think Bigger. Lead Forward. Parth Vision is a trading education, technology, performance intelligence and global trading ecosystem. Its purpose is simple: help traders become disciplined, analytical and consistent — with structured education, a trading journal and dashboard, risk management, performance analytics and members who learn together.</p>
     <div class="aboutGrid">
       <div class="card"><h3>The Vision</h3>
         <p>Most traders do not fail for lack of tips — they fail for lack of system. Parth Vision replaces noise, hype and blind following with a clear journey:</p>
@@ -883,7 +955,7 @@ body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:bright
         <ul class="tick">
           <li>All five money dashboards</li><li>Trading journal — Futures and Spot &amp; DCA</li>
           <li>Free calculators in your currency</li><li>Markets, calendar and strength meter</li>
-          <li>Free lessons and videos</li><li>Community chat — 33-word messages</li>
+          <li>Free lessons and videos</li><li>Personal + group chat — 33-word messages, 2-minute audio calls</li>
         </ul>
         <div class="rowBtns"><button class="btn" data-auth="signup">Create Free Account</button></div>
       </div>
@@ -894,7 +966,7 @@ body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:bright
           <li>Unlimited journal, budget, SIP, EMI and business entries</li>
           <li>Full performance and mistake analytics</li>
           <li>Goals, reminders and detailed reports</li>
-          <li>Community chat — 51-word messages with Premium badge</li>
+          <li>Personal + group chat — 51-word messages, Premium badge, 30-minute audio calls</li>
           <li>Future AI insights from your own data — never signals</li>
         </ul>
         <div class="rowBtns"><button class="btn gold" id="joinProBtn">Upgrade to Pro</button></div>
@@ -972,7 +1044,7 @@ body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:bright
     </ul>
     <div class="socialRow" style="margin-top:12px"><a class="socialBtn" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg> YouTube</a><a class="socialBtn" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg> Instagram</a></div></div>
   </div>
-  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.14.0</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
+  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.15.0</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
 </div><p style="text-align:center;padding:10px"><a href="/learn">Learn Library</a> · <a href="/tools/position-size-calculator">Position Size Calculator</a> · <a href="/tools/emi-calculator">EMI Calculator</a> · <a href="/tools/sip-calculator">SIP Calculator</a> · <a href="/tools/trading-journal">Trading Journal</a></p></footer>
 </div>
 
@@ -2084,6 +2156,8 @@ function renderAuthButtons() {
   if (open) open.addEventListener("click", enterApp);
 }
 function logout() {
+  if (typeof closeChatPopup === "function") closeChatPopup();
+  if (typeof callState !== "undefined" && callState.id && typeof endAudioCall === "function") endAudioCall("ended");
   localStorage.removeItem("pv_token");
   localStorage.removeItem("pv_user");
   currentUser = null; entries = []; trades = []; dcaPlans = [];
@@ -2100,7 +2174,7 @@ const APP_PAGES = [
   ["dashboard","Dashboard"],["journal","Trading Journal"],["job","Job & Salary"],
   ["business","Business"],["sip","SIP & Investment"],["emi","EMI & Loans"],
   ["calculators","Calculators"],["goals","Goals & Reminders"],["expenses","Daily Expenses"],["schedule","Schedule Planning"],["markets","Markets"],
-  ["learn","Learn"],["community","Community"],["membership","Membership"],["settings","Settings"],
+  ["learn","Learn"],["membership","Membership"],["settings","Settings"],
 ];
 let activePage = "dashboard", journalTab = "futures";
 const PERSONA_FORMS = {
@@ -2126,7 +2200,8 @@ const PLAN_LIMIT_ROWS = [
   ["Schedule Planning tasks","20","500"],
   ["Goals","3","50"],
   ["Active reminders","5","100"],
-  ["Community chat message length","33 words","51 words"],
+  ["Personal + group chat message length","33 words","51 words"],
+  ["Audio call length","2 minutes","30 minutes"],
   ["Markets, calculators, Learn research, Help Assistant","Included","Included"],
 ];
 async function loadUserData() {
@@ -2151,7 +2226,8 @@ async function enterApp() {
   window.scrollTo({ top:0 });
 }
 function renderApp() {
-  if (typeof pvCommunityStop === "function") pvCommunityStop();
+  if (activePage === "community") activePage = "dashboard";
+  if (typeof startIncomingCallPolling === "function") startIncomingCallPolling();
   const sectionKey = {dashboard:"dashboard",journal:"journal",job:"job",business:"business",sip:"sip",emi:"emi",goals:"goals",calculators:"calculators",expenses:"expenses"}[activePage];
   if (sectionKey) displayCurrency = getSectionCurrency(sectionKey);
   if (typeof pvInitHelp === "function") pvInitHelp();
@@ -2174,7 +2250,7 @@ function renderApp() {
         <h2 id="appPageTitle"></h2>
         <div class="topRight">
           <span class="userChip">${esc(currentUser.handle)}${admin?" · Admin":""} · ${isPro()?"Pro":"Free"}</span>
-          <button class="commIconBtn" id="communityIconBtn" title="Community Chat" aria-label="Community Chat"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></button>
+          <button class="commIconBtn" id="chatIconBtn" title="Messages" aria-label="Messages"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span class="pvChatUnreadBadge hidden"></span></button>
           ${bellHtml()}
         </div>
       </div>
@@ -2185,8 +2261,9 @@ function renderApp() {
   document.querySelectorAll(".sideNav [data-page]").forEach((b) =>
     b.addEventListener("click", () => { activePage = b.dataset.page; renderApp(); }));
   $("logoutBtn").addEventListener("click", logout);
-  const commBtn = $("communityIconBtn");
-  if (commBtn) commBtn.addEventListener("click", () => { activePage = "community"; renderApp(); });
+  const chatBtn = $("chatIconBtn");
+  if (chatBtn) chatBtn.addEventListener("click", openChatPopup);
+  if (typeof updateChatUnreadBadge === "function") updateChatUnreadBadge();
   $("homeBtn").addEventListener("click", () => { $("appView").classList.add("hidden"); $("publicView").classList.remove("hidden"); renderAuthButtons(); renderMarketsMount(); window.scrollTo({top:0}); });
   const actBtn = document.querySelector(".sideNav button.active");
   if (actBtn) actBtn.scrollIntoView({ block:"nearest", inline:"center" });
@@ -2818,7 +2895,7 @@ function settingsHtml() {
       </select>
       <div class="rowBtns"><button class="btn gold" type="submit">Save Settings</button></div>
       <p class="msg" data-form-msg></p>
-      <p style="color:var(--muted);font-size:12px">Parth Vision v5.14.0</p>
+      <p style="color:var(--muted);font-size:12px">Parth Vision v5.15.0</p>
     </form>
     <form id="passwordForm" class="entryForm"><h3>Change password</h3>
       <label>Current password</label><input name="oldPassword" type="password" autocomplete="current-password">
@@ -4348,13 +4425,13 @@ async function loadAdmin() {
     apiFetch("/api/admin/dashboard?range=" + adminRange),
     apiFetch("/api/admin/members" + ($("memberSearch") && $("memberSearch").value
       ? "?q=" + encodeURIComponent($("memberSearch").value) : "")),
-    apiFetch("/api/admin/community").catch(() => ({ data: null })),
+    apiFetch("/api/admin/chat").catch(() => ({ data: null })),
   ]);
   adminData = dash.data; adminMembers = members.data; adminCommunity = comm.data;
 }
 function adminHtml() {
   const tabs = [["overview","Overview"],["traffic","Traffic & Visitors"],["insights","Trading Insights"],
-    ["members","Members & Payments"],["community","Community"],["payment","Payment Settings"],["customise","Customise"]];
+    ["members","Members & Payments"],["chat","Chat & Calls"],["payment","Payment Settings"],["customise","Customise"]];
   let body = `<div class="empty">Loading admin data...</div>`;
   if (adminData && adminData.overview) {
     const o = adminData.overview, t = adminData.traffic, ins = adminData.insights;
@@ -4433,23 +4510,55 @@ function adminHtml() {
                <button class="btn small danger" data-review="REJECT" data-id="${p.id}">Reject</button>` : "—"}</td></tr>`).join("")}
         </tbody></table></div>` : `<div class="empty">No payments yet.</div>`}
       </div>`;
-    } else if (adminTab === "community") {
+    } else if (adminTab === "chat") {
       const reports = (adminCommunity && adminCommunity.reports) || [];
       const moderated = (adminCommunity && adminCommunity.moderated) || [];
-      body = `<div class="card" style="margin-bottom:18px"><h3>Community reports (${reports.length} open)</h3>
+      const settings = (adminCommunity && adminCommunity.settings) ||
+        { enabled:true, freeCallMinutes:2, premiumCallMinutes:30, callGapMinutes:1 };
+      const stats = (adminCommunity && adminCommunity.stats) || {};
+      const activity = (adminCommunity && adminCommunity.activity) || [];
+      const calls = (adminCommunity && adminCommunity.calls) || [];
+      body = `<div class="grid g4" style="margin-bottom:18px">
+        ${statCard("Group Messages", stats.groupMessages ?? 0, "Current retained month")}
+        ${statCard("Personal Messages", stats.directMessages ?? 0, (stats.conversations ?? 0) + " conversations")}
+        ${statCard("Calls", stats.totalCalls ?? 0, (stats.liveCalls ?? 0) + " live now")}
+        ${statCard("Open Reports", stats.openReports ?? 0, "Waiting for review")}
+      </div>
+      <p class="msg" style="margin:0 0 16px">${esc((adminCommunity && adminCommunity.privacyNote) || "")}</p>
+      <div class="card" style="margin-bottom:18px"><h3>Chat &amp; calling control</h3>
+        <form id="chatSettingsForm">
+          <div class="switchRow"><span><b>Chat and calling enabled</b></span>
+            <input type="checkbox" name="enabled" ${settings.enabled ? "checked" : ""}></div>
+          <div class="formGrid">
+            <div><label>Free call limit (minutes)</label>
+              <input name="freeCallMinutes" type="number" min="1" max="120" value="${settings.freeCallMinutes}"></div>
+            <div><label>Premium call limit (minutes)</label>
+              <input name="premiumCallMinutes" type="number" min="1" max="240" value="${settings.premiumCallMinutes}"></div>
+            <div><label>Gap between calls (minutes)</label>
+              <input name="callGapMinutes" type="number" min="0" max="60" value="${settings.callGapMinutes}"></div>
+          </div>
+          <div class="rowBtns"><button class="btn gold" type="submit">Save Chat Settings</button></div>
+          <p class="msg" data-form-msg></p>
+        </form>
+        <p style="color:var(--muted);font-size:13px;line-height:1.6">Calls are internet audio calls between members.
+          Audio is never recorded or stored on the server. Messages reset every month;
+          only the previous month's last day carries over, and reported messages keep a snapshot here for review.</p>
+      </div>
+      <div class="card" style="margin-bottom:18px"><h3>Reports (${reports.length} open)</h3>
         ${reports.length ? reports.map(r=>`<div class="commBubble" style="margin-bottom:10px">
           <div class="commMeta"><b>${esc(r.username || r.handle || "")}</b>
-            <span class="commHandle">${esc(r.handle || "")} · ${esc(r.room)} room · ${r.report_count} report(s)</span></div>
-          <p class="commBody">${esc(r.body)}</p>
+            <span class="commHandle">${esc(r.handle || "")} · ${esc(r.message_kind || "group")} · ${esc(r.room || "")} · ${r.report_count} report(s)</span></div>
+          ${r.body ? `<p class="commBody">${esc(r.body)}</p>` : `<p class="commBody deleted">Member report (no message text).</p>`}
+          ${r.reason ? `<p style="color:var(--muted);font-size:13px">Reason: ${esc(r.reason)}</p>` : ""}
           <div class="commActions">
-            <button data-report-resolve="delete-message" data-report="${r.id}">Delete message</button>
+            ${r.body ? `<button data-report-resolve="delete-message" data-report="${r.id}">Delete message</button>` : ""}
             <button data-report-resolve="dismiss" data-report="${r.id}">Dismiss report</button>
             <button data-comm-mod="mute24h" data-member="${esc(r.member_id)}">Mute author 24h</button>
             <button data-comm-mod="block" data-member="${esc(r.member_id)}">Block author</button>
           </div></div>`).join("")
-          : `<div class="empty">No open reports. The community is clean.</div>`}
+          : `<div class="empty">No open reports. Chat is clean.</div>`}
         <p class="msg" id="commMsg"></p></div>
-      <div class="card"><h3>Muted / blocked members (${moderated.length})</h3>
+      <div class="card" style="margin-bottom:18px"><h3>Muted / blocked members (${moderated.length})</h3>
         ${moderated.length ? moderated.map(m=>`<div class="commMeta" style="padding:8px 0;border-bottom:1px solid var(--line)">
           <b>${esc(m.handle || m.member_id)}</b>
           <span class="commHandle">${m.blocked ? "Blocked" : "Muted until " + new Date(m.muted_until).toLocaleString("en-IN")}</span>
@@ -4457,6 +4566,32 @@ function adminHtml() {
           ${m.blocked ? `<button class="btn small" data-comm-mod="unblock" data-member="${esc(m.member_id)}">Unblock</button>`
                       : `<button class="btn small" data-comm-mod="unmute" data-member="${esc(m.member_id)}">Unmute</button>`}
         </div>`).join("") : `<div class="empty">No member is muted or blocked.</div>`}
+      </div>
+      <div class="card" style="margin-bottom:18px"><h3>Member chat activity</h3>
+        ${activity.length ? `<div class="tableWrap"><table>
+          <thead><tr><th>Member</th><th>Group</th><th>Personal</th><th>Calls</th><th>Open reports</th><th>Last active</th><th>Control</th></tr></thead>
+          <tbody>${activity.map(a=>`<tr>
+            <td><b>${esc(a.username || "")}</b><br><span style="color:var(--muted)">${esc(a.handle || "")}</span></td>
+            <td>${a.groupMessages}</td><td>${a.directMessages}</td><td>${a.calls}</td><td>${a.openReports}</td>
+            <td>${a.lastActiveAt ? new Date(a.lastActiveAt).toLocaleString("en-IN") : "—"}</td>
+            <td>${a.role === "admin" ? "Admin" :
+              `<button class="btn small" data-comm-mod="mute24h" data-member="${esc(a.memberId)}">Mute 24h</button>
+               <button class="btn small danger" data-comm-mod="block" data-member="${esc(a.memberId)}">Block</button>`}</td>
+          </tr>`).join("")}</tbody></table></div>`
+          : `<div class="empty">No chat activity yet.</div>`}
+      </div>
+      <div class="card"><h3>Recent calls</h3>
+        ${calls.length ? `<div class="tableWrap"><table>
+          <thead><tr><th>Caller</th><th>Receiver</th><th>Status</th><th>Limit</th><th>Duration</th><th>Started</th></tr></thead>
+          <tbody>${calls.map(c=>`<tr>
+            <td><b>${esc(c.caller.username || "")}</b><br><span style="color:var(--muted)">${esc(c.caller.handle || "")}</span></td>
+            <td><b>${esc(c.callee.username || "")}</b><br><span style="color:var(--muted)">${esc(c.callee.handle || "")}</span></td>
+            <td>${esc(c.status)}${c.endReason ? " · " + esc(c.endReason) : ""}</td>
+            <td>${Math.round(c.limitSeconds / 60)} min</td>
+            <td>${c.durationSeconds === null ? "—" : c.durationSeconds + " sec"}</td>
+            <td>${new Date(c.createdAt).toLocaleString("en-IN")}</td>
+          </tr>`).join("")}</tbody></table></div>`
+          : `<div class="empty">No calls yet.</div>`}
       </div>`;
     } else if (adminTab === "payment") {
       body = `<div class="card" style="max-width:680px"><span class="badge">Admin Only</span>
@@ -4501,6 +4636,21 @@ function adminHtml() {
 }
 function bindAdmin() {
   if (typeof bindCommunityActions === "function") bindCommunityActions();
+  const chatForm = $("chatSettingsForm");
+  if (chatForm) chatForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(chatForm);
+    const { res, data } = await apiFetch("/api/admin/chat/settings", { method:"POST",
+      body: JSON.stringify({
+        enabled: fd.get("enabled") === "on",
+        freeCallMinutes: Number(fd.get("freeCallMinutes")),
+        premiumCallMinutes: Number(fd.get("premiumCallMinutes")),
+        callGapMinutes: Number(fd.get("callGapMinutes")),
+      }) });
+    const msg = chatForm.querySelector("[data-form-msg]");
+    if (res.ok) { if (msg) msg.textContent = "Chat settings saved."; await loadAdmin(); renderApp(); }
+    else if (msg) msg.textContent = data.error || "Could not save chat settings.";
+  });
   document.querySelectorAll("[data-admin-tab]").forEach((b) =>
     b.addEventListener("click", async () => { adminTab = b.dataset.adminTab; await loadAdmin(); renderApp(); }));
   document.querySelectorAll("[data-range]").forEach((b) =>
@@ -4604,7 +4754,6 @@ function renderAppPage() {
   }
   else if (activePage === "learn") { mount.innerHTML = featureOn("learn") ? learnHtml()
     : `<div class="empty">Learn is temporarily unavailable.</div>`; bindLearn(); }
-  else if (activePage === "community") { mount.innerHTML = communityHtml(); bindCommunity(); }
   else if (activePage === "membership") { mount.innerHTML = membershipHtml() + referralHtml(); bindSettings(); bindReferral(); }
   else if (activePage === "settings") { mount.innerHTML = settingsHtml(); bindSettings(); }
   else if (activePage === "admin") {
@@ -4616,216 +4765,914 @@ function renderAppPage() {
 }
 
 
-/* ---------- Community Chat ---------- */
-const COMMUNITY_ROOMS_UI = [["trading","Trading"],["crypto","Crypto"],["forex","Forex"],
+/* ---------- Chat v2: Personal + Community popup + audio calls ---------- */
+const CHAT_ROOMS_UI = [["trading","Trading"],["crypto","Crypto"],["forex","Forex"],
   ["student","Student"],["salary","Salary"],["business","Business"],["general","General"]];
-let communityRoom = "general", communityMessages = [], communityWordLimit = 33,
-    communityTimer = null, communityAdminData = null;
-function pvCommunityStop() {
-  if (communityTimer) { clearInterval(communityTimer); communityTimer = null; }
-}
-function communityWordCountUi(text) {
+let chatState = {
+  open:false, tab:"personal", rooms:[], conversations:[], settings:null,
+  wordLimit:33, premium:false, selectedRoom:null, selectedConversation:null,
+  messages:[], hasMore:false, searchResults:[], timer:null, loading:false,
+  unreadTotal:0, mutedUntil:null, blocked:false,
+};
+let chatIncomingTimer = null;
+function chatWordCountUi(text) {
   const t = String(text || "").trim();
   return t ? t.split(/\s+/).filter(Boolean).length : 0;
 }
-function communityHtml() {
-  const limit = isPro() ? 51 : 33;
-  return `<div class="card">
-    <div class="dashHead"><h3>Community Chat</h3>
-      <span class="badge">${isPro() ? "Premium · 51 words" : "Free · 33 words"}</span></div>
-    <p class="commRules">Learn together, respectfully. Text only — no links, no signal-selling,
-      no guaranteed-profit claims. Your username shows on every message.
-      ${isPro() ? "Premium members can write up to 51 words with a Premium badge."
-                : "Free members can write up to 33 words. Premium members get 51 words and a Premium badge."}</p>
-    <div class="commRooms" id="commRooms">
-      ${COMMUNITY_ROOMS_UI.map(([k,t])=>`<button class="commRoom${k===communityRoom?" active":""}" data-room="${k}">${t}</button>`).join("")}
-    </div>
-    <div class="commList" id="commList"><div class="empty">Loading community messages...</div></div>
-    <div class="commComposer">
-      <textarea id="commInput" maxlength="1000" placeholder="Write your message for the ${esc((COMMUNITY_ROOMS_UI.find(r=>r[0]===communityRoom)||[])[1]||"")} room..."></textarea>
-      <div class="commComposerRow">
-        <span class="commCount" id="commCount">0 / ${limit} words</span>
-        <span style="flex:1"></span>
-        ${isPro() ? "" : `<button class="btn small" id="commUpgradeBtn">Upgrade for 51 words</button>`}
-        <button class="btn gold" id="commSendBtn">Send</button>
+function chatInitial(name) {
+  return esc(String(name || "?").trim().charAt(0).toUpperCase() || "?");
+}
+function chatTimeLabel(iso) {
+  if (!iso) return "";
+  const d = new Date(iso), now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  return sameDay
+    ? d.toLocaleTimeString("en-IN", { hour:"numeric", minute:"2-digit" })
+    : d.toLocaleString("en-IN", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" });
+}
+function chatBadgeHtml(person) {
+  if (!person) return "";
+  return (person.guide ? `<span class="badge">Parth Vision Guide</span>` : "") +
+    (person.admin ? `<span class="badge">Admin</span>` : "") +
+    (person.premium && !person.admin ? `<span class="badge">★ Premium</span>` : "");
+}
+function ensureChatDom() {
+  if (document.getElementById("pvChatOverlay")) return;
+  const overlay = document.createElement("div");
+  overlay.id = "pvChatOverlay";
+  overlay.className = "pvChatOverlay hidden";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Messages");
+  overlay.innerHTML = `
+    <div class="pvChatPanel" id="pvChatPanel">
+      <div class="pvChatHead">
+        <div class="pvChatTabs" role="tablist" aria-label="Messages">
+          <button type="button" data-chat-tab="personal">Personal</button>
+          <button type="button" data-chat-tab="community">Community</button>
+        </div>
+        <span class="pvChatPlan" id="pvChatPlan"></span>
+        <button type="button" class="pvChatIconBtn" id="pvChatClose" title="Close" aria-label="Close messages">✕</button>
       </div>
-      <p class="msg" id="commMsg"></p>
-    </div>
-  </div>
-  ${currentUser.role === "admin" ? `<div class="card" style="margin-top:18px">
-    <div class="dashHead"><h3>Community Moderation</h3><span class="badge">Admin Only</span></div>
-    <div id="commAdminMount"><div class="empty">Loading reports...</div></div></div>` : ""}`;
+      <div class="pvChatBody" id="pvChatBody">
+        <aside class="pvChatListPane" id="pvChatListPane"></aside>
+        <section class="pvChatThreadPane" id="pvChatThreadPane"></section>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  const callOverlay = document.createElement("div");
+  callOverlay.id = "pvCallOverlay";
+  callOverlay.className = "pvCallOverlay hidden";
+  callOverlay.setAttribute("role", "dialog");
+  callOverlay.setAttribute("aria-modal", "true");
+  callOverlay.setAttribute("aria-label", "Audio call");
+  callOverlay.innerHTML = `<div class="pvCallCard" id="pvCallCard"></div>
+    <audio id="pvCallRemoteAudio" autoplay playsinline></audio>`;
+  document.body.appendChild(callOverlay);
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) closeChatPopup(); });
+  document.getElementById("pvChatClose").addEventListener("click", closeChatPopup);
+  overlay.querySelectorAll("[data-chat-tab]").forEach((b) =>
+    b.addEventListener("click", () => switchChatTab(b.dataset.chatTab)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && chatState.open && !callState.id) closeChatPopup();
+  });
 }
-function communityMsgHtml(m) {
-  const own = currentUser && m.memberId === currentUser.member_id;
-  const admin = currentUser && currentUser.role === "admin";
-  const initial = esc(String(m.username || "?").trim().charAt(0).toUpperCase() || "?");
-  const time = new Date(m.createdAt).toLocaleString("en-IN",
-    { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" });
-  return `<div class="commMsg${own?" own":""}${m.guide?" guide":""}">
-    <div class="commAvatar">${initial}</div>
-    <div class="commBubble">
-      <div class="commMeta"><b>${esc(m.username)}</b>
-        <span class="commHandle">${esc(m.handle || "")}</span>
-        ${m.guide ? `<span class="badge">Parth Vision Guide</span>` : ""}
-        ${m.admin ? `<span class="badge">Admin</span>` : ""}
-        ${m.premium && !m.admin ? `<span class="badge">★ Premium</span>` : ""}
-        <span class="commTime">${esc(time)}</span></div>
-      ${m.deleted
-        ? `<p class="commBody deleted">This message was deleted.</p>`
-        : `<p class="commBody">${esc(m.body)}</p>`}
-      ${!m.deleted ? `<div class="commActions">
-        ${(own || admin) ? `<button data-comm-del="${m.id}">Delete</button>` : ""}
-        ${(!own && !m.guide) ? `<button data-comm-report="${m.id}">Report</button>` : ""}
-        ${(admin && !own && !m.guide) ? `<button data-comm-mod="mute60" data-member="${esc(m.memberId)}">Mute 1h</button>
-          <button data-comm-mod="mute24h" data-member="${esc(m.memberId)}">Mute 24h</button>
-          <button data-comm-mod="block" data-member="${esc(m.memberId)}">Block</button>` : ""}
-      </div>` : ""}
-    </div></div>`;
+function updateChatUnreadBadge() {
+  document.querySelectorAll(".pvChatUnreadBadge").forEach((el) => {
+    el.textContent = chatState.unreadTotal > 99 ? "99+" : String(chatState.unreadTotal || "");
+    el.classList.toggle("hidden", !chatState.unreadTotal);
+  });
 }
-function renderCommunityMessages(scrollBottom) {
-  const list = $("commList"); if (!list) return;
-  const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 140;
-  list.innerHTML = communityMessages.length
-    ? communityMessages.map(communityMsgHtml).join("")
-    : `<div class="empty">No messages yet in this room. Start the conversation with a genuine question or learning.</div>`;
-  if (scrollBottom || nearBottom) list.scrollTop = list.scrollHeight;
-  bindCommunityActions();
+async function openChatPopup() {
+  if (!currentUser) { openAuth("login"); return; }
+  ensureChatDom();
+  chatState.open = true;
+  document.getElementById("pvChatOverlay").classList.remove("hidden");
+  document.body.classList.add("pvChatOpenBody");
+  renderChatShell();
+  await loadChatBootstrap();
+  startChatPolling();
 }
-async function loadCommunityMessages(scrollBottom) {
-  const { res, data } = await apiFetch("/api/community/messages?room=" + communityRoom);
-  if (!res.ok) {
-    const el = $("commMsg"); if (el) el.textContent = data.error || "Could not load community messages.";
+function closeChatPopup() {
+  chatState.open = false;
+  document.body.classList.remove("pvChatOpenBody");
+  const overlay = document.getElementById("pvChatOverlay");
+  if (overlay) overlay.classList.add("hidden");
+  document.body.classList.remove("pvChatOpenBody");
+  stopChatPolling();
+}
+function pvCommunityStop() { stopChatPolling(); }
+function startChatPolling() {
+  stopChatPolling();
+  chatState.timer = setInterval(async () => {
+    if (!chatState.open || document.visibilityState !== "visible") return;
+    await refreshChatLists(false);
+    await refreshOpenThread(false);
+  }, 4000);
+}
+function stopChatPolling() {
+  if (chatState.timer) { clearInterval(chatState.timer); chatState.timer = null; }
+}
+function switchChatTab(tab) {
+  chatState.tab = tab;
+  chatState.messages = [];
+  chatState.hasMore = false;
+  renderChatShell();
+  if (tab === "community" && chatState.selectedRoom) loadGroupMessages(true);
+  if (tab === "personal" && chatState.selectedConversation) loadDirectMessages(true);
+}
+function renderChatShell() {
+  ensureChatDom();
+  document.querySelectorAll("[data-chat-tab]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.chatTab === chatState.tab));
+  const plan = document.getElementById("pvChatPlan");
+  if (plan) plan.textContent = chatState.premium || isPro()
+    ? "Premium · 51 words" : "Free · 33 words";
+  renderChatList();
+  renderChatThread();
+}
+function chatSettingsNote() {
+  const s = chatState.settings || { freeCallMinutes:2, premiumCallMinutes:30, callGapMinutes:1, enabled:true };
+  if (!s.enabled) return `<div class="pvChatNotice">Chat is temporarily switched off by the admin.</div>`;
+  return `<p class="pvChatRules">Text only. Your username shows on every message.
+    No links, no signal-selling, no guaranteed-profit claims.
+    Messages reset every month — only the last day of the previous month carries over.
+    Audio calls: Free ${s.freeCallMinutes} min · Premium ${s.premiumCallMinutes} min,
+    then a ${s.callGapMinutes}-minute gap. Calls are not recorded.</p>`;
+}
+function renderChatList() {
+  const pane = document.getElementById("pvChatListPane");
+  if (!pane) return;
+  if (chatState.tab === "community") {
+    pane.innerHTML = chatSettingsNote() + `<div class="pvChatList">` +
+      CHAT_ROOMS_UI.map(([key, label]) => {
+        const room = chatState.rooms.find((r) => r.key === key) || {};
+        return `<button type="button" class="pvChatListItem${chatState.selectedRoom === key ? " active" : ""}"
+          data-chat-room="${key}">
+          <span class="commAvatar">${chatInitial(label)}</span>
+          <span class="pvChatListMain"><b>${esc(label)}</b>
+          <small>${room.messages || 0} message${room.messages === 1 ? "" : "s"} this month</small></span>
+        </button>`;
+      }).join("") + `</div>`;
+    pane.querySelectorAll("[data-chat-room]").forEach((b) =>
+      b.addEventListener("click", () => {
+        chatState.selectedRoom = b.dataset.chatRoom;
+        document.getElementById("pvChatBody").classList.add("thread-open");
+        renderChatList(); renderChatThread(); loadGroupMessages(true);
+      }));
     return;
   }
-  communityMessages = data.messages || [];
-  if (data.wordLimit) communityWordLimit = data.wordLimit;
-  renderCommunityMessages(scrollBottom);
-  updateCommunityCount();
+  const searchHtml = `<div class="pvChatSearch">
+      <input id="pvChatSearchInput" type="search" autocomplete="off"
+        placeholder="Search username to start a chat">
+      <div id="pvChatSearchResults">${chatSearchResultsHtml()}</div>
+    </div>`;
+  const list = chatState.conversations.length
+    ? chatState.conversations.map((c) => `
+      <button type="button" class="pvChatListItem${chatState.selectedConversation &&
+          chatState.selectedConversation.id === c.id ? " active" : ""}"
+        data-chat-conversation="${c.id}">
+        <span class="commAvatar">${chatInitial(c.other && c.other.username)}</span>
+        <span class="pvChatListMain">
+          <b><span>${esc(c.other ? c.other.username : "Member")}</span>${chatBadgeHtml(c.other)}</b>
+          <small>${c.lastFromMe ? "You: " : ""}${esc(c.lastMessage || "Start the conversation")}</small>
+        </span>
+        <span class="pvChatListSide">
+          <small>${esc(chatTimeLabel(c.lastMessageAt))}</small>
+          ${c.unread ? `<span class="pvChatUnread">${c.unread > 99 ? "99+" : c.unread}</span>` : ""}
+        </span>
+      </button>`).join("")
+    : `<div class="empty">No personal chats yet. Search a username above to start one.</div>`;
+  pane.innerHTML = searchHtml + chatSettingsNote() + `<div class="pvChatList">${list}</div>`;
+  const input = document.getElementById("pvChatSearchInput");
+  let searchTimer = null;
+  if (input) input.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => searchChatUsers(input.value), 300);
+  });
+  bindChatListActions(pane);
 }
-function updateCommunityCount() {
-  const input = $("commInput"), count = $("commCount"), send = $("commSendBtn");
+function chatSearchResultsHtml() {
+  if (!chatState.searchResults.length) return "";
+  return `<div class="pvChatSearchList">` + chatState.searchResults.map((u) => `
+    <button type="button" class="pvChatListItem" data-chat-start="${esc(u.memberId)}">
+      <span class="commAvatar">${chatInitial(u.username)}</span>
+      <span class="pvChatListMain"><b><span>${esc(u.username)}</span>${chatBadgeHtml(u)}</b>
+      <small>${esc(u.handle || "")}${u.blocked ? " · Blocked" : ""}</small></span>
+    </button>`).join("") + `</div>`;
+}
+function bindChatListActions(scope) {
+  scope.querySelectorAll("[data-chat-conversation]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const conv = chatState.conversations.find((c) => c.id === b.dataset.chatConversation);
+      if (!conv) return;
+      chatState.selectedConversation = conv;
+      document.getElementById("pvChatBody").classList.add("thread-open");
+      renderChatList(); renderChatThread(); loadDirectMessages(true);
+    }));
+  scope.querySelectorAll("[data-chat-start]").forEach((b) =>
+    b.addEventListener("click", () => startDirectConversation(b.dataset.chatStart)));
+}
+async function searchChatUsers(q) {
+  const query = String(q || "").trim();
+  if (query.length < 2) {
+    chatState.searchResults = [];
+    const box = document.getElementById("pvChatSearchResults");
+    if (box) box.innerHTML = "";
+    return;
+  }
+  const { res, data } = await apiFetch("/api/chat/users?q=" + encodeURIComponent(query));
+  chatState.searchResults = res.ok ? (data.users || []) : [];
+  const box = document.getElementById("pvChatSearchResults");
+  if (box) { box.innerHTML = chatSearchResultsHtml(); bindChatListActions(box); }
+}
+async function startDirectConversation(memberId) {
+  const { res, data } = await apiFetch("/api/chat/conversations", {
+    method:"POST", body: JSON.stringify({ memberId }) });
+  if (!res.ok) { showChatThreadMessage(data.error || "Could not start this chat."); return; }
+  chatState.searchResults = [];
+  await refreshChatLists(false);
+  chatState.selectedConversation = data.conversation;
+  document.getElementById("pvChatBody").classList.add("thread-open");
+  renderChatList(); renderChatThread(); loadDirectMessages(true);
+}
+function chatThreadTitle() {
+  if (chatState.tab === "community") {
+    if (!chatState.selectedRoom) return null;
+    const label = (CHAT_ROOMS_UI.find((r) => r[0] === chatState.selectedRoom) || [])[1];
+    return { name: label, handle: "Group chat", person: null };
+  }
+  const c = chatState.selectedConversation;
+  if (!c) return null;
+  return { name: c.other.username, handle: c.other.handle, person: c.other };
+}
+function renderChatThread() {
+  const pane = document.getElementById("pvChatThreadPane");
+  if (!pane) return;
+  const title = chatThreadTitle();
+  if (!title) {
+    pane.innerHTML = `<div class="pvChatEmptyThread">
+      <div class="pvChatEmptyIcon">💬</div>
+      <h3>${chatState.tab === "community" ? "Choose a group" : "Your messages"}</h3>
+      <p>${chatState.tab === "community"
+        ? "Pick a category group on the left and learn together, respectfully."
+        : "Search a username or open a conversation. Personal chats are text only, with audio calling inside the chat."}</p>
+    </div>`;
+    return;
+  }
+  const conv = chatState.selectedConversation;
+  const blocked = chatState.tab === "personal" && conv && conv.blocked;
+  pane.innerHTML = `
+    <div class="pvChatThreadHead">
+      <button type="button" class="pvChatIconBtn pvChatBack" id="pvChatBack" aria-label="Back to list">←</button>
+      <span class="commAvatar">${chatInitial(title.name)}</span>
+      <span class="pvChatThreadTitle"><b><span>${esc(title.name)}</span>${chatBadgeHtml(title.person)}</b>
+        <small>${esc(title.handle || "")}</small></span>
+      ${chatState.tab === "personal" && conv ? `
+        <button type="button" class="pvChatCallBtn" id="pvChatCallBtn" ${blocked ? "disabled" : ""}
+          title="Audio call" aria-label="Start audio call">📞</button>
+        <button type="button" class="pvChatSmallBtn" id="pvChatBlockBtn">${conv.blockedByMe ? "Unblock" : "Block"}</button>
+        <button type="button" class="pvChatSmallBtn" id="pvChatReportUserBtn">Report</button>` : ""}
+    </div>
+    <div class="pvChatMessages" id="pvChatMessages">
+      ${chatState.hasMore ? `<button type="button" class="btn small pvChatOlder" id="pvChatOlderBtn">Load older messages</button>` : ""}
+      ${chatState.messages.length ? chatState.messages.map(chatMessageHtml).join("")
+        : `<div class="empty">No messages yet. Start with a genuine question or learning.</div>`}
+    </div>
+    <div class="pvChatComposer">
+      ${blocked ? `<div class="pvChatNotice">This conversation is blocked. Unblock to message or call again.</div>` : ""}
+      ${chatState.blocked ? `<div class="pvChatNotice">Your chat access is blocked by the admin.</div>` : ""}
+      ${chatState.mutedUntil ? `<div class="pvChatNotice">You are muted until ${esc(new Date(chatState.mutedUntil).toLocaleString("en-IN"))}.</div>` : ""}
+      <textarea id="pvChatInput" maxlength="1000" rows="2"
+        placeholder="Message..." ${blocked || chatState.blocked ? "disabled" : ""}></textarea>
+      <div class="pvChatComposerRow">
+        <span class="commCount" id="pvChatCount">0 / ${chatState.wordLimit} words</span>
+        ${chatState.premium ? "" : `<span class="pvChatUpgradeNote">Premium: 51 words + longer calls</span>`}
+        <span style="flex:1"></span>
+        <button type="button" class="btn gold" id="pvChatSendBtn">Send</button>
+      </div>
+      <p class="msg" id="pvChatMsg"></p>
+    </div>`;
+  bindChatThreadActions();
+}
+function chatMessageHtml(m) {
+  const own = currentUser && m.memberId === currentUser.member_id;
+  const admin = currentUser && currentUser.role === "admin";
+  return `<div class="pvChatMsgRow${own ? " own" : ""}${m.guide ? " guide" : ""}">
+    ${own ? "" : `<span class="commAvatar pvChatMsgAvatar">${chatInitial(m.username)}</span>`}
+    <div class="pvChatBubble">
+      <div class="commMeta"><b>${esc(m.username)}</b>
+        <span class="commHandle">${esc(m.handle || "")}</span>
+        ${chatBadgeHtml(m)}
+        <span class="commTime">${esc(chatTimeLabel(m.createdAt))}</span></div>
+      ${m.deleted ? `<p class="commBody deleted">This message was deleted.</p>`
+                  : `<p class="commBody">${esc(m.body)}</p>`}
+      ${!m.deleted ? `<div class="commActions">
+        ${(own || admin) ? `<button type="button" data-chat-delete="${m.id}">Delete</button>` : ""}
+        ${(!own && !m.guide) ? `<button type="button" data-chat-report="${m.id}">Report</button>` : ""}
+        ${(admin && !own && !m.guide) ? `<button type="button" data-chat-mod="mute60" data-member="${esc(m.memberId)}">Mute 1h</button>
+          <button type="button" data-chat-mod="mute24h" data-member="${esc(m.memberId)}">Mute 24h</button>
+          <button type="button" data-chat-mod="block" data-member="${esc(m.memberId)}">Block</button>` : ""}
+      </div>` : ""}
+    </div>
+  </div>`;
+}
+function showChatThreadMessage(text) {
+  const el = document.getElementById("pvChatMsg");
+  if (el) el.textContent = text || "";
+  else if (typeof pvShowToast === "function") pvShowToast("Messages", text || "", "info");
+}
+function scrollChatToBottom() {
+  const list = document.getElementById("pvChatMessages");
+  if (list) list.scrollTop = list.scrollHeight;
+}
+function updateChatCount() {
+  const input = document.getElementById("pvChatInput");
+  const count = document.getElementById("pvChatCount");
+  const send = document.getElementById("pvChatSendBtn");
   if (!input || !count) return;
-  const words = communityWordCountUi(input.value);
-  count.textContent = words + " / " + communityWordLimit + " words";
-  count.classList.toggle("over", words > communityWordLimit);
-  if (send) send.disabled = words === 0 || words > communityWordLimit;
+  const words = chatWordCountUi(input.value);
+  count.textContent = words + " / " + chatState.wordLimit + " words";
+  count.classList.toggle("over", words > chatState.wordLimit);
+  if (send) send.disabled = words === 0 || words > chatState.wordLimit || input.disabled;
 }
-async function loadCommunityAdmin() {
-  const mount = $("commAdminMount"); if (!mount) return;
-  const { res, data } = await apiFetch("/api/admin/community");
-  if (!res.ok) { mount.innerHTML = `<div class="empty">Could not load moderation data.</div>`; return; }
-  communityAdminData = data;
-  const reports = data.reports || [], moderated = data.moderated || [];
-  mount.innerHTML = `
-    <h4 style="margin:6px 0 10px">Open reports (${reports.length})</h4>
-    ${reports.length ? reports.map(r=>`<div class="commBubble" style="margin-bottom:10px">
-      <div class="commMeta"><b>${esc(r.username || r.handle || "")}</b>
-        <span class="commHandle">${esc(r.handle || "")} · ${esc(r.room)} room · ${r.report_count} report(s)</span></div>
-      <p class="commBody">${esc(r.body)}</p>
-      ${r.reason ? `<p class="commRules" style="margin:6px 0 0">Reason: ${esc(r.reason)}</p>` : ""}
-      <div class="commActions">
-        <button data-report-resolve="delete-message" data-report="${r.id}">Delete message</button>
-        <button data-report-resolve="dismiss" data-report="${r.id}">Dismiss report</button>
-        <button data-comm-mod="mute24h" data-member="${esc(r.member_id)}">Mute author 24h</button>
-        <button data-comm-mod="block" data-member="${esc(r.member_id)}">Block author</button>
-      </div></div>`).join("")
-      : `<div class="empty">No open reports. The community is clean.</div>`}
-    <h4 style="margin:18px 0 10px">Muted / blocked members (${moderated.length})</h4>
-    ${moderated.length ? moderated.map(m=>`<div class="commMeta" style="padding:8px 0;border-bottom:1px solid var(--line)">
-      <b>${esc(m.handle || m.member_id)}</b>
-      <span class="commHandle">${m.blocked ? "Blocked" : "Muted until " + new Date(m.muted_until).toLocaleString("en-IN")}</span>
-      <span style="flex:1"></span>
-      ${m.blocked ? `<button class="btn small" data-comm-mod="unblock" data-member="${esc(m.member_id)}">Unblock</button>`
-                  : `<button class="btn small" data-comm-mod="unmute" data-member="${esc(m.member_id)}">Unmute</button>`}
-    </div>`).join("") : `<div class="empty">No member is muted or blocked.</div>`}`;
-  bindCommunityActions();
+function bindChatThreadActions() {
+  const back = document.getElementById("pvChatBack");
+  if (back) back.addEventListener("click", () =>
+    document.getElementById("pvChatBody").classList.remove("thread-open"));
+  const older = document.getElementById("pvChatOlderBtn");
+  if (older) older.addEventListener("click", loadOlderChatMessages);
+  const list = document.getElementById("pvChatMessages");
+  if (list) list.addEventListener("scroll", () => {
+    if (list.scrollTop < 40 && chatState.hasMore && !chatState.loading) loadOlderChatMessages();
+  });
+  const input = document.getElementById("pvChatInput");
+  if (input) {
+    input.addEventListener("input", updateChatCount);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        const send = document.getElementById("pvChatSendBtn");
+        if (send && !send.disabled) send.click();
+      }
+    });
+  }
+  const send = document.getElementById("pvChatSendBtn");
+  if (send) send.addEventListener("click", sendChatMessage);
+  updateChatCount();
+  const callBtn = document.getElementById("pvChatCallBtn");
+  if (callBtn) callBtn.addEventListener("click", () => {
+    const conv = chatState.selectedConversation;
+    if (conv && conv.other) startAudioCall(conv.other);
+  });
+  const blockBtn = document.getElementById("pvChatBlockBtn");
+  if (blockBtn) blockBtn.addEventListener("click", async () => {
+    const conv = chatState.selectedConversation;
+    if (!conv) return;
+    const nextBlocked = !conv.blockedByMe;
+    if (nextBlocked && !confirm("Block " + conv.other.username + "? They will not be able to message or call you.")) return;
+    const { res, data } = await apiFetch("/api/chat/users/" + encodeURIComponent(conv.other.memberId) + "/block", {
+      method:"POST", body: JSON.stringify({ blocked: nextBlocked }) });
+    if (!res.ok) { showChatThreadMessage(data.error || "Could not update block."); return; }
+    await refreshChatLists(false);
+    chatState.selectedConversation = chatState.conversations.find((c) => c.id === conv.id) || conv;
+    renderChatList(); renderChatThread();
+  });
+  const reportUserBtn = document.getElementById("pvChatReportUserBtn");
+  if (reportUserBtn) reportUserBtn.addEventListener("click", async () => {
+    const conv = chatState.selectedConversation;
+    if (!conv) return;
+    const reason = prompt("Why are you reporting this member? (optional)") || "";
+    const { res, data } = await apiFetch("/api/chat/users/" + encodeURIComponent(conv.other.memberId) + "/report", {
+      method:"POST", body: JSON.stringify({ reason }) });
+    showChatThreadMessage(res.ok ? "Reported. The admin will review this member."
+      : (data.error || "Could not report."));
+  });
+  bindChatMessageActions();
 }
-function bindCommunityActions() {
-  document.querySelectorAll("[data-comm-del]").forEach(b => {
+function bindChatMessageActions() {
+  document.querySelectorAll("[data-chat-delete]").forEach((b) => {
     if (b.dataset.bound) return; b.dataset.bound = "1";
     b.addEventListener("click", async () => {
       if (!confirm("Delete this message?")) return;
-      const { res, data } = await apiFetch("/api/community/messages/" + b.dataset.commDel, { method:"DELETE" });
-      if (res.ok) { await loadCommunityMessages(false); if (currentUser.role === "admin") loadCommunityAdmin(); }
-      else { const el = $("commMsg"); if (el) el.textContent = data.error || "Could not delete."; }
+      const path = chatState.tab === "personal"
+        ? "/api/chat/direct-messages/" + b.dataset.chatDelete
+        : "/api/community/messages/" + b.dataset.chatDelete;
+      const { res, data } = await apiFetch(path, { method:"DELETE" });
+      if (res.ok) await refreshOpenThread(true);
+      else showChatThreadMessage(data.error || "Could not delete.");
     });
   });
-  document.querySelectorAll("[data-comm-report]").forEach(b => {
+  document.querySelectorAll("[data-chat-report]").forEach((b) => {
     if (b.dataset.bound) return; b.dataset.bound = "1";
     b.addEventListener("click", async () => {
       const reason = prompt("Why are you reporting this message? (optional)") || "";
-      const { res, data } = await apiFetch("/api/community/messages/" + b.dataset.commReport + "/report",
-        { method:"POST", body: JSON.stringify({ reason }) });
-      const el = $("commMsg");
-      if (el) el.textContent = res.ok ? "Reported. The admin will review this message."
-        : (data.error || "Could not report.");
+      const path = chatState.tab === "personal"
+        ? "/api/chat/direct-messages/" + b.dataset.chatReport + "/report"
+        : "/api/community/messages/" + b.dataset.chatReport + "/report";
+      const { res, data } = await apiFetch(path, {
+        method:"POST", body: JSON.stringify({ reason }) });
+      showChatThreadMessage(res.ok ? "Reported. The admin will review this message."
+        : (data.error || "Could not report."));
     });
   });
-  document.querySelectorAll("[data-comm-mod]").forEach(b => {
+  document.querySelectorAll("[data-chat-mod]").forEach((b) => {
+    if (b.dataset.bound) return; b.dataset.bound = "1";
+    b.addEventListener("click", async () => {
+      const action = b.dataset.chatMod;
+      if (!confirm("Apply " + action + " to this member?")) return;
+      const { res, data } = await apiFetch("/api/admin/chat/moderate", {
+        method:"POST", body: JSON.stringify({ memberId: b.dataset.member, action }) });
+      showChatThreadMessage(res.ok ? "Moderation updated." : (data.error || "Could not moderate."));
+      if (res.ok && activePage === "admin") { await loadAdmin(); renderApp(); }
+    });
+  });
+  /* Admin panel buttons reuse the same moderation/report actions. */
+  document.querySelectorAll("[data-comm-mod]").forEach((b) => {
     if (b.dataset.bound) return; b.dataset.bound = "1";
     b.addEventListener("click", async () => {
       const action = b.dataset.commMod;
       if ((action === "block" || action.startsWith("mute")) &&
           !confirm("Apply " + action + " to this member?")) return;
-      const { res, data } = await apiFetch("/api/admin/community/moderate",
-        { method:"POST", body: JSON.stringify({ memberId: b.dataset.member, action }) });
-      const el = $("commMsg");
-      if (res.ok) { if (el) el.textContent = "Moderation updated."; loadCommunityAdmin(); }
-      else if (el) el.textContent = data.error || "Could not moderate.";
+      const { res, data } = await apiFetch("/api/admin/chat/moderate", {
+        method:"POST", body: JSON.stringify({ memberId: b.dataset.member, action }) });
+      const el = document.getElementById("commMsg");
+      if (res.ok) {
+        if (el) el.textContent = "Moderation updated.";
+        if (activePage === "admin") { await loadAdmin(); renderApp(); }
+      } else if (el) el.textContent = data.error || "Could not moderate.";
     });
   });
-  document.querySelectorAll("[data-report-resolve]").forEach(b => {
+  document.querySelectorAll("[data-report-resolve]").forEach((b) => {
     if (b.dataset.bound) return; b.dataset.bound = "1";
     b.addEventListener("click", async () => {
-      const { res } = await apiFetch("/api/admin/community/reports/" + b.dataset.report + "/resolve",
-        { method:"POST", body: JSON.stringify({ action: b.dataset.reportResolve }) });
-      if (res.ok) { loadCommunityAdmin(); loadCommunityMessages(false); }
+      const { res } = await apiFetch("/api/admin/chat/reports/" + b.dataset.report + "/resolve", {
+        method:"POST", body: JSON.stringify({ action: b.dataset.reportResolve }) });
+      if (res.ok && activePage === "admin") { await loadAdmin(); renderApp(); }
     });
   });
 }
-function bindCommunity() {
-  communityWordLimit = isPro() ? 51 : 33;
-  document.querySelectorAll("[data-room]").forEach(b => b.addEventListener("click", () => {
-    communityRoom = b.dataset.room;
-    document.querySelectorAll("[data-room]").forEach(x =>
-      x.classList.toggle("active", x.dataset.room === communityRoom));
-    const input = $("commInput");
-    if (input) input.placeholder = "Write your message for the " + b.textContent + " room...";
-    loadCommunityMessages(true);
-  }));
-  const input = $("commInput");
-  if (input) input.addEventListener("input", updateCommunityCount);
-  const upgrade = $("commUpgradeBtn");
-  if (upgrade) upgrade.addEventListener("click", () => { activePage = "membership"; renderApp(); });
-  const send = $("commSendBtn");
-  if (send) send.addEventListener("click", async () => {
-    const body = input.value.trim();
-    if (!body) return;
-    send.disabled = true; send.textContent = "Sending...";
-    const { res, data } = await apiFetch("/api/community/messages",
-      { method:"POST", body: JSON.stringify({ room: communityRoom, body }) });
-    send.textContent = "Send";
-    const el = $("commMsg");
-    if (res.ok) {
-      input.value = ""; if (el) el.textContent = "";
-      await loadCommunityMessages(true);
-    } else {
-      if (el) el.textContent = data.error || "Could not send. Please try again.";
-      updateCommunityCount();
-    }
-  });
-  if (input) input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (send && !send.disabled) send.click(); }
-  });
-  loadCommunityMessages(true);
-  if (currentUser.role === "admin") loadCommunityAdmin();
-  pvCommunityStop();
-  communityTimer = setInterval(() => {
-    if (activePage === "community" && document.visibilityState === "visible")
-      loadCommunityMessages(false);
-  }, 5000);
+function bindCommunityActions() { bindChatMessageActions(); }
+async function loadChatBootstrap() {
+  const { res, data } = await apiFetch("/api/chat/bootstrap");
+  if (!res.ok) {
+    showChatThreadMessage(data.error || "Could not load messages.");
+    return;
+  }
+  chatState.rooms = data.rooms || [];
+  chatState.conversations = data.conversations || [];
+  chatState.settings = data.settings || null;
+  chatState.wordLimit = data.wordLimit || (isPro() ? 51 : 33);
+  chatState.premium = Boolean(data.premium);
+  chatState.unreadTotal = data.unreadTotal || 0;
+  chatState.mutedUntil = data.mutedUntil || null;
+  chatState.blocked = Boolean(data.blocked);
+  if (chatState.selectedConversation) {
+    chatState.selectedConversation = chatState.conversations.find(
+      (c) => c.id === chatState.selectedConversation.id) || chatState.selectedConversation;
+  }
+  updateChatUnreadBadge();
+  renderChatShell();
+  if (chatState.tab === "community" && chatState.selectedRoom) loadGroupMessages(true);
+  if (chatState.tab === "personal" && chatState.selectedConversation) loadDirectMessages(true);
 }
+async function refreshChatLists(render = true) {
+  const { res, data } = await apiFetch("/api/chat/bootstrap");
+  if (!res.ok) return;
+  chatState.rooms = data.rooms || chatState.rooms;
+  chatState.conversations = data.conversations || [];
+  chatState.settings = data.settings || chatState.settings;
+  chatState.wordLimit = data.wordLimit || chatState.wordLimit;
+  chatState.premium = Boolean(data.premium);
+  chatState.unreadTotal = data.unreadTotal || 0;
+  chatState.mutedUntil = data.mutedUntil || null;
+  chatState.blocked = Boolean(data.blocked);
+  if (chatState.selectedConversation) {
+    const fresh = chatState.conversations.find((c) => c.id === chatState.selectedConversation.id);
+    if (fresh) chatState.selectedConversation = fresh;
+  }
+  updateChatUnreadBadge();
+  if (render && chatState.open) renderChatList();
+  else if (chatState.open) renderChatList();
+}
+async function loadGroupMessages(scrollBottom) {
+  if (!chatState.selectedRoom) return;
+  chatState.loading = true;
+  const { res, data } = await apiFetch("/api/community/messages?room=" + chatState.selectedRoom);
+  chatState.loading = false;
+  if (!res.ok) { showChatThreadMessage(data.error || "Could not load messages."); return; }
+  chatState.messages = data.messages || [];
+  chatState.hasMore = Boolean(data.hasMore);
+  if (data.wordLimit) chatState.wordLimit = data.wordLimit;
+  renderChatThread();
+  if (scrollBottom) scrollChatToBottom();
+}
+async function loadDirectMessages(scrollBottom) {
+  const conv = chatState.selectedConversation;
+  if (!conv) return;
+  chatState.loading = true;
+  const { res, data } = await apiFetch("/api/chat/conversations/" + conv.id + "/messages");
+  chatState.loading = false;
+  if (!res.ok) { showChatThreadMessage(data.error || "Could not load messages."); return; }
+  chatState.messages = data.messages || [];
+  chatState.hasMore = Boolean(data.hasMore);
+  if (data.wordLimit) chatState.wordLimit = data.wordLimit;
+  renderChatThread();
+  if (scrollBottom) scrollChatToBottom();
+  refreshChatLists(false);
+}
+async function refreshOpenThread(force) {
+  if (!chatState.open) return;
+  const last = chatState.messages[chatState.messages.length - 1];
+  if (!last && !force) return;
+  let path = null;
+  if (chatState.tab === "community" && chatState.selectedRoom)
+    path = "/api/community/messages?room=" + chatState.selectedRoom +
+      (last ? "&after=" + encodeURIComponent(last.createdAt) : "");
+  if (chatState.tab === "personal" && chatState.selectedConversation)
+    path = "/api/chat/conversations/" + chatState.selectedConversation.id + "/messages" +
+      (last ? "?after=" + encodeURIComponent(last.createdAt) : "");
+  if (!path) return;
+  const list = document.getElementById("pvChatMessages");
+  const nearBottom = !list || list.scrollHeight - list.scrollTop - list.clientHeight < 160;
+  const { res, data } = await apiFetch(path);
+  if (!res.ok) return;
+  const incoming = (data.messages || []).filter(
+    (m) => !chatState.messages.some((x) => x.id === m.id));
+  if (force && !last) {
+    chatState.messages = data.messages || [];
+    chatState.hasMore = Boolean(data.hasMore);
+  } else if (incoming.length) {
+    chatState.messages = chatState.messages.concat(incoming);
+  } else if (!force) return;
+  const draft = document.getElementById("pvChatInput");
+  const draftValue = draft ? draft.value : "";
+  renderChatThread();
+  const nextDraft = document.getElementById("pvChatInput");
+  if (nextDraft && draftValue) { nextDraft.value = draftValue; updateChatCount(); }
+  if (nearBottom) scrollChatToBottom();
+}
+async function loadOlderChatMessages() {
+  const first = chatState.messages[0];
+  if (!first || chatState.loading) return;
+  chatState.loading = true;
+  const list = document.getElementById("pvChatMessages");
+  const oldHeight = list ? list.scrollHeight : 0;
+  let path = null;
+  if (chatState.tab === "community" && chatState.selectedRoom)
+    path = "/api/community/messages?room=" + chatState.selectedRoom +
+      "&before=" + encodeURIComponent(first.createdAt);
+  if (chatState.tab === "personal" && chatState.selectedConversation)
+    path = "/api/chat/conversations/" + chatState.selectedConversation.id +
+      "/messages?before=" + encodeURIComponent(first.createdAt);
+  if (!path) { chatState.loading = false; return; }
+  const { res, data } = await apiFetch(path);
+  chatState.loading = false;
+  if (!res.ok) { showChatThreadMessage(data.error || "Could not load older messages."); return; }
+  const older = (data.messages || []).filter(
+    (m) => !chatState.messages.some((x) => x.id === m.id));
+  chatState.messages = older.concat(chatState.messages);
+  chatState.hasMore = Boolean(data.hasMore);
+  renderChatThread();
+  const nextList = document.getElementById("pvChatMessages");
+  if (nextList) nextList.scrollTop = Math.max(0, nextList.scrollHeight - oldHeight);
+}
+async function sendChatMessage() {
+  const input = document.getElementById("pvChatInput");
+  const send = document.getElementById("pvChatSendBtn");
+  if (!input) return;
+  const body = input.value.trim();
+  if (!body) return;
+  let path = null, payload = null;
+  if (chatState.tab === "community" && chatState.selectedRoom) {
+    path = "/api/community/messages";
+    payload = { room: chatState.selectedRoom, body };
+  } else if (chatState.tab === "personal" && chatState.selectedConversation) {
+    path = "/api/chat/conversations/" + chatState.selectedConversation.id + "/messages";
+    payload = { body };
+  }
+  if (!path) return;
+  if (send) { send.disabled = true; send.textContent = "Sending..."; }
+  const { res, data } = await apiFetch(path, { method:"POST", body: JSON.stringify(payload) });
+  if (send) send.textContent = "Send";
+  if (!res.ok) {
+    showChatThreadMessage(data.error || "Could not send. Please try again.");
+    updateChatCount();
+    return;
+  }
+  input.value = "";
+  showChatThreadMessage("");
+  if (data.message && !chatState.messages.some((m) => m.id === data.message.id))
+    chatState.messages.push(data.message);
+  renderChatThread();
+  scrollChatToBottom();
+  refreshChatLists(false);
+}
+
+/* ---------- Audio calling (WebRTC peer-to-peer, no recording) ---------- */
+let callState = {
+  id:null, pc:null, stream:null, other:null, direction:null, status:null,
+  lastSignalId:0, signalTimer:null, statusTimer:null, pendingIce:[],
+  remoteSet:false, muted:false, expiresAt:null, limitSeconds:0, ending:false,
+};
+let pendingIncomingCall = null;
+function callLimitLabel(seconds) {
+  const m = Math.round((seconds || 0) / 60);
+  return m + " minute" + (m === 1 ? "" : "s");
+}
+function renderCallOverlay(statusText, actionsHtml) {
+  ensureChatDom();
+  const overlay = document.getElementById("pvCallOverlay");
+  const card = document.getElementById("pvCallCard");
+  const other = callState.other || (pendingIncomingCall && pendingIncomingCall.other) || {};
+  overlay.classList.remove("hidden");
+  card.innerHTML = `
+    <div class="pvCallAvatar">${chatInitial(other.username)}</div>
+    <h3>${esc(other.username || "Member")} ${chatBadgeHtml(other)}</h3>
+    <p class="pvCallHandle">${esc(other.handle || "")}</p>
+    <p class="pvCallStatus" id="pvCallStatus">${esc(statusText || "")}</p>
+    <p class="pvCallTimer" id="pvCallTimer"></p>
+    <p class="pvCallNote">Internet audio call · Not recorded · Limit ${callLimitLabel(callState.limitSeconds || (pendingIncomingCall && pendingIncomingCall.limitSeconds))}</p>
+    <div class="pvCallActions">${actionsHtml || ""}</div>`;
+}
+function hideCallOverlay() {
+  const overlay = document.getElementById("pvCallOverlay");
+  if (overlay) overlay.classList.add("hidden");
+}
+function setCallStatus(text) {
+  const el = document.getElementById("pvCallStatus");
+  if (el) el.textContent = text;
+}
+function updateCallTimer() {
+  const el = document.getElementById("pvCallTimer");
+  if (!el || !callState.expiresAt) return;
+  const remain = Math.max(0, Math.round((new Date(callState.expiresAt).getTime() - Date.now()) / 1000));
+  const mm = String(Math.floor(remain / 60)).padStart(2, "0");
+  const ss = String(remain % 60).padStart(2, "0");
+  el.textContent = mm + ":" + ss + " remaining";
+  if (remain <= 0 && callState.status === "active") endAudioCall("limit");
+}
+async function setupCallPeer() {
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    throw new Error("Calling needs a secure (HTTPS) connection and microphone access.");
+  callState.stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation:true, noiseSuppression:true }, video:false });
+  const pc = new RTCPeerConnection({
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" },
+    ],
+  });
+  callState.pc = pc;
+  callState.stream.getTracks().forEach((track) => pc.addTrack(track, callState.stream));
+  pc.ontrack = (event) => {
+    const audio = document.getElementById("pvCallRemoteAudio");
+    if (audio && event.streams && event.streams[0]) {
+      audio.srcObject = event.streams[0];
+      audio.play().catch(() => {});
+    }
+  };
+  pc.onicecandidate = async (event) => {
+    if (!event.candidate || !callState.id) return;
+    await apiFetch("/api/chat/calls/" + callState.id + "/signals", {
+      method:"POST",
+      body: JSON.stringify({ type:"ice", payload: event.candidate.toJSON() }),
+    }).catch(() => {});
+  };
+  pc.oniceconnectionstatechange = () => {
+    if (!callState.id || callState.ending) return;
+    if (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed")
+      setCallStatus("Connected");
+    if (pc.iceConnectionState === "failed") {
+      setCallStatus("Could not connect on this network. Some networks block direct calls because no relay server is configured. Please try another network.");
+      setTimeout(() => endAudioCall("connection-failed"), 3500);
+    }
+    if (pc.iceConnectionState === "disconnected")
+      setCallStatus("Connection weak. Trying to reconnect...");
+  };
+  return pc;
+}
+async function sendCallSignal(type, payload) {
+  const { res, data } = await apiFetch("/api/chat/calls/" + callState.id + "/signals", {
+    method:"POST", body: JSON.stringify({ type, payload }) });
+  if (!res.ok) throw new Error(data.error || "Call signaling failed.");
+}
+async function processCallSignal(signal) {
+  const pc = callState.pc;
+  if (!pc) return;
+  if (signal.type === "offer") {
+    await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
+    callState.remoteSet = true;
+    for (const ice of callState.pendingIce) {
+      try { await pc.addIceCandidate(new RTCIceCandidate(ice)); } catch {}
+    }
+    callState.pendingIce = [];
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await sendCallSignal("answer", pc.localDescription.toJSON());
+  } else if (signal.type === "answer") {
+    await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
+    callState.remoteSet = true;
+    for (const ice of callState.pendingIce) {
+      try { await pc.addIceCandidate(new RTCIceCandidate(ice)); } catch {}
+    }
+    callState.pendingIce = [];
+  } else if (signal.type === "ice") {
+    if (callState.remoteSet) {
+      try { await pc.addIceCandidate(new RTCIceCandidate(signal.payload)); } catch {}
+    } else {
+      callState.pendingIce.push(signal.payload);
+    }
+  }
+}
+function startCallPolling() {
+  stopCallPolling();
+  callState.signalTimer = setInterval(pollCallSignals, 1500);
+  callState.statusTimer = setInterval(updateCallTimer, 500);
+  pollCallSignals();
+}
+function stopCallPolling() {
+  if (callState.signalTimer) clearInterval(callState.signalTimer);
+  if (callState.statusTimer) clearInterval(callState.statusTimer);
+  callState.signalTimer = null; callState.statusTimer = null;
+}
+async function pollCallSignals() {
+  if (!callState.id || callState.ending) return;
+  const { res, data } = await apiFetch(
+    "/api/chat/calls/" + callState.id + "/signals?after=" + callState.lastSignalId);
+  if (!res.ok) return;
+  if (data.call) {
+    callState.status = data.call.status;
+    callState.expiresAt = data.call.expiresAt;
+    callState.limitSeconds = data.call.limitSeconds;
+    if (data.call.status === "active" && callState.direction === "outgoing")
+      setCallStatus("Connected");
+    if (["ended","rejected","cancelled","missed"].includes(data.call.status)) {
+      const reason = data.call.endReason || data.call.status;
+      cleanupCall(reason === "limit"
+        ? "Call ended. The time limit was reached. Please wait for the gap before calling again."
+        : reason === "rejected" ? "Call declined."
+        : reason === "missed" ? "No answer."
+        : "Call ended.");
+      return;
+    }
+  }
+  for (const signal of data.signals || []) {
+    callState.lastSignalId = Math.max(callState.lastSignalId, signal.id);
+    try { await processCallSignal(signal); } catch {}
+  }
+  updateCallTimer();
+}
+function cleanupCall(message) {
+  stopCallPolling();
+  if (callState.pc) { try { callState.pc.close(); } catch {} }
+  if (callState.stream) callState.stream.getTracks().forEach((t) => t.stop());
+  const audio = document.getElementById("pvCallRemoteAudio");
+  if (audio) audio.srcObject = null;
+  callState = { id:null, pc:null, stream:null, other:null, direction:null, status:null,
+    lastSignalId:0, signalTimer:null, statusTimer:null, pendingIce:[],
+    remoteSet:false, muted:false, expiresAt:null, limitSeconds:0, ending:false };
+  pendingIncomingCall = null;
+  hideCallOverlay();
+  if (message && typeof pvShowToast === "function")
+    pvShowToast("Audio call", message, "info");
+  if (chatState.open) refreshChatLists(false);
+}
+async function endAudioCall(reason) {
+  if (!callState.id) { cleanupCall(""); return; }
+  if (callState.ending) return;
+  callState.ending = true;
+  const id = callState.id;
+  const action = callState.status === "ringing" && callState.direction === "outgoing"
+    ? "cancel" : "end";
+  await apiFetch("/api/chat/calls/" + id + "/action", {
+    method:"POST", body: JSON.stringify({ action }) }).catch(() => {});
+  cleanupCall(reason === "limit"
+    ? "Call ended. The time limit was reached. Please wait for the gap before calling again."
+    : reason === "connection-failed"
+      ? "Call could not connect on this network. No relay server is configured, so some strict networks block direct calls."
+      : "Call ended.");
+}
+function bindCallActions() {
+  const endBtn = document.getElementById("pvCallEndBtn");
+  if (endBtn) endBtn.addEventListener("click", () => endAudioCall("ended"));
+  const muteBtn = document.getElementById("pvCallMuteBtn");
+  if (muteBtn) muteBtn.addEventListener("click", () => {
+    callState.muted = !callState.muted;
+    if (callState.stream)
+      callState.stream.getAudioTracks().forEach((t) => { t.enabled = !callState.muted; });
+    muteBtn.textContent = callState.muted ? "Unmute" : "Mute";
+  });
+  const acceptBtn = document.getElementById("pvCallAcceptBtn");
+  if (acceptBtn) acceptBtn.addEventListener("click", acceptIncomingCall);
+  const rejectBtn = document.getElementById("pvCallRejectBtn");
+  if (rejectBtn) rejectBtn.addEventListener("click", rejectIncomingCall);
+}
+async function startAudioCall(other) {
+  if (callState.id) { showChatThreadMessage("A call is already in progress."); return; }
+  callState.other = other;
+  callState.direction = "outgoing";
+  callState.status = "ringing";
+  renderCallOverlay("Calling...",
+    `<button type="button" class="btn danger" id="pvCallEndBtn">End Call</button>`);
+  bindCallActions();
+  try {
+    const { res, data } = await apiFetch("/api/chat/calls", {
+      method:"POST", body: JSON.stringify({ calleeMemberId: other.memberId }) });
+    if (!res.ok) throw new Error(data.error || "Could not start the call.");
+    callState.id = data.call.id;
+    callState.limitSeconds = data.call.limitSeconds;
+    callState.status = data.call.status;
+    renderCallOverlay("Calling...",
+      `<button type="button" class="btn" id="pvCallMuteBtn">Mute</button>
+       <button type="button" class="btn danger" id="pvCallEndBtn">End Call</button>`);
+    bindCallActions();
+    const pc = await setupCallPeer();
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await sendCallSignal("offer", pc.localDescription.toJSON());
+    startCallPolling();
+  } catch (err) {
+    if (callState.id) {
+      await apiFetch("/api/chat/calls/" + callState.id + "/action", {
+        method:"POST", body: JSON.stringify({ action:"cancel" }) }).catch(() => {});
+    }
+    cleanupCall(err && err.name === "NotAllowedError"
+      ? "Microphone permission was denied, so the call could not start."
+      : (err.message || "Could not start the call."));
+  }
+}
+async function acceptIncomingCall() {
+  const incoming = pendingIncomingCall;
+  if (!incoming) return;
+  callState.id = incoming.id;
+  callState.other = incoming.other;
+  callState.direction = "incoming";
+  callState.limitSeconds = incoming.limitSeconds;
+  callState.status = "active";
+  renderCallOverlay("Connecting...",
+    `<button type="button" class="btn" id="pvCallMuteBtn">Mute</button>
+     <button type="button" class="btn danger" id="pvCallEndBtn">End Call</button>`);
+  bindCallActions();
+  try {
+    await setupCallPeer();
+    const { res, data } = await apiFetch("/api/chat/calls/" + incoming.id + "/action", {
+      method:"POST", body: JSON.stringify({ action:"accept" }) });
+    if (!res.ok) throw new Error(data.error || "This call can no longer be accepted.");
+    callState.expiresAt = data.call.expiresAt;
+    callState.status = data.call.status;
+    pendingIncomingCall = null;
+    startCallPolling();
+  } catch (err) {
+    cleanupCall(err && err.name === "NotAllowedError"
+      ? "Microphone permission was denied, so the call could not start."
+      : (err.message || "Could not accept the call."));
+  }
+}
+async function rejectIncomingCall() {
+  const incoming = pendingIncomingCall;
+  pendingIncomingCall = null;
+  hideCallOverlay();
+  if (incoming) {
+    await apiFetch("/api/chat/calls/" + incoming.id + "/action", {
+      method:"POST", body: JSON.stringify({ action:"reject" }) }).catch(() => {});
+  }
+}
+async function pollIncomingCalls() {
+  if (!currentUser || !localStorage.getItem("pv_token")) return;
+  if (document.visibilityState !== "visible") return;
+  const { res, data } = await apiFetch("/api/chat/calls/incoming");
+  if (!res.ok) return;
+  chatState.unreadTotal = data.unreadTotal || 0;
+  updateChatUnreadBadge();
+  if (callState.id || pendingIncomingCall) return;
+  const incoming = (data.calls || []).find((c) => c.direction === "incoming" && c.status === "ringing");
+  if (!incoming) return;
+  pendingIncomingCall = incoming;
+  callState.other = incoming.other;
+  callState.limitSeconds = incoming.limitSeconds;
+  renderCallOverlay("Incoming audio call",
+    `<button type="button" class="btn gold" id="pvCallAcceptBtn">Accept</button>
+     <button type="button" class="btn danger" id="pvCallRejectBtn">Reject</button>`);
+  bindCallActions();
+  if (typeof pvPlayChime === "function") pvPlayChime("alert");
+}
+function startIncomingCallPolling() {
+  if (chatIncomingTimer) return;
+  chatIncomingTimer = setInterval(pollIncomingCalls, 3000);
+  pollIncomingCalls();
+}
+window.addEventListener("beforeunload", () => {
+  if (!callState.id) return;
+  try {
+    fetch("/api/chat/calls/" + callState.id + "/action", {
+      method:"POST", keepalive:true,
+      headers: authHeaders() || { "Content-Type":"application/json" },
+      body: JSON.stringify({ action:"end" }),
+    });
+  } catch {}
+});
+
 
 /* ---------- Wallet payments (preserved flow) ---------- */
 function payMsg(t) { const el = $("payMsg"); if (el) el.textContent = t; }
@@ -5068,10 +5915,10 @@ hg:"Calculators section me hain: lot size, pip value, risk:reward, margin, SIP, 
 en:"Reminders (Goals & Reminders): add bill, EMI, SIP or custom reminders with due date and repeat rule. Due/overdue reminders highlight automatically, appear in the bell, and can play sound + popup (Settings controls this). Mark Done when paid.",
 hi:"Reminders (Goals & Reminders): bill, EMI, SIP या custom reminder due date और repeat rule के साथ जोड़ें। Due/overdue reminder अपने आप highlight होंगे, bell में दिखेंगे, और sound + popup भी आ सकता है (Settings से control होता है)। Payment के बाद Mark Done करें।",
 hg:"Reminders (Goals & Reminders): bill, EMI, SIP reminder due date ke saath jodo. Due hone par highlight hoga, bell me dikhega, sound bhi aa sakta hai. Payment ke baad Mark Done karo."},
-{id:"community-chat",page:"community",k:["community","community chat","chat room","group chat","कम्युनिटी","चैट"],
-en:"Community Chat: tap the message icon at the top of your dashboard (or Community in the menu). Rooms: Trading, Crypto, Forex, Student, Salary, Business, General. Text only, your username shows on every message. Free members write up to 33 words, Premium up to 51 words with a Premium badge. No links, no signal-selling, no guaranteed-profit claims — the word filter blocks them. Report any bad message; the admin can delete, mute or block.",
-hi:"Community Chat: dashboard ke upar message icon dabao (ya menu mein Community). Rooms: Trading, Crypto, Forex, Student, Salary, Business, General. Sirf text, har message par aapka username dikhega. Free member 33 words, Premium 51 words Premium badge ke saath. Link, signal bechna ya guaranteed profit ki baat allowed nahi — word filter rok dega. Galat message report karo; admin delete, mute ya block kar sakta hai.",
-hg:"Community Chat: upar message icon dabao ya menu se Community kholo. Trading, Crypto, Forex, Student, Salary, Business, General rooms hain. Free 33 words, Premium 51 words. Username har message par dikhega. Signal bechna aur profit guarantee allowed nahi."},
+{id:"messages-chat",page:"dashboard",k:["chat","messages","personal chat","group chat","audio call","call","कम्युनिटी","चैट","कॉल"],
+en:"Messages: tap the message icon at the top of your dashboard. Personal tab is for one-to-one text chat (search a username) with an audio call button inside the chat. Community tab has category groups: Trading, Crypto, Forex, Student, Salary, Business, General. Text only, your username shows on every message. Free members write up to 33 words and call for 2 minutes; Premium members get 51 words, a Premium badge and 30-minute calls, with a 1-minute gap between calls. Calls are internet audio calls and are not recorded. Messages reset every month — only the last day of the previous month carries over. No links, no signal-selling, no guaranteed-profit claims. Report or block any member who breaks the rules.",
+hi:"Messages: dashboard ke upar message icon dabao. Personal tab mein ek-ek karke text chat hota hai (username search karo) aur chat ke andar audio call button hai. Community tab mein category groups hain: Trading, Crypto, Forex, Student, Salary, Business, General. Sirf text, har message par username dikhega. Free member 33 words aur 2 minute call; Premium 51 words, Premium badge aur 30 minute call, beech mein 1 minute ka gap. Call record nahi hoti. Messages har month reset hote hain — sirf pichhle month ke aakhri din ke message bachte hain. Link, signal bechna ya guaranteed profit allowed nahi. Galat member ko report ya block karo.",
+hg:"Messages: upar message icon dabao. Personal tab mein one-to-one text chat aur audio call hai. Community tab mein Trading, Crypto, Forex, Student, Salary, Business, General groups hain. Free 33 words + 2 minute call, Premium 51 words + 30 minute call, 1 minute gap. Call record nahi hoti, messages monthly reset hote hain."},
 {id:"referral",page:"membership",k:["referral","invite","dost ko","रेफरल","दोस्त"],
 en:"Referral (Membership): copy your personal referral link and share it. When a friend signs up with your link, both of you get free Pro days (admin sets the number, currently shown in Membership). You can see your invited count there too.",
 hi:"Referral (Membership): अपना personal referral link copy करके share करें। जब दोस्त आपके link से signup करेगा, दोनों को free Pro days मिलेंगे (number admin set करता है, Membership में दिखता है)। Invited count भी वहीं दिखेगा।",
