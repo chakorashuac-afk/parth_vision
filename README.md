@@ -487,3 +487,48 @@ video growth plan and next steps. Admin can add/edit/delete entries
   dim behind modal); hold-to-confirm 1s on Pay/Clear-all/Remove-Premium
   (release cancels, keyboard hold supported); submit button morphs to
   progress loader then checkmark on success toast.
+
+## v5.12.1 Audit fixes (1 Jan 2027)
+
+Fixes for the v5.12.0 local audit (157 pass / 8 fail). The dashboard
+heatmap + per-section charts redesign is **not** in this release: it
+remains pending the owner's approval of the proposed professional
+dashboard redesign, and will only be built after that approval.
+
+- Transfer delete no longer creates money: both sides of a transfer
+  share a `transfer_group` and are written in one transaction; deleting
+  either side unwinds both balances together in one transaction
+  (legacy transfers without a group are matched by opposite
+  amount/date/currency, and an orphan transfer entry with no pair is
+  blocked from deletion instead of changing the total).
+- Premium goals cap enforced on the server: free 3, premium 50
+  (admin exempt), matching the Membership table.
+- Username/handle namespace collision closed both ways: signup rejects
+  a handle that collides with an existing username, and locking a
+  username rejects one that collides with an existing handle, so a
+  login identifier can never point at two accounts. Login also prefers
+  the handle owner deterministically if a legacy collision exists.
+- Archived bank accounts no longer count toward the plan account
+  limit (free 1 active / premium 20 active), so a free member can
+  archive their account and add a replacement; restoring an archived
+  account while the active limit is full is blocked with a clear
+  message. The Expenses UI follows the same active-only rule.
+- Member-app copy is proper English throughout (Daily Expenses,
+  Membership Free vs Premium, trade quantity hint, Daily Update,
+  toasts and notifications), per the English-only website rule. The
+  Help Assistant still answers in Hindi/Hinglish when asked in Hindi;
+  its English answers are now proper English too.
+- M2 tab pill glide now applies to every `.ptab` tab group
+  (`.authTabs` and `.tabsRow`: calculators, journal, admin), not only
+  the login/signup tabs.
+- M7 number roll now applies to balances: account balance cards, total
+  fund and account fund amounts carry `data-pv-roll` keys, and changed
+  digits roll after a re-render (keyed by account), not only ticker
+  prices.
+- Free futures journal limit documented and closed against backdating:
+  3 entries per trading day (the date the trade was taken) **and** at
+  most 3 futures entries created per calendar day (UTC date). Spreading
+  backdated entries over many past dates in one sitting therefore
+  stops at 3 created today; historical backfill on the free plan takes
+  one day per 3 entries. Premium stays unlimited. The Membership page
+  note states this rule.

@@ -928,7 +928,7 @@ body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:bright
     </ul>
     <div class="socialRow" style="margin-top:12px"><a class="socialBtn" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg> YouTube</a><a class="socialBtn" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg> Instagram</a></div></div>
   </div>
-  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.12.0</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
+  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.12.1</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
 </div></footer>
 </div>
 
@@ -2611,8 +2611,8 @@ function bindJournal() {
       const lotKind = ["forex","gold","silver"].includes(calc.spec.kind);
       if (ql) ql.textContent = lotKind ? "Lot size (1 lot = " + calc.spec.unitsPerLot.toLocaleString() + " units)" : "Quantity (units / coins)";
       if (qh) qh.textContent = lotKind
-        ? "Forex/Gold/Silver me quantity LOT hoti hai, units nahi. Example: 0.10 lot = " + (0.1*calc.spec.unitsPerLot).toLocaleString() + " units."
-        : "Crypto/index me quantity units/coins hoti hai.";
+        ? "For Forex, Gold and Silver, quantity is in lots, not units. Example: 0.10 lot = " + (0.1*calc.spec.unitsPerLot).toLocaleString() + " units."
+        : "For crypto and indices, quantity is in units or coins.";
       box.innerHTML = autoCalcHtml(calc);
       if (calc.autoPnl === null || calc.entry === null || calc.exit === null) {
         pnlInput.value = "";
@@ -2739,11 +2739,11 @@ function membershipHtml() {
       <div class="rowBtns"><button class="btn gold" id="appUpgradeBtn">Go to Payment</button></div>
     </div>
   </div>
-  <div class="card" style="margin-top:18px"><h3>Free vs Premium — kya milta hai</h3>
-    <p style="color:var(--muted)">Free plan me sab seekh sakte ho aur track kar sakte ho. Premium (12 USDT/year) me limits khul jati hain aur statement download milta hai.</p>
+  <div class="card" style="margin-top:18px"><h3>Free vs Premium — what you get</h3>
+    <p style="color:var(--muted)">On the Free plan you can learn and track everything within the limits below. Premium (12 USDT/year) raises those limits and unlocks statement downloads.</p>
     <div style="overflow-x:auto"><table class="pvTable"><thead><tr><th>Feature</th><th>Free</th><th>Premium</th></tr></thead>
     <tbody>${PLAN_LIMIT_ROWS.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><b>${esc(r[2])}</b></td></tr>`).join("")}</tbody></table></div>
-    <p style="color:var(--muted);font-size:12.5px;margin-top:10px">Note: Premium expire hone par account free limits par aa jata hai, data delete nahi hota. Pehle se bane zyada accounts/records rehte hain, naye add karne ke liye Premium chahiye hoga.</p>
+    <p style="color:var(--muted);font-size:12.5px;margin-top:10px">Note: when Premium expires, your account returns to Free limits and no data is deleted. Existing accounts and records stay in place; adding new ones beyond the Free limit needs Premium. Archived bank accounts do not count toward the account limit. Free futures journal entries are limited to 3 per trading day and 3 created per day.</p>
   </div>`;
 }
 function settingsHtml() {
@@ -2770,7 +2770,7 @@ function settingsHtml() {
       </select>
       <div class="rowBtns"><button class="btn gold" type="submit">Save Settings</button></div>
       <p class="msg" data-form-msg></p>
-      <p style="color:var(--muted);font-size:12px">Parth Vision v5.12.0</p>
+      <p style="color:var(--muted);font-size:12px">Parth Vision v5.12.1</p>
     </form>
     <form id="passwordForm" class="entryForm"><h3>Change password</h3>
       <label>Current password</label><input name="oldPassword" type="password" autocomplete="current-password">
@@ -3313,7 +3313,7 @@ function bindFreeCalcs(){
 }
 
 
-/* ---------- Daily Expenses (kharcha tracking + bank account records) ----------
+/* ---------- Daily Expenses (expense tracking + bank account records) ----------
    Record only: bank name, purpose, user-entered fund balance.
    Account numbers/passwords are never asked for or stored. */
 const EXP_CATS = {Food:"#ff9f68",Travel:"#67c7ff",Bills:"#b79cff",Shopping:"#ff9ecb",
@@ -3357,13 +3357,13 @@ function expenseWidgetHtml() {
   if (!expenseItems.length && !expenseAccounts.length)
     return `<div class="card" style="margin-top:18px"><div class="dashHead"><h3>Daily Expenses</h3>
       <button class="btn small gold" id="openExpensesBtn">Open Expenses</button></div>
-      <div class="empty">Track daily kharcha, bank accounts and monthly budget in Expenses — salary aayi, kharcha gaya, bacha kitna, sab ek jagah.</div></div>`;
+      <div class="empty">Track daily expenses, bank accounts and your monthly budget in Expenses — income in, spending out, and what remains, all in one place.</div></div>`;
   return `<div class="card" style="margin-top:18px"><div class="dashHead"><h3>Daily Expenses — This Month</h3>
     <button class="btn small gold" id="openExpensesBtn">Open Expenses</button></div>
     <div class="grid g3">
       ${statCard("Spent this month", fmtMoney(p.monthSpend, expCur()), "Today " + fmtMoney(p.todaySpend, expCur()) + " · This week " + fmtMoney(p.weekSpend, expCur()))}
       ${statCard("Budget remaining", p.budgetInCur ? fmtMoney(p.budgetLeft, expCur()) : "—",
-        p.budgetInCur ? (p.overBudget ? "Over budget — kharcha control karo" : "of " + fmtMoney(p.budgetInCur, expCur()) + " monthly budget") : "Set a monthly budget in Expenses")}
+        p.budgetInCur ? (p.overBudget ? "Over budget — spending is above your monthly budget" : "of " + fmtMoney(p.budgetInCur, expCur()) + " monthly budget") : "Set a monthly budget in Expenses")}
       ${statCard("Top category", p.topCat ? p.topCat[0] : "—", p.topCat ? fmtMoney(p.topCat[1], expCur()) + " this month" : "No expense yet this month")}
     </div></div>`;
 }
@@ -3396,18 +3396,18 @@ function expensesHtml() {
   const proNow = isPro() || expensePremium;
   const balCards = activeAccounts.length ? activeAccounts.map(a=>`
       <div class="stat"><div class="k">${esc(a.bankName)}${a.last4?" ••••"+esc(a.last4):""} · ${esc(a.accountType||"Savings")}</div>
-      <div class="v" style="color:${a.balance<0?"#ff8a96":"inherit"}">${fmtMoney(a.balance, a.currency)}</div>
-      <div class="d">${esc(a.purpose)} account balance${a.balance<0?" — negative, check karo":""}</div></div>`).join("")
-    : `<div class="empty">Abhi koi bank account record nahi hai — neeche se pehla account jodo, phir har kharche ke baad bacha hua balance yahin sabse upar dikhega.</div>`;
+      <div class="v" data-pv-roll="acc-${a.id}" style="color:${a.balance<0?"#ff8a96":"inherit"}">${fmtMoney(a.balance, a.currency)}</div>
+      <div class="d">${esc(a.purpose)} account balance${a.balance<0?" — negative, please check":""}</div></div>`).join("")
+    : `<div class="empty">No bank account record yet — add your first account below, and the remaining balance after every expense will show here at the top.</div>`;
   return `${sectionCurrencyBar("expenses", "Expenses currency")}
   <div class="card" style="margin-bottom:18px"><div class="dashHead"><h3>Account Balances</h3>
-    <span class="badge">Total fund ${fmtMoney(totalFund, expCur())}</span></div>
-    <p style="color:var(--muted)">Kis account me kitna fund hai — sabse upar. Kharcha judte hi us account ka balance apne aap minus ho jata hai, income judte hi plus.</p>
+    <span class="badge">Total fund <span data-pv-roll="total-fund">${fmtMoney(totalFund, expCur())}</span></span></div>
+    <p style="color:var(--muted)">How much fund is in each account — shown first, at the top. Adding an expense reduces that account balance automatically; adding income increases it.</p>
     <div class="grid ${activeAccounts.length>2?"g3":"g2"}">${balCards}</div>
     <div style="margin-top:16px;border-top:1px solid var(--border,rgba(255,255,255,.08));padding-top:14px">
       <div class="dashHead"><h3 style="margin:0">Account Statement</h3>
       <span class="badge">${proNow?"Premium":"Premium feature"}</span></div>
-      ${proNow?`<p style="color:var(--muted)">Bank statement jaisi report download karo — account aur date range chuno, opening/closing balance ke saath.</p>
+      ${proNow?`<p style="color:var(--muted)">Download a bank-statement-style report — choose an account and date range, with opening and closing balances.</p>
       <div class="formGrid">
         <div><label>Account</label><select id="stmtAccount"><option value="">All accounts</option>
           ${activeAccounts.map(a=>`<option value="${a.id}">${esc(expAccLabel(a))} — ${fmtMoney(a.balance,a.currency)}</option>`).join("")}</select></div>
@@ -3417,17 +3417,17 @@ function expensesHtml() {
       <div class="rowBtns"><button class="btn gold" id="stmtPdfBtn">Download Statement (Print / Save PDF)</button>
       <button class="btn" id="stmtCsvBtn">Download CSV</button></div>
       <p class="msg" id="stmtMsg"></p><div id="stmtPreview"></div>`
-      :`<p style="color:var(--muted)">🔒 Statement / report download <b>Premium members</b> ke liye hai. Free plan me kharcha track kar sakte ho, lekin statement download nahi hoga.
-      Premium sirf <b>12 USDT/year</b> hai — statement ke saath 20 bank accounts, unlimited journal aur zyada alerts bhi milte hain.</p>
+      :`<p style="color:var(--muted)">🔒 Statement and report downloads are for <b>Premium members</b>. On the Free plan you can track expenses, but statement downloads are not included.
+      Premium is just <b>12 USDT/year</b> — with statements, up to 20 bank accounts, unlimited journal entries and more alerts.</p>
       <div class="rowBtns"><button class="btn gold" id="stmtUpgradeBtn">Upgrade to Premium</button></div>`}
     </div>
   </div>
   <div class="card" style="margin-bottom:18px"><div class="dashHead"><h3>Daily Expenses</h3>
     <span class="badge">${plural(expenseItems.length,"entry","entries")}</span></div>
-    <p style="color:var(--muted)">Roz ka kharcha track karo — salary aayi, kharcha gaya, bacha kitna. Category, account aur budget ke saath sab saaf dikhega.</p>
+    <p style="color:var(--muted)">Track your daily spending — income received, money spent, and what remains, clearly shown by category, account and budget.</p>
     <div class="grid g3" style="margin-bottom:14px">
-      ${statCard("Today", fmtMoney(p.todaySpend, expCur()), "Kharcha aaj")}
-      ${statCard("This Week", fmtMoney(p.weekSpend, expCur()), "Monday se aaj tak")}
+      ${statCard("Today", fmtMoney(p.todaySpend, expCur()), "Spent today")}
+      ${statCard("This Week", fmtMoney(p.weekSpend, expCur()), "Monday to today")}
       ${statCard("This Month", fmtMoney(p.monthSpend, expCur()), "Income this month " + fmtMoney(p.monthIncome, expCur()))}
     </div>
     <div class="grid g2">
@@ -3435,7 +3435,7 @@ function expensesHtml() {
         p.budgetInCur ? fmtMoney(p.budgetLeft, expCur()) : "—",
         p.budgetInCur ? fmtMoney(p.monthSpend, expCur()) + " spent of " + fmtMoney(p.budgetInCur, expCur()) + " (" + budgetPct + "%)" : "Set your monthly budget below")}
         <div class="meter"><i style="width:${budgetPct}%;${p.overBudget?"background:linear-gradient(90deg,#ff6b7a,#ff9f68)":""}"></i></div>
-        ${p.overBudget?`<p style="color:#ff8a96;font-weight:800;margin-top:8px">⚠ Over budget — is mahine ka kharcha budget se zyada ho gaya hai.</p>`:""}
+        ${p.overBudget?`<p style="color:#ff8a96;font-weight:800;margin-top:8px">⚠ Over budget — this month’s spending is above your budget.</p>`:""}
         <form id="expBudgetForm" style="margin-top:12px"><div class="formGrid">
           <div><label>Monthly budget (${esc(expCur())})</label>
           <input name="monthlyAmount" type="number" step="0.01" min="0" placeholder="e.g. 30000"
@@ -3454,7 +3454,7 @@ function expensesHtml() {
               <b>${fmtMoney(v, expCur())}</b></div>
             <div class="meter" style="margin-top:4px"><i style="width:${maxCat?Math.round(v/maxCat*100):0}%;background:${EXP_CATS[cat]||"#9db4d0"}"></i></div></div>`).join("")}
           </div></div>`
-        :`<div class="empty">Is mahine ka kharcha judte hi category graph yahan dikhega.</div>`}
+        :`<div class="empty">The category graph will appear here once you add an expense this month.</div>`}
       </div>
     </div>
     <div class="rowBtns" style="margin-top:16px">
@@ -3464,15 +3464,15 @@ function expensesHtml() {
   </div>
   <div class="card" style="margin-bottom:18px"><div class="dashHead"><h3>Bank Accounts</h3>
     <span class="badge">Total fund ${fmtMoney(totalFund, expCur())}</span></div>
-    <p style="color:var(--muted)">Har account ka sirf record rakho — bank ka naam, kis use ke liye hai, aur usmein kitna fund hai.
-    <b style="color:var(--gold)">Poora account number ya password kabhi mat daalo — Parth Vision kabhi nahi mangta. Sirf last 4 digits pehchan ke liye hain.</b>
-    Balance badhane ke liye account par <b>Add Fund</b> dabao — har baar paisa purane balance ke upar judta hai. Kharcha judne par balance ghatta hai, income judne par badhta hai.</p>
+    <p style="color:var(--muted)">Keep only a record of each account — the bank name, what it is used for, and how much fund it holds.
+    <b style="color:var(--gold)">Never enter your full account number or password — Parth Vision never asks for them. Only the last 4 digits are used to identify an account.</b>
+    To increase a balance, use <b>Add Fund</b> on the account — each amount is added on top of the current balance. Expenses reduce the balance; income increases it.</p>
     ${activeAccounts.length>=2?`<div class="rowBtns" style="margin:0 0 12px"><button class="btn" id="expTransferBtn">⇄ Transfer Between Accounts</button></div>`:""}
     ${activeAccounts.length?activeAccounts.map(a=>{
       const share = totalFund > 0 ? Math.round(expIn(a.balance,a.currency)/totalFund*100) : 0;
       return `<div class="schedItem"><div style="flex:1;min-width:200px">
         <div class="schedTitle">${esc(a.bankName)}${a.last4?` <span style="color:var(--muted)">••••${esc(a.last4)}</span>`:""} <span class="catBadge" style="background:#67c7ff">${esc(a.accountType||"Savings")}</span> <span class="catBadge" style="background:#e8b64c">${esc(a.purpose)}</span></div>
-        <div class="schedMeta">Fund: <b style="color:${a.balance<0?"#ff8a96":"var(--text)"}">${fmtMoney(a.balance, a.currency)}</b>${a.balance<0?" ⚠ negative balance":""}
+        <div class="schedMeta">Fund: <b data-pv-roll="accfund-${a.id}" style="color:${a.balance<0?"#ff8a96":"var(--text)"}">${fmtMoney(a.balance, a.currency)}</b>${a.balance<0?" ⚠ negative balance":""}
         ${a.currency!==expCur()?" · "+expMoney(a.balance,a.currency):""} · ${share}% of total fund</div>
         <div class="meter" style="margin-top:6px"><i style="width:${share}%"></i></div></div>
         <div class="rowBtns" style="margin:0">
@@ -3480,16 +3480,16 @@ function expensesHtml() {
           <button class="btn small" data-acc-edit="${a.id}">Edit</button>
           <button class="btn small" data-acc-archive="${a.id}">Archive</button>
           <button class="btn small danger" data-acc-del="${a.id}">Delete</button></div></div>`;
-    }).join(""):`<div class="empty">Abhi koi account record nahi hai. Salary, business, savings, trading — jitne account hain, sab yahan jodo. Free plan me 1 account, Premium me 20 accounts tak.</div>`}
+    }).join(""):`<div class="empty">No account record yet. Add every account you use — salary, business, savings and trading. The Free plan includes 1 active account; Premium includes up to 20.</div>`}
     ${archivedAccounts.length?`<h4 style="margin:16px 0 8px">Archived accounts</h4>${archivedAccounts.map(a=>`
       <div class="schedItem"><div style="flex:1;min-width:200px">
         <div class="schedTitle">${esc(expAccLabel(a))}</div>
-        <div class="schedMeta">Fund: ${fmtMoney(a.balance,a.currency)} · archived</div></div>
+        <div class="schedMeta">Fund: <span data-pv-roll="accarch-${a.id}">${fmtMoney(a.balance,a.currency)}</span> · archived (does not count toward your account limit)</div></div>
         <div class="rowBtns" style="margin:0"><button class="btn small" data-acc-restore="${a.id}">Restore</button>
         <button class="btn small danger" data-acc-del="${a.id}">Delete</button></div></div>`).join("")}`:""}
-    ${(!proNow && !editingAcc && expenseAccounts.length>=1)?`<div class="empty" style="margin-top:14px">🔒 Free plan me <b>1 bank account</b> milta hai. Salary, business, savings, trading — zyada accounts ke liye Premium lo (12 USDT/year, 20 accounts tak). Maujooda account poori tarah chalta rahega.
+    ${(!proNow && !editingAcc && activeAccounts.length>=1)?`<div class="empty" style="margin-top:14px">🔒 The Free plan includes <b>1 active bank account</b>. For salary, business, savings and trading accounts together, upgrade to Premium (12 USDT/year, up to 20 accounts). Your current account stays fully usable, and archiving it frees the slot for a different account.
       <div class="rowBtns"><button class="btn gold" type="button" id="accUpgradeBtn">Upgrade to Premium</button></div></div>`:""}
-    <form id="expAccountForm" style="margin-top:14px;${(!proNow && !editingAcc && expenseAccounts.length>=1)?"display:none":""}"><h3>${editingAcc?"Edit account record":"Add bank account record"}</h3>
+    <form id="expAccountForm" style="margin-top:14px;${(!proNow && !editingAcc && activeAccounts.length>=1)?"display:none":""}"><h3>${editingAcc?"Edit account record":"Add bank account record"}</h3>
       <div class="formGrid">
         <div><label>Bank name</label><input name="bankName" placeholder="e.g. SBI / HDFC / ICICI" required value="${editingAcc?esc(editingAcc.bankName):""}"></div>
         <div><label>Account type</label><select name="accountType">${EXP_ACC_TYPES.map(x=>
@@ -3498,25 +3498,25 @@ function expensesHtml() {
         <div><label>Purpose</label><select name="purpose">${EXP_PURPOSES.map(x=>
           `<option ${editingAcc&&editingAcc.purpose===x?"selected":""}>${x}</option>`).join("")}</select></div>
         <div><label>Currency</label><select name="currency">${currencyOptions(editingAcc?editingAcc.currency:expCur())}</select></div>
-        <div><label>${editingAcc?"Set balance (purana balance badal jayega)":"Opening fund balance"}</label><input name="balance" type="number" step="0.01" placeholder="e.g. 45000" value="${editingAcc?esc(editingAcc.balance):""}"></div>
+        <div><label>${editingAcc?"Set balance (replaces the current balance)":"Opening fund balance"}</label><input name="balance" type="number" step="0.01" placeholder="e.g. 45000" value="${editingAcc?esc(editingAcc.balance):""}"></div>
       </div>
       <div class="rowBtns"><button class="btn gold" type="submit">${editingAcc?"Save Account":"Add Account"}</button>
       ${editingAcc?`<button class="btn" type="button" id="accCancelEdit">Cancel edit</button>`:""}</div>
-      <p style="color:var(--muted);font-size:12.5px;margin-top:8px">Ek hi bank ke savings aur current account alag pehchanne ke liye account type + last 4 digits use karo. Balance aur badhana hai to Edit nahi, account par <b>Add Fund</b> dabao — paisa har baar judta rahega.</p>
+      <p style="color:var(--muted);font-size:12.5px;margin-top:8px">Use the account type and last 4 digits to tell apart savings and current accounts at the same bank. To add money, do not use Edit — use <b>Add Fund</b> on the account, so each amount accumulates.</p>
       <p class="msg" data-form-msg></p></form>
   </div>
   <div class="card"><div class="dashHead"><h3>Expense History</h3></div>
     <div class="formGrid" style="margin-bottom:12px">
       <div><label>Category filter</label><select id="expFilterCat">
         ${["All",...Object.keys(EXP_CATS)].map(c=>`<option ${expFilterCat===c?"selected":""}>${c}</option>`).join("")}</select></div>
-      <div><label>Search</label><input id="expSearch" placeholder="Note, category ya account..." value="${esc(expSearch)}"></div>
+      <div><label>Search</label><input id="expSearch" placeholder="Note, category or account..." value="${esc(expSearch)}"></div>
     </div>
     ${groupDates.length?groupDates.map(ds=>{
       const dayItems = groups[ds];
       const daySpend = expSum(dayItems.filter(e=>e.kind==="expense"));
       const dayIncome = expSum(dayItems.filter(e=>e.kind==="income"));
       return `<h4 style="margin:16px 0 8px">${esc(ds)} <span style="color:var(--muted);font-size:12.5px">
-        · Kharcha ${fmtMoney(daySpend, expCur())}${dayIncome?" · Income "+fmtMoney(dayIncome, expCur()):""}</span></h4>
+        · Spent ${fmtMoney(daySpend, expCur())}${dayIncome?" · Income "+fmtMoney(dayIncome, expCur()):""}</span></h4>
       ${dayItems.map(e=>`<div class="schedItem"><div style="flex:1;min-width:200px">
         <div class="schedTitle">${(e.kind==="income"||e.amount>0&&e.kind!=="expense")?"＋":"−"} ${fmtMoney(Math.abs(e.amount), e.currency)}
           <span class="catBadge" style="background:${EXP_CATS[e.category]||"#9db4d0"}">${esc(e.category)}</span></div>
@@ -3524,7 +3524,7 @@ function expensesHtml() {
         <div class="rowBtns" style="margin:0">
           ${(e.kind==="adjustment"||e.kind==="transfer")?"":`<button class="btn small" data-exp-edit="${e.id}">Edit</button>`}
           <button class="btn small danger" data-exp-del="${e.id}">Delete</button></div></div>`).join("")}`;
-    }).join(""):`<div class="empty">${expenseItems.length?"Is filter me koi entry nahi mili.":"Abhi koi kharcha nahi juda hai — ＋ Add Expense se pehla kharcha jodo."}</div>`}
+    }).join(""):`<div class="empty">${expenseItems.length?"No entry matches this filter.":"No expense added yet — use ＋ Add Expense to add your first one."}</div>`}
   </div>`;
 }
 function expModalHtml(kind, editing) {
@@ -3537,7 +3537,7 @@ function expModalHtml(kind, editing) {
     ${isIncome?`<div><label>Type</label><input value="Income (salary / other)" disabled></div>`
       :`<div><label>Category</label><select name="category">${Object.keys(EXP_CATS).filter(c=>c!=="Income").map(c=>
         `<option ${editing&&editing.category===c?"selected":""}>${c}</option>`).join("")}</select></div>`}
-    <div><label>${isIncome?"Income kis account me aayi":"Kharcha kis account se gaya"}</label>
+    <div><label>${isIncome?"Account that received this income":"Account this expense was paid from"}</label>
       <select name="accountId" id="expEntryAccount"><option value="">Cash / no account</option>
       ${expenseAccounts.filter(a=>!a.archived).map(a=>`<option value="${a.id}" data-cur="${esc(a.currency)}" ${editing&&editing.accountId===a.id?"selected":""}>
         ${esc(expAccLabel(a))} — ${fmtMoney(a.balance,a.currency)}</option>`).join("")}</select></div>
@@ -3578,13 +3578,13 @@ function openExpModal(kind, editing) {
     applyExpensesPayload(data); close();
     const p = expPeriods();
     if (kind==="expense" && p.overBudget) {
-      pvNotify("Budget Warning","Is mahine ka kharcha budget se zyada ho gaya hai: " +
+      pvNotify("Budget Warning","This month’s spending is above your budget: " +
         fmtMoney(p.monthSpend, expCur()) + " of " + fmtMoney(p.budgetInCur, expCur()) + ".","alert",false);
     } else {
       pvNotify(kind==="income"?"Income added":"Expense added",
-        fmtMoney(body.amount, body.currency) + (kind==="income"?" income jud gayi.":" kharcha jud gaya.") +
-        (data.accountBalance ? " " + data.accountBalance.label + " me ab " +
-          fmtMoney(data.accountBalance.balance, data.accountBalance.currency) + " bacha hai." : ""),"trade",false);
+        fmtMoney(body.amount, body.currency) + (kind==="income"?" income added.":" expense added.") +
+        (data.accountBalance ? " " + data.accountBalance.label + " now has " +
+          fmtMoney(data.accountBalance.balance, data.accountBalance.currency) + " remaining." : ""),"trade",false);
     }
     renderApp();
   });
@@ -3594,10 +3594,10 @@ function openExpFundModal(acc) {
   if (!m) { m = document.createElement("div"); m.id = "expModal"; m.className = "tradeModal"; document.body.appendChild(m); }
   m.innerHTML = `<div class="tradeModalCard"><h3>Add Fund — ${esc(expAccLabel(acc))}</h3>
   <p style="color:var(--muted)">Current balance <b style="color:var(--text)">${fmtMoney(acc.balance, acc.currency)}</b>.
-  Jo amount yahan daloge woh purane balance ke <b>upar jud jayega</b> — kitni bhi baar add karo, har baar judta rahega aur history me dikhega.</p>
+  The amount you enter here is <b>added on top of the current balance</b> — add as many times as you like; every addition accumulates and appears in history.</p>
   <form id="expFundForm"><div class="formGrid">
     <div><label>Amount (${esc(acc.currency)})</label><input name="amount" type="number" step="0.01" min="0.01" placeholder="e.g. 10000" required></div>
-    <div><label>Type</label><select name="mode"><option value="add">Add fund (balance badhao)</option><option value="remove">Remove fund (balance ghatao)</option></select></div>
+    <div><label>Type</label><select name="mode"><option value="add">Add fund (increase balance)</option><option value="remove">Remove fund (decrease balance)</option></select></div>
     <div><label>Date</label><input name="date" type="date" required value="${schedToday()}"></div>
     <div><label>Note</label><input name="note" placeholder="e.g. Salary / cash deposit"></div>
   </div><div class="rowBtns"><button class="btn gold" type="submit">Save Fund</button>
@@ -3618,7 +3618,7 @@ function openExpFundModal(acc) {
     if (!res.ok) { msg.textContent = data.error || "Could not add fund."; return; }
     applyExpensesPayload(data); close();
     pvNotify(fd.get("mode")==="remove"?"Fund removed":"Fund added",
-      expAccLabel(acc) + " ka naya balance " + fmtMoney(data.account.balance, data.account.currency) + " ho gaya.","trade",false);
+      expAccLabel(acc) + " new balance is " + fmtMoney(data.account.balance, data.account.currency) + ".","trade",false);
     renderApp();
   });
 }
@@ -3628,13 +3628,13 @@ function openExpTransferModal() {
   if (!m) { m = document.createElement("div"); m.id = "expModal"; m.className = "tradeModal"; document.body.appendChild(m); }
   const opts = (sel) => active.map(a=>`<option value="${a.id}" ${sel===a.id?"selected":""}>${esc(expAccLabel(a))} — ${fmtMoney(a.balance,a.currency)}</option>`).join("");
   m.innerHTML = `<div class="tradeModalCard"><h3>Transfer Between Accounts</h3>
-  <p style="color:var(--muted)">Ek account se dusre account me paisa bhejo — dono balance apne aap theek ho jayenge aur history me dikhega. Dono account ki currency ek honi chahiye.</p>
+  <p style="color:var(--muted)">Move money from one account to another — both balances update automatically and the transfer appears in history. Both accounts must use the same currency. Deleting a transfer entry later reverses both sides together.</p>
   <form id="expTransferForm"><div class="formGrid">
     <div><label>From account</label><select name="fromId">${opts(active[0]&&active[0].id)}</select></div>
     <div><label>To account</label><select name="toId">${opts(active[1]&&active[1].id)}</select></div>
     <div><label>Amount</label><input name="amount" type="number" step="0.01" min="0.01" placeholder="e.g. 5000" required></div>
     <div><label>Date</label><input name="date" type="date" required value="${schedToday()}"></div>
-    <div><label>Note</label><input name="note" placeholder="e.g. Savings me bheja"></div>
+    <div><label>Note</label><input name="note" placeholder="e.g. Moved to savings"></div>
   </div><div class="rowBtns"><button class="btn gold" type="submit">Transfer</button>
   <button class="btn" type="button" id="expCancel">Cancel</button></div>
   <p class="msg" data-form-msg></p></form></div>`;
@@ -3652,7 +3652,7 @@ function openExpTransferModal() {
     if (btn) btn.disabled = false;
     if (!res.ok) { msg.textContent = data.error || "Could not transfer."; return; }
     applyExpensesPayload(data); close();
-    pvNotify("Transfer done","Dono account ke balance update ho gaye.","trade",false);
+    pvNotify("Transfer done","Both account balances have been updated.","trade",false);
     renderApp();
   });
 }
@@ -3679,17 +3679,17 @@ async function downloadStatement(format) {
     const res = await fetch("/api/expenses/statement"+qs+"&format=csv",
       { headers: token ? { Authorization:"Bearer "+token } : {} });
     if (!res.ok) { const d = await res.json().catch(()=>({}));
-      if (msg) msg.textContent = d.error || "Statement download nahi ho paya."; return; }
+      if (msg) msg.textContent = d.error || "The statement could not be downloaded."; return; }
     const blob = await res.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "parth-vision-statement-"+from+"-to-"+to+".csv";
     a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-    pvShowToast("Statement downloaded","CSV statement download ho gaya.","success");
+    pvShowToast("Statement downloaded","Your CSV statement has been downloaded.","success");
     return;
   }
   const {res,data} = await apiFetch("/api/expenses/statement"+qs);
-  if (!res.ok) { if (msg) msg.textContent = data.error || "Statement nahi ban paya."; return; }
+  if (!res.ok) { if (msg) msg.textContent = data.error || "The statement could not be prepared."; return; }
   const st = data.statement;
   const cur = st.currency || expCur();
   const rows = st.transactions.map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(t.category)}</td>
@@ -3701,8 +3701,8 @@ async function downloadStatement(format) {
     ${st.openingBalance!==null?`<p>Opening balance <b>${fmtMoney(st.openingBalance,cur)}</b> · Closing balance <b>${fmtMoney(st.closingBalance,cur)}</b></p>`:""}
     <p>Total income <b>${fmtMoney(st.totals.income,cur)}</b> · Total expense <b>${fmtMoney(st.totals.expense,cur)}</b> · ${st.totals.count} entries</p>
     <div style="overflow-x:auto"><table class="pvTable"><thead><tr><th>Date</th><th>Category</th><th>Note</th><th style="text-align:right">Amount</th><th style="text-align:right">Balance</th></tr></thead>
-    <tbody>${rows||'<tr><td colspan="5">Is period me koi entry nahi hai.</td></tr>'}</tbody></table></div>
-    <p style="color:var(--muted);font-size:12px">Parth Vision record statement — bank ka official statement nahi hai. Account number/password kabhi store nahi hota, sirf last 4 digits.</p></div>`;
+    <tbody>${rows||'<tr><td colspan="5">There are no entries in this period.</td></tr>'}</tbody></table></div>
+    <p style="color:var(--muted);font-size:12px">Parth Vision record statement — this is not an official bank statement. Account numbers and passwords are never stored; only the last 4 digits are kept.</p></div>`;
   $("stmtPreview").innerHTML = html;
   const w = window.open("", "_blank");
   if (w) {
@@ -3727,7 +3727,7 @@ function bindExpenses() {
   document.querySelectorAll("[data-exp-del]").forEach(b=>b.addEventListener("click",async()=>{
     if (!confirmDelete("this expense entry")) return;
     const {res,data} = await apiFetch("/api/expenses/"+b.dataset.expDel,{method:"DELETE"});
-    if (res.ok) { applyExpensesPayload(data); pvShowToast("Deleted","Entry delete ho gayi, balance bhi theek ho gaya.","success"); renderApp(); }
+    if (res.ok) { applyExpensesPayload(data); pvShowToast("Deleted", data.transferPairDeleted ? "Transfer deleted — both account balances have been reversed." : "Entry deleted and the balance has been corrected.","success"); renderApp(); }
     else pvShowToast("Could not delete", data.error||"Please try again.","alert");
   }));
   const fc = $("expFilterCat");
@@ -3742,7 +3742,7 @@ function bindExpenses() {
     const {res,data} = await apiFetch("/api/expenses/budget",{method:"POST",
       body:JSON.stringify({ monthlyAmount:Number(fd.get("monthlyAmount")||0), currency:expCur() })});
     if (res.ok) { applyExpensesPayload(data);
-      pvShowToast("Budget saved","Monthly budget set ho gaya. Zyada kharcha hone par warning milegi.","success");
+      pvShowToast("Budget saved","Your monthly budget is set. You will be warned if spending goes above it.","success");
       renderApp(); }
     else msg.textContent = data.error || "Could not save budget.";
   });
@@ -3750,14 +3750,14 @@ function bindExpenses() {
   if (af) af.addEventListener("submit", async (e)=>{ e.preventDefault();
     const fd = new FormData(af); const msg = af.querySelector("[data-form-msg]");
     const last4 = String(fd.get("last4")||"").trim();
-    if (last4 && !/^\d{4}$/.test(last4)) { msg.textContent = "Sirf last 4 digits daalo (jaise 1234). Poora account number kabhi mat daalo."; return; }
+    if (last4 && !/^\d{4}$/.test(last4)) { msg.textContent = "Enter only the last 4 digits (for example 1234). Never enter the full account number."; return; }
     const body = { bankName:fd.get("bankName"), purpose:fd.get("purpose"),
       accountType:fd.get("accountType"), last4,
       currency:fd.get("currency"), balance:Number(fd.get("balance")||0) };
     const url = editingAccountId ? "/api/expenses/accounts/"+editingAccountId : "/api/expenses/accounts";
     const {res,data} = await apiFetch(url,{method:editingAccountId?"PATCH":"POST",body:JSON.stringify(body)});
     if (res.ok) { editingAccountId = null; applyExpensesPayload(data);
-      pvShowToast("Account saved","Bank account record jud gaya. Account number/password kabhi nahi manga jata.","success");
+      pvShowToast("Account saved","Bank account record saved. Your account number and password are never asked for.","success");
       renderApp(); }
     else msg.textContent = data.error || "Could not save account record.";
   });
@@ -3773,7 +3773,7 @@ function bindExpenses() {
       {method:"PATCH",body:JSON.stringify({archived})});
     if (res.ok) { applyExpensesPayload(data);
       pvShowToast(archived?"Account archived":"Account restored",
-        archived?"Account archive ho gaya, history safe hai.":"Account wapas active ho gaya.","success");
+        archived?"Account archived. Its history is safe and it no longer counts toward your account limit.":"Account is active again.","success");
       renderApp(); }
     else pvShowToast("Could not update", data.error||"Please try again.","alert");
   }));
@@ -3786,7 +3786,7 @@ function bindExpenses() {
     if (!confirm("Delete this account record? Expense history will stay, only the account record will be removed.")) return;
     const {res,data} = await apiFetch("/api/expenses/accounts/"+b.dataset.accDel,{method:"DELETE"});
     if (res.ok) { if (editingAccountId===b.dataset.accDel) editingAccountId = null;
-      applyExpensesPayload(data); pvShowToast("Account removed","Account record delete ho gaya, kharcha history safe hai.","success"); renderApp(); }
+      applyExpensesPayload(data); pvShowToast("Account removed","Account record deleted. Your expense history is safe.","success"); renderApp(); }
     else pvShowToast("Could not delete", data.error||"Please try again.","alert");
   }));
 }
@@ -3875,12 +3875,12 @@ function dailyLogHtml(){
         <button class="btn small danger" data-daily-del="${e.id}">Delete</button></div></div>`).join("")
     : `<div class="empty">No daily update yet — write today's short update below.</div>`;
   return `<div class="card" style="margin-bottom:18px"><h3>Daily Update — Work Log</h3>
-    <p style="color:var(--muted)">Roz ka short update: aaj kya kiya, kis par research hui, naye topics kya laane hain, video growth kaise badhega, nayi cheez kaise aayegi. Sirf Parth Vision owner account ko dikhta hai.</p>
+    <p style="color:var(--muted)">A short daily update: what was done today, what was researched, which new topics to bring, how video growth will improve, and what is coming next. Visible only to the Parth Vision owner account.</p>
     ${list}</div>
   <div class="card"><h3>${ed?"Edit daily update":"Write today's update"}</h3>
     <form id="dailyLogForm"><div class="formGrid">
       <div><label>Date</label><input name="date" type="date" required value="${ed?esc(ed.date):schedToday()}"></div>
-      <div><label>Title</label><input name="title" required placeholder="e.g. 30 Dec 2026 — aaj ka kaam" value="${ed?esc(ed.title):""}"></div>
+      <div><label>Title</label><input name="title" required placeholder="e.g. 30 Dec 2026 — today’s work" value="${ed?esc(ed.title):""}"></div>
     </div>
     <label>Short update (one point per line)</label>
     <textarea name="body" rows="9" style="width:100%" placeholder="Today done:\n- ...\nResearch:\n- ...\nNew topics:\n- ...\nVideo growth plan:\n- ...\nNext:\n- ...">${ed?esc(ed.body):""}</textarea>
@@ -3982,7 +3982,7 @@ function bindSchedule(){
     const fd=new FormData(dailyForm); const msg=dailyForm.querySelector("[data-form-msg]");
     const {res,data}=await apiFetch("/api/admin/work-log",{method:"POST",body:JSON.stringify({
       date:fd.get("date"),title:fd.get("title"),body:fd.get("body")||""})});
-    if(res.ok){ editingDailyLog=null; pvShowToast("Daily Update saved","Aaj ka update work log me jud gaya.","success");
+    if(res.ok){ editingDailyLog=null; pvShowToast("Daily Update saved","Today’s update has been added to the work log.","success");
       await loadDailyLog(); renderApp(); }
     else msg.textContent=data.error||"Could not save daily update.";
   });
@@ -4923,17 +4923,17 @@ hg:"Parth Vision Instagram par: @parthvision.pv — https://www.instagram.com/pa
 );
 PV_KB.push(
 {id:"expenses-track",page:"expenses",k:["expense","expenses","kharcha","kharch","daily expense","expense track","खर्च","खर्चा","budget kharcha"],
-en:"Daily Expenses — track roz ka kharcha:\n1) Menu → Daily Expenses → ＋ Add Expense.\n2) Amount, category (Food, Travel, Bills, Shopping, Health, Family, Business, Other), kis account se gaya, date aur note bharo.\n3) Upar Today / This Week / This Month ka kharcha aur monthly budget me bacha paisa dikhta hai.\n4) Category graph batata hai sabse zyada kharcha kahan gaya. Budget se zyada kharcha hone par red warning aur sound aayega.",
+en:"Daily Expenses — track your daily spending:\n1) Menu → Daily Expenses → ＋ Add Expense.\n2) Enter the amount, category (Food, Travel, Bills, Shopping, Health, Family, Business, Other), the account it was paid from, the date and a note.\n3) At the top you see Today / This Week / This Month spending and how much of your monthly budget remains.\n4) The category graph shows where most of your money went. If spending goes above budget, a red warning and sound will alert you.",
 hi:"Daily Expenses — रोज़ का खर्च track करें:\n1) Menu → Daily Expenses → ＋ Add Expense।\n2) Amount, category (Food, Travel, Bills, Shopping, Health, Family, Business, Other), किस account से गया, date और note भरें।\n3) ऊपर Today / This Week / This Month का खर्च और monthly budget में बचा पैसा दिखता है।\n4) Category graph बताता है सबसे ज़्यादा खर्च कहाँ गया। Budget से ज़्यादा खर्च होने पर red warning और sound आएगा।",
 hg:"Daily Expenses — roz ka kharcha track karo:\n1) Menu → Daily Expenses → ＋ Add Expense.\n2) Amount, category, kis account se gaya, date aur note bharo.\n3) Upar Today / This Week / This Month ka kharcha aur budget me bacha paisa dikhta hai.\n4) Category graph batata hai sabse zyada kharcha kahan gaya. Budget se zyada kharcha hone par red warning aur sound aayega."},
 {id:"expenses-accounts",page:"expenses",k:["bank account","account add","bank jodna","account record","fund balance","बैंक अकाउंट","खाता"],
-en:"Bank Accounts in Daily Expenses (record only):\n1) Daily Expenses → Bank Accounts → bank ka naam, account type (Savings/Current), sirf last 4 digits, purpose, currency aur opening fund balance bharo. Balance aur badhana ho to account par Add Fund dabao — har baar paisa judta hai. Ek account se dusre me bhejne ke liye Transfer button hai. Free plan me 1 bank account, Premium me 20 accounts tak. Statement download sirf Premium ke liye hai.\n2) Total fund aur har account ka % distribution dikhta hai.\n3) Kharcha judne par balance apne aap ghatta hai, income (salary) judne par badhta hai — ＋ Add Income se salary jodo.\nSafety: poora account number ya password kabhi mat daalo — Parth Vision kabhi nahi mangta. Sirf last 4 digits pehchan ke liye hain.",
+en:"Bank Accounts in Daily Expenses (record only):\n1) Daily Expenses → Bank Accounts → enter the bank name, account type (Savings/Current), only the last 4 digits, purpose, currency and opening fund balance. To increase a balance, use Add Fund on the account — each amount accumulates. Use the Transfer button to move money between accounts. The Free plan includes 1 active bank account; Premium includes up to 20. Archived accounts do not count toward the limit. Statement downloads are Premium only.\n2) Your total fund and each account’s percentage share are shown.\n3) Adding an expense reduces the balance automatically; adding income (salary) increases it — use ＋ Add Income for salary.\nSafety: never enter your full account number or password — Parth Vision never asks for them. Only the last 4 digits identify an account.",
 hi:"Daily Expenses में Bank Accounts (सिर्फ़ record):\n1) Daily Expenses → Bank Accounts → bank का नाम, purpose (Salary/Business/Savings/Trading), currency और current fund balance भरें। Free plan में 1 bank account, Premium में 20 accounts तक। Statement download सिर्फ़ Premium के लिए है।\n2) Total fund और हर account का % distribution दिखता है।\n3) खर्च जुड़ने पर balance अपने आप घटता है, income (salary) जुड़ने पर बढ़ता है — ＋ Add Income से salary जोड़ें।\nSafety: account number या password कभी मत डालो — Parth Vision कभी नहीं माँगता। सिर्फ़ नाम, purpose और balance का record रहता है।",
 hg:"Daily Expenses me Bank Accounts (sirf record):\n1) Bank ka naam, purpose (Salary/Business/Savings/Trading), currency aur current fund balance bharo. Free plan me 1 bank account, Premium me 20 accounts tak. Statement download sirf Premium ke liye hai.\n2) Total fund aur har account ka % dikhta hai.\n3) Kharcha judne par balance ghatta hai, salary judne par badhta hai.\nSafety: account number ya password kabhi mat daalo — Parth Vision kabhi nahi mangta."}
 );
 const PV_PAGE_LABEL = {dashboard:"Dashboard",journal:"Trading Journal",job:"Job & Salary",business:"Business",sip:"SIP & Investment",emi:"EMI & Loans",calculators:"Calculators",goals:"Goals & Reminders",schedule:"Schedule Planning",expenses:"Daily Expenses",markets:"Markets",learn:"Learn",membership:"Membership",settings:"Settings",admin:"Admin Panel"};
 const PV_TXT = {
-  hello:{en:"Namaste! I am your Parth Vision Help Assistant. Ask me anything about using this platform — journal, alerts, EMI/SIP planners, charts, news — or trading education like candlestick patterns. Hindi ya English, dono chalega.",
+  hello:{en:"Namaste! I am your Parth Vision Help Assistant. Ask me anything about using this platform — journal, alerts, EMI/SIP planners, charts, news — or trading education like candlestick patterns. You can ask in Hindi or English.",
     hi:"नमस्ते! मैं आपका Parth Vision Help Assistant हूँ। इस platform को इस्तेमाल करने के बारे में कुछ भी पूछिए — journal, alerts, EMI/SIP planner, chart, news — या candlestick patterns जैसी trading education। हिंदी या English, दोनों चलेगा।",
     hg:"Namaste! Main aapka Parth Vision Help Assistant hoon. Platform use karne ke baare me kuch bhi puchho — journal, alerts, EMI/SIP planner, chart, news — ya candlestick patterns. Hindi ya English, dono chalega."},
   fallback:{en:"I could not match that exactly. I can help with: adding trades, spot/DCA, price alerts, watchlist, charts & drawing, economic calendar/news, currency strength, Smart EMI, Smart SIP, budget, invoice/GST, goal tracker, reminders, schedule planning, referral, membership payment, settings, and trading education (candlesticks, trend, reversal, risk). Try one of the questions below, or rephrase in Hindi/English.",
@@ -5516,10 +5516,12 @@ pvInitHelp();
       if(e.target.closest(".ptab")){ haptic(8); setTimeout(move, 30); }
     });
   }
-  document.querySelectorAll(".authTabs").forEach(pillHost);
-  new MutationObserver(function(){
-    document.querySelectorAll(".authTabs").forEach(pillHost);
-  }).observe(document.body,{childList:true,subtree:true});
+  function scanPillHosts(){
+    document.querySelectorAll(".authTabs, .tabsRow").forEach(pillHost);
+  }
+  scanPillHosts();
+  new MutationObserver(scanPillHosts)
+    .observe(document.body,{childList:true,subtree:true});
 
   /* 3 Liquid favourite fill + bounce (trade favourite / watchlist star) */
   document.addEventListener("click", function(e){
@@ -5597,29 +5599,42 @@ pvInitHelp();
      App updates via textContent (childList) as well as characterData, so
      track previous text per element. */
   if(!reduced){
-    var rolling = false, prevText = new WeakMap();
+    var rolling = false, prevText = new WeakMap(), prevByKey = new Map();
+    function rollEl(el){
+      if(!el || el.nodeType !== 1) return;
+      var key = el.getAttribute && el.getAttribute("data-pv-roll");
+      var newT = el.textContent;
+      var oldT = key ? (prevByKey.get(key) || "") : (prevText.get(el) || "");
+      if(key) prevByKey.set(key, newT); else prevText.set(el, newT);
+      if(!oldT || oldT === newT || newT.length > 24) return;
+      rolling = true;
+      var html = "", oi = oldT.length - 1;
+      for(var i = newT.length - 1; i >= 0; i--){
+        var ch = newT[i], och = oi >= 0 ? oldT[oi] : "";
+        html = (/\d/.test(ch) && ch !== och)
+          ? '<span class="pvDigit">'+ch+"</span>" + html : ch + html;
+        oi--;
+      }
+      el.innerHTML = html;
+      setTimeout(function(){ rolling = false; }, 60);
+    }
+    document.querySelectorAll("[data-pv-roll]").forEach(rollEl); /* seed */
     new MutationObserver(function(muts){
       if(rolling) return;
       var seen = new Set();
       muts.forEach(function(m){
+        /* Balances are re-rendered as new nodes: roll by data-pv-roll key. */
+        (m.addedNodes || []).forEach(function(n){
+          if(n.nodeType !== 1) return;
+          if(n.hasAttribute && n.hasAttribute("data-pv-roll") && !seen.has(n)){ seen.add(n); rollEl(n); }
+          if(n.querySelectorAll) n.querySelectorAll("[data-pv-roll]").forEach(function(el){
+            if(!seen.has(el)){ seen.add(el); rollEl(el); }
+          });
+        });
         var el = m.type === "characterData" ? m.target.parentElement : m.target;
         if(!el || el.nodeType !== 1 || seen.has(el)) return;
         if(!(el.classList && (el.classList.contains("tickPrice") || el.hasAttribute("data-pv-roll")))) return;
-        seen.add(el);
-        var newT = el.textContent, oldT = prevText.get(el) || "";
-        prevText.set(el, newT);
-        if(!oldT || oldT === newT || newT.length > 24) return;
-        rolling = true;
-        var html = "", oi = oldT.length - 1;
-        for(var i = newT.length - 1; i >= 0; i--){
-          var ch = newT[i], och = oi >= 0 ? oldT[oi] : "";
-          html = (/\d/.test(ch) && ch !== och)
-            ? '<span class="pvDigit">'+ch+"</span>" + html : ch + html;
-          oi--;
-        }
-        el.innerHTML = html;
-        prevText.set(el, newT);
-        setTimeout(function(){ rolling = false; }, 60);
+        seen.add(el); rollEl(el);
       });
     }).observe(document.body,{characterData:true,childList:true,subtree:true});
   }

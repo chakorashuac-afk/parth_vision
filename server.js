@@ -460,7 +460,7 @@ async function initDb() {
       id UUID PRIMARY KEY, member_id TEXT NOT NULL, account_id UUID,
       kind TEXT NOT NULL DEFAULT 'expense', category TEXT NOT NULL DEFAULT 'Other',
       amount NUMERIC(18,2) NOT NULL, currency TEXT NOT NULL DEFAULT 'INR',
-      entry_date DATE NOT NULL, note TEXT DEFAULT '',
+      entry_date DATE NOT NULL, note TEXT DEFAULT '', transfer_group UUID,
       created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS expense_budget (
@@ -471,6 +471,8 @@ async function initDb() {
     ALTER TABLE expense_accounts ADD COLUMN IF NOT EXISTS account_type TEXT NOT NULL DEFAULT 'Savings';
     ALTER TABLE expense_accounts ADD COLUMN IF NOT EXISTS last4 TEXT NOT NULL DEFAULT '';
     ALTER TABLE expense_accounts ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE expenses ADD COLUMN IF NOT EXISTS transfer_group UUID;
+    CREATE INDEX IF NOT EXISTS idx_expenses_transfer_group ON expenses (transfer_group);
     CREATE INDEX IF NOT EXISTS idx_expense_accounts_member ON expense_accounts (member_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_expenses_member_date ON expenses (member_id, entry_date DESC);
     CREATE INDEX IF NOT EXISTS idx_schedule_member ON schedule_tasks (member_id, active, start_date);
@@ -1043,7 +1045,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.12.0",
+        ok: true, service: "parth-vision", version: "5.12.1",
         database: pool ? "connected" : "unavailable",
         features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses","expense-statement","premium-limits"],
       });
@@ -1117,7 +1119,12 @@ const server = http.createServer(async (req, res) => {
       if (!email.includes("@")) return sendJson(res, 400, { error: "Valid email is required." });
       if (password.length < 8) return sendJson(res, 400, { error: "Password must be at least 8 characters." });
       if (!handle || handle.length < 4) return sendJson(res, 400, { error: "Unique handle is required." });
-      const conflict = await pool.query("SELECT 1 FROM users WHERE email=$1 OR LOWER(handle)=LOWER($2) LIMIT 1", [email, handle]);
+      /* Username and handle share one login namespace: a new handle must not
+         collide with an existing username (or handle), otherwise the login
+         identifier would be ambiguous between two accounts. */
+      const conflict = await pool.query(
+        "SELECT 1 FROM users WHERE email=$1 OR LOWER(handle)=LOWER($2) OR LOWER(username)=LOWER($3) LIMIT 1",
+        [email, handle, handle.slice(1)]);
       if (conflict.rowCount) return sendJson(res, 409, { error: "Email or handle already registered." });
       const isAdmin = Boolean(ADMIN_EMAIL && email === ADMIN_EMAIL);
       const refCodeInput = String(b.ref || b.referralCode || "").trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,24);
@@ -1139,7 +1146,9 @@ const server = http.createServer(async (req, res) => {
              attempt === 0 ? myRefBase : myRefBase + (attempt + 1), referrer ? referrer.referral_code : null]);
         } catch (err) {
           if (!err || err.code !== "23505") throw err;
-          const again = await pool.query("SELECT 1 FROM users WHERE email=$1 OR LOWER(handle)=LOWER($2) LIMIT 1", [email, handle]);
+          const again = await pool.query(
+            "SELECT 1 FROM users WHERE email=$1 OR LOWER(handle)=LOWER($2) OR LOWER(username)=LOWER($3) LIMIT 1",
+            [email, handle, handle.slice(1)]);
           if (again.rowCount) return sendJson(res, 409, { error: "Email or handle already registered. Please log in instead." });
           /* member_id raced with another signup: regenerate and retry. */
         }
@@ -1165,7 +1174,10 @@ const server = http.createServer(async (req, res) => {
       const handleId = normalizeHandle(id);
       const found = await pool.query(
         `SELECT * FROM users WHERE email=$1 OR LOWER(username)=LOWER($1) OR LOWER(handle)=LOWER($1)
-         OR ($2<>'' AND LOWER(handle)=LOWER($2)) LIMIT 1`, [id, handleId]);
+         OR ($2<>'' AND LOWER(handle)=LOWER($2))
+         ORDER BY CASE WHEN email=$1 THEN 0
+                       WHEN $2<>'' AND LOWER(handle)=LOWER($2) THEN 1
+                       WHEN LOWER(handle)=LOWER($1) THEN 2 ELSE 3 END LIMIT 1`, [id, handleId]);
       if (!found.rowCount || !verifyPassword(b.password, found.rows[0].password_hash)) {
         return sendJson(res, 401, { error: "Invalid credentials." });
       }
@@ -1202,7 +1214,9 @@ const server = http.createServer(async (req, res) => {
       if (user.username_locked) return sendJson(res, 409, { error: "Username is permanently locked." });
       const uname = String((await readBody(req)).username || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
       if (uname.length < 3) return sendJson(res, 400, { error: "Username must be at least 3 characters." });
-      const dup = await pool.query("SELECT 1 FROM users WHERE LOWER(username)=LOWER($1) AND email<>$2", [uname, user.email]);
+      const dup = await pool.query(
+        "SELECT 1 FROM users WHERE (LOWER(username)=LOWER($1) OR LOWER(handle)=LOWER($3)) AND email<>$2",
+        [uname, user.email, "@" + uname]);
       if (dup.rowCount) return sendJson(res, 409, { error: "Username already taken." });
       const upd = await pool.query("UPDATE users SET username=$1, username_locked=TRUE WHERE email=$2 RETURNING username, username_locked", [uname, user.email]);
       return sendJson(res, 200, upd.rows[0]);
@@ -1239,11 +1253,16 @@ const server = http.createServer(async (req, res) => {
       if (!PERSONAS.includes(persona) || !ENTRY_KINDS[persona].includes(kind)) {
         return sendJson(res, 400, { error: "Valid persona and kind are required.", personas: ENTRY_KINDS });
       }
-      if (kind === "goal" && !isPremiumUser(user)) {
+      if (kind === "goal" && user.role !== "admin") {
+        const goalLimit = planLimits(user).goals;
         const gc = await countRows(
           "SELECT COUNT(*)::int AS c FROM platform_entries WHERE member_id=$1 AND kind='goal'",
           [user.member_id]);
-        if (gc >= PLAN_LIMITS.free.goals) return limitReached(res, "goals", PLAN_LIMITS.free.goals);
+        if (gc >= goalLimit) {
+          if (!isPremiumUser(user)) return limitReached(res, "goals", goalLimit);
+          return sendJson(res, 403, { code: "PLAN_LIMIT", premiumRequired: false,
+            error: "Premium plan limit reached: goals (" + goalLimit + "). Delete a goal to add a new one." });
+        }
       }
       const ins = await pool.query(
         `INSERT INTO platform_entries (id,member_id,persona,kind,title,amount,currency,due_date,data)
@@ -1322,12 +1341,25 @@ const server = http.createServer(async (req, res) => {
       const symbol = String(b.symbol || "").trim().toUpperCase().replace(/\s+/g, "");
       if (!symbol) return sendJson(res, 400, { error: "Symbol or pair is required." });
       if (marketType === "futures" && !isPremiumUser(user)) {
-        const today = (await pool.query(
+        /* Free futures limit is 3 per trading day (the date the trade was
+           taken, traded_at) AND at most 3 futures entries created per
+           calendar day (created_at, UTC date). The created-today cap stops
+           the backdating bypass: spreading entries over many past dates in
+           one sitting still stops at 3 created today, so historical
+           backfill on the free plan takes one day per 3 entries. */
+        const limit = PLAN_LIMITS.free.futuresTradesPerDay;
+        const todayStr = new Date().toISOString().slice(0,10);
+        const whenCheck = b.tradedAt ? new Date(b.tradedAt) : new Date();
+        const tradeDay = Number.isNaN(whenCheck.getTime()) ? todayStr : whenCheck.toISOString().slice(0,10);
+        const perTradeDay = (await pool.query(
           "SELECT COUNT(*)::int AS c FROM trades WHERE member_id=$1 AND market_type='futures' AND traded_at::date=$2::date",
-          [user.member_id, new Date().toISOString().slice(0,10)])).rows[0].c;
-        if (today >= PLAN_LIMITS.free.futuresTradesPerDay)
+          [user.member_id, tradeDay])).rows[0].c;
+        const createdToday = (await pool.query(
+          "SELECT COUNT(*)::int AS c FROM trades WHERE member_id=$1 AND market_type='futures' AND created_at::date=$2::date",
+          [user.member_id, todayStr])).rows[0].c;
+        if (perTradeDay >= limit || createdToday >= limit)
           return sendJson(res, 429, { code:"PREMIUM_LIMIT", premiumRequired:true,
-            error: "Free plan daily futures journal limit reached (3/3 today). Premium members get unlimited journal entries — upgrade in Membership (12 USDT/year)." });
+            error: "Free plan daily futures journal limit reached (3 per day). Premium members get unlimited journal entries — upgrade in Membership (12 USDT/year)." });
       }
       const calc = await calculateTrade({ ...b, symbol, marketType });
       const lotKind = ["forex","gold","silver"].includes(calc.spec.kind);
@@ -1829,7 +1861,8 @@ const server = http.createServer(async (req, res) => {
       currency:a.currency, balance:Number(a.balance||0) });
     const normExpense = (e) => ({ id:e.id, accountId:e.account_id, kind:e.kind,
       category:e.category, amount:Number(e.amount||0), currency:e.currency,
-      date:schedDateStr(e.entry_date), note:e.note||"" });
+      date:schedDateStr(e.entry_date), note:e.note||"",
+      transferGroup:e.transfer_group||null });
     async function expensesPayload(user) {
       const accounts = (await pool.query(
         "SELECT * FROM expense_accounts WHERE member_id=$1 ORDER BY created_at ASC LIMIT 50",
@@ -1863,14 +1896,15 @@ const server = http.createServer(async (req, res) => {
     }
     /* Balance effect of an entry on its account: expense deducts, income adds.
        Only when entry currency matches the account currency (no silent FX). */
-    async function applyBalance(memberId, entry, sign) {
+    async function applyBalance(memberId, entry, sign, exec) {
       if (!entry.accountId) return;
+      const db = exec || pool;
       /* adjustment/transfer entries store a signed amount; income/expense positive */
       const base = (entry.kind === "adjustment" || entry.kind === "transfer")
         ? entry.amount
         : (entry.kind === "income" ? entry.amount : -entry.amount);
       const delta = base * sign;
-      await pool.query(
+      await db.query(
         `UPDATE expense_accounts SET balance = balance + $3, updated_at = NOW()
          WHERE id=$1 AND member_id=$2 AND currency=$4`,
         [entry.accountId, memberId, delta, entry.currency]);
@@ -1883,8 +1917,10 @@ const server = http.createServer(async (req, res) => {
         const b = await readBody(req);
         const bankName = String(b.bankName||"").trim().slice(0,60);
         if (!bankName) return sendJson(res, 400, { error: "Bank name is required." });
+        /* Only active accounts count toward the plan limit: archiving an
+           account frees its slot, so a free member can replace it. */
         const count = await pool.query(
-          "SELECT COUNT(*)::int AS c FROM expense_accounts WHERE member_id=$1",[user.member_id]);
+          "SELECT COUNT(*)::int AS c FROM expense_accounts WHERE member_id=$1 AND archived=FALSE",[user.member_id]);
         const accLimit = planLimits(user).bankAccounts;
         if (count.rows[0].c >= accLimit) {
           if (!isPremiumUser(user))
@@ -1966,21 +2002,33 @@ const server = http.createServer(async (req, res) => {
         if (Number(from.balance) < amount)
           return sendJson(res, 400, { error: "Not enough balance in " + from.bank_name + " for this transfer. Current balance is " + Number(from.balance).toFixed(2) + " " + from.currency + "." });
         const note = String(b.note||"").trim().slice(0,200);
-        await pool.query(
-          `INSERT INTO expenses (id,member_id,account_id,kind,category,amount,currency,entry_date,note)
-           VALUES ($1,$2,$3,'transfer','Transfer Out',$4,$5,$6,$7)`,
-          [crypto.randomUUID(), user.member_id, from.id, -amount, from.currency, date,
-           note || ("To " + to.bank_name + (to.last4 ? " ••••"+to.last4 : ""))]);
-        await pool.query(
-          `INSERT INTO expenses (id,member_id,account_id,kind,category,amount,currency,entry_date,note)
-           VALUES ($1,$2,$3,'transfer','Transfer In',$4,$5,$6,$7)`,
-          [crypto.randomUUID(), user.member_id, to.id, amount, to.currency, date,
-           note || ("From " + from.bank_name + (from.last4 ? " ••••"+from.last4 : ""))]);
-        await pool.query("UPDATE expense_accounts SET balance = balance - $3, updated_at=NOW() WHERE id=$1 AND member_id=$2",
-          [from.id, user.member_id, amount]);
-        await pool.query("UPDATE expense_accounts SET balance = balance + $3, updated_at=NOW() WHERE id=$1 AND member_id=$2",
-          [to.id, user.member_id, amount]);
-        return sendJson(res, 201, { ok:true, ...(await expensesPayload(user)) });
+        /* Both sides share one transfer_group and are written in a single
+           transaction, so a transfer can later be deleted as a pair and
+           can never half-apply. */
+        const transferGroup = crypto.randomUUID();
+        const client = await pool.connect();
+        try {
+          await client.query("BEGIN");
+          await client.query(
+            `INSERT INTO expenses (id,member_id,account_id,kind,category,amount,currency,entry_date,note,transfer_group)
+             VALUES ($1,$2,$3,'transfer','Transfer Out',$4,$5,$6,$7,$8)`,
+            [crypto.randomUUID(), user.member_id, from.id, -amount, from.currency, date,
+             note || ("To " + to.bank_name + (to.last4 ? " ••••"+to.last4 : "")), transferGroup]);
+          await client.query(
+            `INSERT INTO expenses (id,member_id,account_id,kind,category,amount,currency,entry_date,note,transfer_group)
+             VALUES ($1,$2,$3,'transfer','Transfer In',$4,$5,$6,$7,$8)`,
+            [crypto.randomUUID(), user.member_id, to.id, amount, to.currency, date,
+             note || ("From " + from.bank_name + (from.last4 ? " ••••"+from.last4 : "")), transferGroup]);
+          await client.query("UPDATE expense_accounts SET balance = balance - $3, updated_at=NOW() WHERE id=$1 AND member_id=$2",
+            [from.id, user.member_id, amount]);
+          await client.query("UPDATE expense_accounts SET balance = balance + $3, updated_at=NOW() WHERE id=$1 AND member_id=$2",
+            [to.id, user.member_id, amount]);
+          await client.query("COMMIT");
+        } catch (err) {
+          try { await client.query("ROLLBACK"); } catch {}
+          throw err;
+        } finally { client.release(); }
+        return sendJson(res, 201, { ok:true, transferGroup, ...(await expensesPayload(user)) });
       }
       const accMatch = p.match(/^\/api\/expenses\/accounts\/([0-9a-f-]{36})$/i);
       if (accMatch && (req.method === "PATCH" || req.method === "DELETE")) {
@@ -1996,6 +2044,18 @@ const server = http.createServer(async (req, res) => {
           return sendJson(res, 200, { ok:true, ...(await expensesPayload(user)) });
         }
         const b = await readBody(req);
+        if (cur.archived && b.archived === false && user.role !== "admin") {
+          const activeCount = await countRows(
+            "SELECT COUNT(*)::int AS c FROM expense_accounts WHERE member_id=$1 AND archived=FALSE",
+            [user.member_id]);
+          const accLimit = planLimits(user).bankAccounts;
+          if (activeCount >= accLimit) {
+            if (!isPremiumUser(user))
+              return sendJson(res, 403, { code:"PREMIUM_LIMIT", premiumRequired:true,
+                error: "Free plan includes 1 active bank account record. Archive or delete the current account before restoring this one, or upgrade to Premium (12 USDT/year) for up to 20 accounts." });
+            return sendJson(res, 400, { error: "Maximum 20 active account records are supported. Archive or delete an account before restoring this one." });
+          }
+        }
         const bankName = String(b.bankName ?? cur.bank_name).trim().slice(0,60);
         if (!bankName) return sendJson(res, 400, { error: "Bank name is required." });
         const balance = b.balance === undefined ? Number(cur.balance)
@@ -2148,6 +2208,46 @@ const server = http.createServer(async (req, res) => {
         if (req.method === "PATCH" && (cur.kind === "adjustment" || cur.kind === "transfer"))
           return sendJson(res, 400, { error: "Fund and transfer entries cannot be edited. Delete the entry and add it again if needed." });
         if (req.method === "DELETE") {
+          if (cur.kind === "transfer") {
+            /* A transfer is a pair: deleting one side alone would create
+               or destroy money. Find the matching side (by transfer_group,
+               or by opposite amount/date/currency for transfers recorded
+               before groups existed) and unwind both balances together in
+               one transaction. If no pair exists, block the delete. */
+            let pairRow = null;
+            if (curRow.transfer_group) {
+              pairRow = (await pool.query(
+                `SELECT * FROM expenses WHERE member_id=$1 AND transfer_group=$2 AND id<>$3
+                 ORDER BY created_at ASC LIMIT 1`,
+                [user.member_id, curRow.transfer_group, cur.id])).rows[0] || null;
+            }
+            if (!pairRow) {
+              pairRow = (await pool.query(
+                `SELECT * FROM expenses WHERE member_id=$1 AND kind='transfer' AND id<>$2
+                   AND amount=$3 AND currency=$4 AND entry_date=$5
+                   AND ($6::uuid IS NULL OR account_id IS NULL OR account_id<>$6::uuid)
+                 ORDER BY created_at ASC LIMIT 1`,
+                [user.member_id, cur.id, -cur.amount, cur.currency, cur.date,
+                 cur.accountId])).rows[0] || null;
+            }
+            if (!pairRow)
+              return sendJson(res, 400, { error: "This transfer entry has no matching pair, so it cannot be deleted safely. Deleting one side alone would change your total balance incorrectly." });
+            const pair = normExpense(pairRow);
+            const client = await pool.connect();
+            try {
+              await client.query("BEGIN");
+              await client.query("DELETE FROM expenses WHERE member_id=$1 AND id IN ($2,$3)",
+                [user.member_id, cur.id, pair.id]);
+              await applyBalance(user.member_id, cur, -1, client);
+              await applyBalance(user.member_id, pair, -1, client);
+              await client.query("COMMIT");
+            } catch (err) {
+              try { await client.query("ROLLBACK"); } catch {}
+              throw err;
+            } finally { client.release(); }
+            return sendJson(res, 200, { ok:true, transferPairDeleted:true,
+              ...(await expensesPayload(user)) });
+          }
           await pool.query("DELETE FROM expenses WHERE id=$1 AND member_id=$2",
             [expMatch[1], user.member_id]);
           await applyBalance(user.member_id, cur, -1);
