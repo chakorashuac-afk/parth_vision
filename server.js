@@ -630,6 +630,96 @@ function serveStatic(res, file, type) {
   });
 }
 
+
+/* ===== SEO / traffic readiness (v5.14.0) ===== */
+const SITE_URL = (process.env.SITE_URL || "https://parth-vision.onrender.com").replace(/\/$/, "");
+const SEO_TOOLS = [
+  {slug:"position-size-calculator", name:"Position Size Calculator", phrase:"position size calculator",
+   desc:"Calculate position size from account size, risk percentage, entry and stop loss before you trade. Free, with risk amount and risk-reward shown clearly."},
+  {slug:"emi-calculator", name:"EMI Calculator", phrase:"EMI calculator",
+   desc:"Calculate monthly EMI, total interest and total payment for a home, car or personal loan, and see how extra payments can shorten the loan."},
+  {slug:"sip-calculator", name:"SIP Calculator", phrase:"SIP calculator",
+   desc:"Estimate SIP maturity value from monthly investment, expected return assumption and years, including step-up SIP. Returns are assumptions, not promises."},
+  {slug:"gst-calculator", name:"GST Calculator", phrase:"GST calculator",
+   desc:"Add or remove GST and split CGST, SGST and IGST for Indian invoices in seconds. Free GST calculator for business and freelancers."},
+  {slug:"trading-journal", name:"Trading Journal", phrase:"trading journal",
+   desc:"Keep a disciplined trading journal for futures and spot trades with automatic pips, points and profit or loss calculation, mindset notes and reports."},
+  {slug:"risk-calculator", name:"Risk Calculator", phrase:"risk calculator",
+   desc:"Work out money risk, reward and risk-reward ratio before entry so one loss stays inside your plan. Free trading risk calculator."},
+  {slug:"currency-converter", name:"Currency Converter", phrase:"currency converter",
+   desc:"Convert INR, USD and other major currencies with the reference rate date shown honestly. Free currency converter inside Parth Vision."},
+  {slug:"expense-tracker", name:"Daily Expense Tracker", phrase:"expense tracker",
+   desc:"Track daily expenses, income and bank account balances with a monthly budget and premium bank-style statement download."},
+];
+function escHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function seoHead(title, desc, canonical, type="website", jsonLd=null){
+  return `<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escHtml(title)}</title><meta name="description" content="${escHtml(desc)}">
+<link rel="canonical" href="${escHtml(canonical)}"><meta name="robots" content="index,follow">
+<meta name="theme-color" content="#04070f">
+<meta property="og:type" content="${type}"><meta property="og:site_name" content="Parth Vision">
+<meta property="og:title" content="${escHtml(title)}"><meta property="og:description" content="${escHtml(desc)}">
+<meta property="og:url" content="${escHtml(canonical)}"><meta property="og:image" content="${SITE_URL}/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escHtml(title)}">
+<meta name="twitter:description" content="${escHtml(desc)}"><meta name="twitter:image" content="${SITE_URL}/og-image.jpg">
+<link rel="icon" href="/og-image.jpg" type="image/jpeg">
+${jsonLd?`<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g,"\\u003c")}<\/script>`:""}`;
+}
+function seoPage(title, desc, canonical, body, type="website", jsonLd=null){
+  return `<!DOCTYPE html><html lang="en"><head>${seoHead(title,desc,canonical,type,jsonLd)}
+<style>body{margin:0;background:#04070f;color:#eef4ff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.7}
+main{max-width:860px;margin:0 auto;padding:28px 22px 64px}h1{font-size:clamp(30px,5vw,46px);line-height:1.15;margin:18px 0 10px}
+h2{color:#e8b64c;margin:30px 0 8px}a{color:#67c7ff}.brand{font-weight:800;letter-spacing:.08em;color:#e8b64c;text-decoration:none}
+.lede{color:#a7b6d3;font-size:17px}.card{background:rgba(13,24,52,.72);border:1px solid rgba(103,199,255,.18);border-radius:16px;padding:18px 20px;margin:14px 0}
+.cta{display:inline-block;background:#e8b64c;color:#04070f;font-weight:800;padding:12px 22px;border-radius:999px;text-decoration:none;margin:14px 10px 0 0}
+.ghost{display:inline-block;border:1px solid rgba(103,199,255,.4);padding:12px 22px;border-radius:999px;text-decoration:none;margin-top:14px}
+footer{color:#a7b6d3;border-top:1px solid rgba(103,199,255,.18);margin-top:44px;padding-top:18px;font-size:14px}
+li{margin:6px 0}.tag{color:#67c7ff;font-size:13px;text-transform:uppercase;letter-spacing:.06em}</style></head>
+<body><main><a class="brand" href="/">PARTH VISION</a>${body}
+<footer>Trade With Purpose. Build With Vision. Education and risk awareness only — not financial advice, no signals, no profit promises.
+<br><a href="/">Home</a> · <a href="/learn">Learn</a> · <a href="/#markets">Live Markets</a> · <a href="/#pricing">Pricing</a></footer>
+</main></body></html>`;
+}
+function sendHtml(res, html, status=200){
+  res.writeHead(status, {"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=3600"});
+  res.end(html);
+}
+function articleHtml(article){
+  return String(article||"").split(/\n\n+/).map(block=>{
+    const lines=block.split("\n").filter(Boolean);
+    if(!lines.length) return "";
+    const head=lines[0].trim();
+    const known=["What it is","How it works","Worked example","Risks and the truth","Common mistakes","Checklist"];
+    if(known.includes(head)){
+      const rest=lines.slice(1);
+      const items=rest.filter(l=>l.trim().startsWith("- "));
+      const paras=rest.filter(l=>!l.trim().startsWith("- "));
+      return `<h2>${escHtml(head)}</h2>`+paras.map(l=>`<p>${escHtml(l)}</p>`).join("")
+        +(items.length?`<ul>${items.map(l=>`<li>${escHtml(l.trim().slice(2))}</li>`).join("")}</ul>`:"");
+    }
+    return lines.map(l=>`<p>${escHtml(l)}</p>`).join("");
+  }).join("");
+}
+let _ogImage=null;
+function ogImageBuffer(){
+  if(_ogImage) return _ogImage;
+  try{
+    const html=fs.readFileSync(path.join(ROOT,"index.html"),"utf8");
+    const m=html.match(/--logo:url\("\s*data:image\/jpeg;base64,([A-Za-z0-9+/=]+)"\)/);
+    if(m) _ogImage=Buffer.from(m[1],"base64");
+  }catch{}
+  return _ogImage;
+}
+function sitemapXml(){
+  const today=new Date().toISOString().slice(0,10);
+  const urls=[{loc:SITE_URL+"/",pri:"1.0"},{loc:SITE_URL+"/learn",pri:"0.9"}];
+  for(const t of SEO_TOOLS) urls.push({loc:`${SITE_URL}/tools/${t.slug}`,pri:"0.8"});
+  for(const t of LEARN_TOPICS) urls.push({loc:`${SITE_URL}/learn/${t.slug}`,pri:"0.7"});
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`
+    +urls.map(u=>`<url><loc>${u.loc}</loc><lastmod>${today}</lastmod><priority>${u.pri}</priority></url>`).join("\n")
+    +`\n</urlset>\n`;
+}
+
 const DEFAULT_CONFIG = {
   quarterPassName: "Quarter Pass", annualVisionName: "Annual Vision",
   quarterPassPriceUsd: 4, annualListPriceUsd: 16, annualOfferPriceUsd: 12,
@@ -1073,9 +1163,72 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && (p === "/" || p === "/index.html")) return serveStatic(res, "index.html", "text/html; charset=utf-8");
     if (req.method === "GET" && p === "/sw.js") return serveStatic(res, "sw.js", "application/javascript; charset=utf-8");
 
+
+    /* SEO public routes */
+    if (req.method === "GET" && p === "/robots.txt") {
+      res.writeHead(200, {"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=86400"});
+      return res.end(`User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+    }
+    if (req.method === "GET" && p === "/sitemap.xml") {
+      res.writeHead(200, {"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=3600"});
+      return res.end(sitemapXml());
+    }
+    if (req.method === "GET" && (p === "/og-image.jpg" || p === "/favicon.ico")) {
+      const buf = ogImageBuffer();
+      if (!buf) return sendJson(res, 404, { error: "Not found" });
+      res.writeHead(200, {"Content-Type":"image/jpeg","Cache-Control":"public, max-age=604800, immutable"});
+      return res.end(buf);
+    }
+    if (req.method === "GET" && p === "/learn") {
+      const byCat = {};
+      for (const t of LEARN_TOPICS) (byCat[t.category] ||= []).push(t);
+      const body = `<h1>Learn Trading, Crypto, Forex and Money — Free Research Library</h1>
+<p class="lede">${LEARN_TOPICS.length} researched topics in simple English: trading basics, crypto and blockchain, forex and gold news, salary, student and business finance. Education and risk awareness only.</p>
+<a class="cta" href="/#learn">Open Learn in Parth Vision</a>`
+        + Object.entries(byCat).map(([cat,items])=>`<h2>${escHtml(cat)}</h2>`+items.map(t=>
+          `<div class="card"><a href="/learn/${t.slug}"><strong>${escHtml(t.title)}</strong></a><br><span class="lede">${escHtml(t.description)}</span></div>`).join("")).join("");
+      return sendHtml(res, seoPage("Learn Trading, Crypto, Forex and Money | Parth Vision",
+        `${LEARN_TOPICS.length} free researched topics on trading, crypto, forex, salary, student and business finance. Simple English, worked examples, risks and checklists.`,
+        SITE_URL+"/learn", body));
+    }
+    if (req.method === "GET" && p.startsWith("/learn/")) {
+      const slug = decodeURIComponent(p.slice(7)).replace(/\/$/,"");
+      const t = LEARN_TOPICS.find(x=>x.slug===slug);
+      if (!t) return sendHtml(res, seoPage("Topic not found | Parth Vision","This Learn topic does not exist.",
+        SITE_URL+"/learn", `<h1>Topic not found</h1><p class="lede">Browse all topics in the Learn library.</p><a class="cta" href="/learn">All Learn topics</a>`), 404);
+      const related = LEARN_TOPICS.filter(x=>x.category===t.category && x.slug!==t.slug).slice(0,4);
+      const body = `<p class="tag">${escHtml(t.category)} · ${escHtml(t.difficulty||"")} · ${t.reading_minutes||3} min read</p>
+<h1>${escHtml(t.title)}</h1><p class="lede">${escHtml(t.description)}</p>
+<a class="cta" href="/#learn">Read and watch in Parth Vision</a><a class="ghost" href="/learn">All topics</a>
+${articleHtml(t.article)}
+<h2>Keep learning</h2><ul>${related.map(r=>`<li><a href="/learn/${r.slug}">${escHtml(r.title)}</a></li>`).join("")}</ul>`;
+      return sendHtml(res, seoPage(`${t.title} | Parth Vision Learn`, t.description,
+        `${SITE_URL}/learn/${t.slug}`, body, "article",
+        {"@context":"https://schema.org","@type":"Article","headline":t.title,"description":t.description,
+         "author":{"@type":"Organization","name":"Parth Vision"},"publisher":{"@type":"Organization","name":"Parth Vision","logo":SITE_URL+"/og-image.jpg"},
+         "mainEntityOfPage":`${SITE_URL}/learn/${t.slug}`,"articleSection":t.category,"keywords":(t.tags||[]).join(", ")}));
+    }
+    if (req.method === "GET" && p.startsWith("/tools/")) {
+      const slug = decodeURIComponent(p.slice(7)).replace(/\/$/,"");
+      const t = SEO_TOOLS.find(x=>x.slug===slug);
+      if (!t) return sendHtml(res, seoPage("Tool not found | Parth Vision","This tool does not exist.",
+        SITE_URL+"/#tools", `<h1>Tool not found</h1><a class="cta" href="/#tools">All free tools</a>`), 404);
+      const others = SEO_TOOLS.filter(x=>x.slug!==t.slug);
+      const body = `<p class="tag">Free tool</p><h1>${escHtml(t.name)} — Free Online</h1>
+<p class="lede">${escHtml(t.desc)}</p>
+<a class="cta" href="/#tools">Open the free ${escHtml(t.phrase)}</a><a class="ghost" href="/learn">Learn the concept first</a>
+<div class="card"><strong>Honest note:</strong> calculator results use the numbers and assumptions you enter. They are education tools, not financial advice and not a promise of any outcome.</div>
+<h2>More free tools</h2><ul>${others.map(o=>`<li><a href="/tools/${o.slug}">${escHtml(o.name)}</a></li>`).join("")}</ul>`;
+      return sendHtml(res, seoPage(`${t.name} — Free Online | Parth Vision`, t.desc,
+        `${SITE_URL}/tools/${t.slug}`, body, "website",
+        {"@context":"https://schema.org","@type":"WebApplication","name":t.name,"url":`${SITE_URL}/tools/${t.slug}`,
+         "applicationCategory":"FinanceApplication","operatingSystem":"Web",
+         "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+         "publisher":{"@type":"Organization","name":"Parth Vision"}}));
+    }
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.13.0",
+        ok: true, service: "parth-vision", version: "5.14.0",
         database: pool ? "connected" : "unavailable",
         features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses","expense-statement","premium-limits","community-chat"],
       });
@@ -2798,6 +2951,45 @@ const server = http.createServer(async (req, res) => {
       } finally { client.release(); }
     }
 
+
+    if (req.method === "GET" && p === "/api/admin/weekly-report") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const q = async (sql, params=[]) => (await pool.query(sql, params)).rows;
+      const [visits, signups, premium, topPages, sources] = await Promise.all([
+        q(`SELECT COUNT(*) FILTER (WHERE visited_at>=NOW()-INTERVAL '7 days')::int AS this_week,
+                  COUNT(*) FILTER (WHERE visited_at>=NOW()-INTERVAL '14 days' AND visited_at<NOW()-INTERVAL '7 days')::int AS prev_week
+           FROM page_visits`),
+        q(`SELECT COUNT(*) FILTER (WHERE created_at>=NOW()-INTERVAL '7 days')::int AS this_week,
+                  COUNT(*) FILTER (WHERE created_at>=NOW()-INTERVAL '14 days' AND created_at<NOW()-INTERVAL '7 days')::int AS prev_week,
+                  COUNT(*)::int AS total FROM users`),
+        q(`SELECT COUNT(*) FILTER (WHERE created_at>=NOW()-INTERVAL '7 days')::int AS this_week,
+                  COUNT(*) FILTER (WHERE created_at>=NOW()-INTERVAL '14 days' AND created_at<NOW()-INTERVAL '7 days')::int AS prev_week,
+                  COALESCE(SUM(amount_usd) FILTER (WHERE created_at>=NOW()-INTERVAL '7 days' AND status IN ('VERIFIED_ONCHAIN','APPROVED')),0)::float AS revenue_this_week
+           FROM payments`),
+        q(`SELECT path, COUNT(*)::int AS cnt FROM page_visits WHERE visited_at>=NOW()-INTERVAL '7 days'
+           GROUP BY path ORDER BY cnt DESC LIMIT 10`),
+        q(`SELECT COALESCE(NULLIF(referrer,''),'direct') AS source, COUNT(*)::int AS cnt FROM page_visits
+           WHERE visited_at>=NOW()-INTERVAL '7 days' GROUP BY source ORDER BY cnt DESC LIMIT 10`),
+      ]);
+      const report = { generatedAt: new Date().toISOString(), period: "last 7 days vs previous 7 days",
+        visitors: visits[0], signups: signups[0], premiumPurchases: premium[0],
+        topPages, sources,
+        note: "Visitors are page visits recorded by the site. Search impressions and clicks come from Google Search Console after verification." };
+      if (url.searchParams.get("format") === "csv") {
+        const rows = [["metric","this_week","prev_week"],
+          ["visitors",visits[0].this_week,visits[0].prev_week],
+          ["signups",signups[0].this_week,signups[0].prev_week],
+          ["premium_purchases",premium[0].this_week,premium[0].prev_week],
+          ["premium_revenue_usdt",premium[0].revenue_this_week,""],
+          [],["top_page","visits"],...topPages.map(r=>[r.path,r.cnt]),
+          [],["source","visits"],...sources.map(r=>[r.source,r.cnt])];
+        const csv = rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+        res.writeHead(200, {"Content-Type":"text/csv; charset=utf-8",
+          "Content-Disposition":'attachment; filename="parth-vision-weekly-report.csv"'});
+        return res.end(csv);
+      }
+      return sendJson(res, 200, { report });
+    }
     if (req.method === "GET" && p === "/api/admin/overview") {
       const admin = await requireAdmin(req, res); if (!admin) return;
       const [users, payments, visits, visitsToday, hourly, mindset] = await Promise.all([

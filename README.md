@@ -488,6 +488,17 @@ video growth plan and next steps. Admin can add/edit/delete entries
   (release cancels, keyboard hold supported); submit button morphs to
   progress loader then checkmark on success toast.
 
+## v5.14.0 SEO + traffic readiness (1 Jan 2027)
+- robots.txt + sitemap.xml (71 URLs: home, Learn library, 8 free-tool pages, 61 Learn topics).
+- Server-rendered public pages: /learn, /learn/<slug> (Article structured data), /tools/<slug>
+  (position size, EMI, SIP, GST, trading journal, risk, currency converter, expense tracker).
+- Canonical, Open Graph and Twitter tags, /og-image.jpg (brand logo), Organization/WebSite/FAQ
+  structured data matching the visible FAQ. English only, education only, no traffic guarantee.
+- Admin: Traffic tab weekly report CSV download (visitors, signups, premium purchases/revenue,
+  top pages, sources; last 7 days vs previous 7) via GET /api/admin/weekly-report.
+- Google Search Console: verify the site (URL-prefix property, HTML tag or DNS), then submit
+  https://parth-vision.onrender.com/sitemap.xml. One-time step by the site owner.
+
 ## v5.13.0 Community Chat (1 Jan 2027)
 
 - Community Chat is live in the member app: message icon at the top (icon only)
