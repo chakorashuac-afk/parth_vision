@@ -156,6 +156,36 @@ footer{border-top:1px solid var(--line);padding:52px 0 40px;color:var(--muted);f
 .modalCard{width:min(440px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:30px;box-shadow:0 30px 80px rgba(0,0,0,.5);max-height:92vh;overflow:auto}
 .authTabs{display:flex;gap:10px;margin:18px 0 6px}
 .hidden{display:none!important}
+/* Community Chat */
+.commIconBtn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:999px;border:1px solid var(--line);background:rgba(47,123,255,.08);color:var(--gold2);cursor:pointer}
+.commIconBtn:hover{border-color:var(--gold);color:var(--gold)}
+.commRooms{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.commRoom{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:800;cursor:pointer;font-family:inherit;font-size:14px}
+.commRoom.active{background:linear-gradient(90deg,rgba(232,182,76,.25),rgba(47,123,255,.18));color:var(--gold2);border-color:rgba(232,182,76,.55)}
+.commList{display:flex;flex-direction:column;gap:12px;max-height:56vh;overflow-y:auto;padding:6px 2px;scroll-behavior:smooth}
+.commMsg{display:flex;gap:11px;align-items:flex-start}
+.commAvatar{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-family:Sora,sans-serif;background:linear-gradient(135deg,rgba(232,182,76,.35),rgba(47,123,255,.35));color:var(--gold2);border:1px solid rgba(232,182,76,.45)}
+.commMsg.guide .commAvatar{background:linear-gradient(135deg,var(--gold),#b8860b);color:#14100a}
+.commBubble{flex:1;min-width:0;background:rgba(13,24,52,.72);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 14px}
+.commMsg.own .commBubble{border-color:rgba(232,182,76,.45);background:rgba(52,40,13,.45)}
+.commMsg.guide .commBubble{border-color:rgba(103,199,255,.5);background:rgba(8,32,64,.65)}
+.commMeta{display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:13px}
+.commMeta b{color:var(--text)}
+.commHandle{color:var(--muted);font-size:12.5px}
+.commTime{color:var(--muted);font-size:11.5px;margin-left:auto;white-space:nowrap}
+.commBody{margin:5px 0 0;color:var(--text);line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+.commBody.deleted{color:var(--muted);font-style:italic}
+.commActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.commActions button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:3px 11px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.commActions button:hover{color:var(--gold);border-color:var(--gold)}
+.commComposer{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.commComposer textarea{width:100%;box-sizing:border-box;min-height:64px;resize:vertical}
+.commComposerRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+.commCount{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
+.commCount.over{color:var(--red);font-weight:800}
+.commRules{color:var(--muted);font-size:13.5px;line-height:1.6;margin:0 0 14px}
+@media(max-width:640px){.commList{max-height:52vh}.commTime{margin-left:0}.commAvatar{width:32px;height:32px}}
+
 /* Member app shell */
 .appShell{display:grid;grid-template-columns:252px 1fr;min-height:100vh}
 .sidebar{border-right:1px solid var(--line);background:rgba(4,7,15,.9);padding:22px 16px;position:sticky;top:0;height:100vh;overflow:auto}
@@ -839,7 +869,7 @@ body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:bright
         <ul class="tick">
           <li>All five money dashboards</li><li>Trading journal — Futures and Spot &amp; DCA</li>
           <li>Free calculators in your currency</li><li>Markets, calendar and strength meter</li>
-          <li>Free lessons and videos</li>
+          <li>Free lessons and videos</li><li>Community chat — 33-word messages</li>
         </ul>
         <div class="rowBtns"><button class="btn" data-auth="signup">Create Free Account</button></div>
       </div>
@@ -850,7 +880,7 @@ body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:bright
           <li>Unlimited journal, budget, SIP, EMI and business entries</li>
           <li>Full performance and mistake analytics</li>
           <li>Goals, reminders and detailed reports</li>
-          <li>Community chat — coming soon</li>
+          <li>Community chat — 51-word messages with Premium badge</li>
           <li>Future AI insights from your own data — never signals</li>
         </ul>
         <div class="rowBtns"><button class="btn gold" id="joinProBtn">Upgrade to Pro</button></div>
@@ -928,7 +958,7 @@ body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:bright
     </ul>
     <div class="socialRow" style="margin-top:12px"><a class="socialBtn" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg> YouTube</a><a class="socialBtn" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg> Instagram</a></div></div>
   </div>
-  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.12.1</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
+  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.13.0</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
 </div></footer>
 </div>
 
@@ -2056,7 +2086,7 @@ const APP_PAGES = [
   ["dashboard","Dashboard"],["journal","Trading Journal"],["job","Job & Salary"],
   ["business","Business"],["sip","SIP & Investment"],["emi","EMI & Loans"],
   ["calculators","Calculators"],["goals","Goals & Reminders"],["expenses","Daily Expenses"],["schedule","Schedule Planning"],["markets","Markets"],
-  ["learn","Learn"],["membership","Membership"],["settings","Settings"],
+  ["learn","Learn"],["community","Community"],["membership","Membership"],["settings","Settings"],
 ];
 let activePage = "dashboard", journalTab = "futures";
 const PERSONA_FORMS = {
@@ -2082,7 +2112,7 @@ const PLAN_LIMIT_ROWS = [
   ["Schedule Planning tasks","20","500"],
   ["Goals","3","50"],
   ["Active reminders","5","100"],
-  ["Community chat message length (coming soon)","33 words","51 words"],
+  ["Community chat message length","33 words","51 words"],
   ["Markets, calculators, Learn research, Help Assistant","Included","Included"],
 ];
 async function loadUserData() {
@@ -2107,6 +2137,7 @@ async function enterApp() {
   window.scrollTo({ top:0 });
 }
 function renderApp() {
+  if (typeof pvCommunityStop === "function") pvCommunityStop();
   const sectionKey = {dashboard:"dashboard",journal:"journal",job:"job",business:"business",sip:"sip",emi:"emi",goals:"goals",calculators:"calculators",expenses:"expenses"}[activePage];
   if (sectionKey) displayCurrency = getSectionCurrency(sectionKey);
   if (typeof pvInitHelp === "function") pvInitHelp();
@@ -2129,16 +2160,19 @@ function renderApp() {
         <h2 id="appPageTitle"></h2>
         <div class="topRight">
           <span class="userChip">${esc(currentUser.handle)}${admin?" · Admin":""} · ${isPro()?"Pro":"Free"}</span>
+          <button class="commIconBtn" id="communityIconBtn" title="Community Chat" aria-label="Community Chat"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></button>
           ${bellHtml()}
         </div>
       </div>
-      <p style="color:var(--muted);margin-bottom:24px">Totals show in ${esc(displayCurrency)}. Set your currency once at the top of each section — it is remembered.</p>
+      ${sectionKey ? `<p style="color:var(--muted);margin-bottom:24px">Totals show in ${esc(displayCurrency)}. Set your currency once at the top of each section — it is remembered.</p>` : ""}
       <div id="appPageMount"></div>
     </main>
   </div>`;
   document.querySelectorAll(".sideNav [data-page]").forEach((b) =>
     b.addEventListener("click", () => { activePage = b.dataset.page; renderApp(); }));
   $("logoutBtn").addEventListener("click", logout);
+  const commBtn = $("communityIconBtn");
+  if (commBtn) commBtn.addEventListener("click", () => { activePage = "community"; renderApp(); });
   $("homeBtn").addEventListener("click", () => { $("appView").classList.add("hidden"); $("publicView").classList.remove("hidden"); renderAuthButtons(); renderMarketsMount(); window.scrollTo({top:0}); });
   const actBtn = document.querySelector(".sideNav button.active");
   if (actBtn) actBtn.scrollIntoView({ block:"nearest", inline:"center" });
@@ -2770,7 +2804,7 @@ function settingsHtml() {
       </select>
       <div class="rowBtns"><button class="btn gold" type="submit">Save Settings</button></div>
       <p class="msg" data-form-msg></p>
-      <p style="color:var(--muted);font-size:12px">Parth Vision v5.12.1</p>
+      <p style="color:var(--muted);font-size:12px">Parth Vision v5.13.0</p>
     </form>
     <form id="passwordForm" class="entryForm"><h3>Change password</h3>
       <label>Current password</label><input name="oldPassword" type="password" autocomplete="current-password">
@@ -4270,7 +4304,7 @@ function bindAdminLessons(){
 }
 
 /* ---------- Admin Panel (admin account only) ---------- */
-let adminTab = "overview", adminRange = "7d", adminData = null, adminMembers = null;
+let adminTab = "overview", adminRange = "7d", adminData = null, adminMembers = null, adminCommunity = null;
 function barChart(rows, labelKey, valueKey) {
   if (!rows || !rows.length) return `<div class="empty">No traffic recorded in this range yet.</div>`;
   const max = Math.max(...rows.map((r)=>num(r[valueKey])), 1);
@@ -4284,16 +4318,17 @@ function rankTable(rows, cols) {
   <tbody>${rows.map((r)=>`<tr>${cols.map((c)=>`<td>${esc(r[c[1]] ?? "—")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 async function loadAdmin() {
-  const [dash, members] = await Promise.all([
+  const [dash, members, comm] = await Promise.all([
     apiFetch("/api/admin/dashboard?range=" + adminRange),
     apiFetch("/api/admin/members" + ($("memberSearch") && $("memberSearch").value
       ? "?q=" + encodeURIComponent($("memberSearch").value) : "")),
+    apiFetch("/api/admin/community").catch(() => ({ data: null })),
   ]);
-  adminData = dash.data; adminMembers = members.data;
+  adminData = dash.data; adminMembers = members.data; adminCommunity = comm.data;
 }
 function adminHtml() {
   const tabs = [["overview","Overview"],["traffic","Traffic & Visitors"],["insights","Trading Insights"],
-    ["members","Members & Payments"],["payment","Payment Settings"],["customise","Customise"]];
+    ["members","Members & Payments"],["community","Community"],["payment","Payment Settings"],["customise","Customise"]];
   let body = `<div class="empty">Loading admin data...</div>`;
   if (adminData && adminData.overview) {
     const o = adminData.overview, t = adminData.traffic, ins = adminData.insights;
@@ -4369,6 +4404,31 @@ function adminHtml() {
                <button class="btn small danger" data-review="REJECT" data-id="${p.id}">Reject</button>` : "—"}</td></tr>`).join("")}
         </tbody></table></div>` : `<div class="empty">No payments yet.</div>`}
       </div>`;
+    } else if (adminTab === "community") {
+      const reports = (adminCommunity && adminCommunity.reports) || [];
+      const moderated = (adminCommunity && adminCommunity.moderated) || [];
+      body = `<div class="card" style="margin-bottom:18px"><h3>Community reports (${reports.length} open)</h3>
+        ${reports.length ? reports.map(r=>`<div class="commBubble" style="margin-bottom:10px">
+          <div class="commMeta"><b>${esc(r.username || r.handle || "")}</b>
+            <span class="commHandle">${esc(r.handle || "")} · ${esc(r.room)} room · ${r.report_count} report(s)</span></div>
+          <p class="commBody">${esc(r.body)}</p>
+          <div class="commActions">
+            <button data-report-resolve="delete-message" data-report="${r.id}">Delete message</button>
+            <button data-report-resolve="dismiss" data-report="${r.id}">Dismiss report</button>
+            <button data-comm-mod="mute24h" data-member="${esc(r.member_id)}">Mute author 24h</button>
+            <button data-comm-mod="block" data-member="${esc(r.member_id)}">Block author</button>
+          </div></div>`).join("")
+          : `<div class="empty">No open reports. The community is clean.</div>`}
+        <p class="msg" id="commMsg"></p></div>
+      <div class="card"><h3>Muted / blocked members (${moderated.length})</h3>
+        ${moderated.length ? moderated.map(m=>`<div class="commMeta" style="padding:8px 0;border-bottom:1px solid var(--line)">
+          <b>${esc(m.handle || m.member_id)}</b>
+          <span class="commHandle">${m.blocked ? "Blocked" : "Muted until " + new Date(m.muted_until).toLocaleString("en-IN")}</span>
+          <span style="flex:1"></span>
+          ${m.blocked ? `<button class="btn small" data-comm-mod="unblock" data-member="${esc(m.member_id)}">Unblock</button>`
+                      : `<button class="btn small" data-comm-mod="unmute" data-member="${esc(m.member_id)}">Unmute</button>`}
+        </div>`).join("") : `<div class="empty">No member is muted or blocked.</div>`}
+      </div>`;
     } else if (adminTab === "payment") {
       body = `<div class="card" style="max-width:680px"><span class="badge">Admin Only</span>
         <h3 style="margin-top:14px">Payment Settings</h3>
@@ -4411,6 +4471,7 @@ function adminHtml() {
     ${body}`;
 }
 function bindAdmin() {
+  if (typeof bindCommunityActions === "function") bindCommunityActions();
   document.querySelectorAll("[data-admin-tab]").forEach((b) =>
     b.addEventListener("click", async () => { adminTab = b.dataset.adminTab; await loadAdmin(); renderApp(); }));
   document.querySelectorAll("[data-range]").forEach((b) =>
@@ -4514,6 +4575,7 @@ function renderAppPage() {
   }
   else if (activePage === "learn") { mount.innerHTML = featureOn("learn") ? learnHtml()
     : `<div class="empty">Learn is temporarily unavailable.</div>`; bindLearn(); }
+  else if (activePage === "community") { mount.innerHTML = communityHtml(); bindCommunity(); }
   else if (activePage === "membership") { mount.innerHTML = membershipHtml() + referralHtml(); bindSettings(); bindReferral(); }
   else if (activePage === "settings") { mount.innerHTML = settingsHtml(); bindSettings(); }
   else if (activePage === "admin") {
@@ -4522,6 +4584,218 @@ function renderAppPage() {
     if (adminTab === "customise") { mount.insertAdjacentHTML("beforeend", adminLessonsHtml()); bindAdminLessons(); }
     if (!adminData) loadAdmin().then(() => { if (activePage === "admin") renderApp(); });
   }
+}
+
+
+/* ---------- Community Chat ---------- */
+const COMMUNITY_ROOMS_UI = [["trading","Trading"],["crypto","Crypto"],["forex","Forex"],
+  ["student","Student"],["salary","Salary"],["business","Business"],["general","General"]];
+let communityRoom = "general", communityMessages = [], communityWordLimit = 33,
+    communityTimer = null, communityAdminData = null;
+function pvCommunityStop() {
+  if (communityTimer) { clearInterval(communityTimer); communityTimer = null; }
+}
+function communityWordCountUi(text) {
+  const t = String(text || "").trim();
+  return t ? t.split(/\s+/).filter(Boolean).length : 0;
+}
+function communityHtml() {
+  const limit = isPro() ? 51 : 33;
+  return `<div class="card">
+    <div class="dashHead"><h3>Community Chat</h3>
+      <span class="badge">${isPro() ? "Premium · 51 words" : "Free · 33 words"}</span></div>
+    <p class="commRules">Learn together, respectfully. Text only — no links, no signal-selling,
+      no guaranteed-profit claims. Your username shows on every message.
+      ${isPro() ? "Premium members can write up to 51 words with a Premium badge."
+                : "Free members can write up to 33 words. Premium members get 51 words and a Premium badge."}</p>
+    <div class="commRooms" id="commRooms">
+      ${COMMUNITY_ROOMS_UI.map(([k,t])=>`<button class="commRoom${k===communityRoom?" active":""}" data-room="${k}">${t}</button>`).join("")}
+    </div>
+    <div class="commList" id="commList"><div class="empty">Loading community messages...</div></div>
+    <div class="commComposer">
+      <textarea id="commInput" maxlength="1000" placeholder="Write your message for the ${esc((COMMUNITY_ROOMS_UI.find(r=>r[0]===communityRoom)||[])[1]||"")} room..."></textarea>
+      <div class="commComposerRow">
+        <span class="commCount" id="commCount">0 / ${limit} words</span>
+        <span style="flex:1"></span>
+        ${isPro() ? "" : `<button class="btn small" id="commUpgradeBtn">Upgrade for 51 words</button>`}
+        <button class="btn gold" id="commSendBtn">Send</button>
+      </div>
+      <p class="msg" id="commMsg"></p>
+    </div>
+  </div>
+  ${currentUser.role === "admin" ? `<div class="card" style="margin-top:18px">
+    <div class="dashHead"><h3>Community Moderation</h3><span class="badge">Admin Only</span></div>
+    <div id="commAdminMount"><div class="empty">Loading reports...</div></div></div>` : ""}`;
+}
+function communityMsgHtml(m) {
+  const own = currentUser && m.memberId === currentUser.member_id;
+  const admin = currentUser && currentUser.role === "admin";
+  const initial = esc(String(m.username || "?").trim().charAt(0).toUpperCase() || "?");
+  const time = new Date(m.createdAt).toLocaleString("en-IN",
+    { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" });
+  return `<div class="commMsg${own?" own":""}${m.guide?" guide":""}">
+    <div class="commAvatar">${initial}</div>
+    <div class="commBubble">
+      <div class="commMeta"><b>${esc(m.username)}</b>
+        <span class="commHandle">${esc(m.handle || "")}</span>
+        ${m.guide ? `<span class="badge">Parth Vision Guide</span>` : ""}
+        ${m.admin ? `<span class="badge">Admin</span>` : ""}
+        ${m.premium && !m.admin ? `<span class="badge">★ Premium</span>` : ""}
+        <span class="commTime">${esc(time)}</span></div>
+      ${m.deleted
+        ? `<p class="commBody deleted">This message was deleted.</p>`
+        : `<p class="commBody">${esc(m.body)}</p>`}
+      ${!m.deleted ? `<div class="commActions">
+        ${(own || admin) ? `<button data-comm-del="${m.id}">Delete</button>` : ""}
+        ${(!own && !m.guide) ? `<button data-comm-report="${m.id}">Report</button>` : ""}
+        ${(admin && !own && !m.guide) ? `<button data-comm-mod="mute60" data-member="${esc(m.memberId)}">Mute 1h</button>
+          <button data-comm-mod="mute24h" data-member="${esc(m.memberId)}">Mute 24h</button>
+          <button data-comm-mod="block" data-member="${esc(m.memberId)}">Block</button>` : ""}
+      </div>` : ""}
+    </div></div>`;
+}
+function renderCommunityMessages(scrollBottom) {
+  const list = $("commList"); if (!list) return;
+  const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 140;
+  list.innerHTML = communityMessages.length
+    ? communityMessages.map(communityMsgHtml).join("")
+    : `<div class="empty">No messages yet in this room. Start the conversation with a genuine question or learning.</div>`;
+  if (scrollBottom || nearBottom) list.scrollTop = list.scrollHeight;
+  bindCommunityActions();
+}
+async function loadCommunityMessages(scrollBottom) {
+  const { res, data } = await apiFetch("/api/community/messages?room=" + communityRoom);
+  if (!res.ok) {
+    const el = $("commMsg"); if (el) el.textContent = data.error || "Could not load community messages.";
+    return;
+  }
+  communityMessages = data.messages || [];
+  if (data.wordLimit) communityWordLimit = data.wordLimit;
+  renderCommunityMessages(scrollBottom);
+  updateCommunityCount();
+}
+function updateCommunityCount() {
+  const input = $("commInput"), count = $("commCount"), send = $("commSendBtn");
+  if (!input || !count) return;
+  const words = communityWordCountUi(input.value);
+  count.textContent = words + " / " + communityWordLimit + " words";
+  count.classList.toggle("over", words > communityWordLimit);
+  if (send) send.disabled = words === 0 || words > communityWordLimit;
+}
+async function loadCommunityAdmin() {
+  const mount = $("commAdminMount"); if (!mount) return;
+  const { res, data } = await apiFetch("/api/admin/community");
+  if (!res.ok) { mount.innerHTML = `<div class="empty">Could not load moderation data.</div>`; return; }
+  communityAdminData = data;
+  const reports = data.reports || [], moderated = data.moderated || [];
+  mount.innerHTML = `
+    <h4 style="margin:6px 0 10px">Open reports (${reports.length})</h4>
+    ${reports.length ? reports.map(r=>`<div class="commBubble" style="margin-bottom:10px">
+      <div class="commMeta"><b>${esc(r.username || r.handle || "")}</b>
+        <span class="commHandle">${esc(r.handle || "")} · ${esc(r.room)} room · ${r.report_count} report(s)</span></div>
+      <p class="commBody">${esc(r.body)}</p>
+      ${r.reason ? `<p class="commRules" style="margin:6px 0 0">Reason: ${esc(r.reason)}</p>` : ""}
+      <div class="commActions">
+        <button data-report-resolve="delete-message" data-report="${r.id}">Delete message</button>
+        <button data-report-resolve="dismiss" data-report="${r.id}">Dismiss report</button>
+        <button data-comm-mod="mute24h" data-member="${esc(r.member_id)}">Mute author 24h</button>
+        <button data-comm-mod="block" data-member="${esc(r.member_id)}">Block author</button>
+      </div></div>`).join("")
+      : `<div class="empty">No open reports. The community is clean.</div>`}
+    <h4 style="margin:18px 0 10px">Muted / blocked members (${moderated.length})</h4>
+    ${moderated.length ? moderated.map(m=>`<div class="commMeta" style="padding:8px 0;border-bottom:1px solid var(--line)">
+      <b>${esc(m.handle || m.member_id)}</b>
+      <span class="commHandle">${m.blocked ? "Blocked" : "Muted until " + new Date(m.muted_until).toLocaleString("en-IN")}</span>
+      <span style="flex:1"></span>
+      ${m.blocked ? `<button class="btn small" data-comm-mod="unblock" data-member="${esc(m.member_id)}">Unblock</button>`
+                  : `<button class="btn small" data-comm-mod="unmute" data-member="${esc(m.member_id)}">Unmute</button>`}
+    </div>`).join("") : `<div class="empty">No member is muted or blocked.</div>`}`;
+  bindCommunityActions();
+}
+function bindCommunityActions() {
+  document.querySelectorAll("[data-comm-del]").forEach(b => {
+    if (b.dataset.bound) return; b.dataset.bound = "1";
+    b.addEventListener("click", async () => {
+      if (!confirm("Delete this message?")) return;
+      const { res, data } = await apiFetch("/api/community/messages/" + b.dataset.commDel, { method:"DELETE" });
+      if (res.ok) { await loadCommunityMessages(false); if (currentUser.role === "admin") loadCommunityAdmin(); }
+      else { const el = $("commMsg"); if (el) el.textContent = data.error || "Could not delete."; }
+    });
+  });
+  document.querySelectorAll("[data-comm-report]").forEach(b => {
+    if (b.dataset.bound) return; b.dataset.bound = "1";
+    b.addEventListener("click", async () => {
+      const reason = prompt("Why are you reporting this message? (optional)") || "";
+      const { res, data } = await apiFetch("/api/community/messages/" + b.dataset.commReport + "/report",
+        { method:"POST", body: JSON.stringify({ reason }) });
+      const el = $("commMsg");
+      if (el) el.textContent = res.ok ? "Reported. The admin will review this message."
+        : (data.error || "Could not report.");
+    });
+  });
+  document.querySelectorAll("[data-comm-mod]").forEach(b => {
+    if (b.dataset.bound) return; b.dataset.bound = "1";
+    b.addEventListener("click", async () => {
+      const action = b.dataset.commMod;
+      if ((action === "block" || action.startsWith("mute")) &&
+          !confirm("Apply " + action + " to this member?")) return;
+      const { res, data } = await apiFetch("/api/admin/community/moderate",
+        { method:"POST", body: JSON.stringify({ memberId: b.dataset.member, action }) });
+      const el = $("commMsg");
+      if (res.ok) { if (el) el.textContent = "Moderation updated."; loadCommunityAdmin(); }
+      else if (el) el.textContent = data.error || "Could not moderate.";
+    });
+  });
+  document.querySelectorAll("[data-report-resolve]").forEach(b => {
+    if (b.dataset.bound) return; b.dataset.bound = "1";
+    b.addEventListener("click", async () => {
+      const { res } = await apiFetch("/api/admin/community/reports/" + b.dataset.report + "/resolve",
+        { method:"POST", body: JSON.stringify({ action: b.dataset.reportResolve }) });
+      if (res.ok) { loadCommunityAdmin(); loadCommunityMessages(false); }
+    });
+  });
+}
+function bindCommunity() {
+  communityWordLimit = isPro() ? 51 : 33;
+  document.querySelectorAll("[data-room]").forEach(b => b.addEventListener("click", () => {
+    communityRoom = b.dataset.room;
+    document.querySelectorAll("[data-room]").forEach(x =>
+      x.classList.toggle("active", x.dataset.room === communityRoom));
+    const input = $("commInput");
+    if (input) input.placeholder = "Write your message for the " + b.textContent + " room...";
+    loadCommunityMessages(true);
+  }));
+  const input = $("commInput");
+  if (input) input.addEventListener("input", updateCommunityCount);
+  const upgrade = $("commUpgradeBtn");
+  if (upgrade) upgrade.addEventListener("click", () => { activePage = "membership"; renderApp(); });
+  const send = $("commSendBtn");
+  if (send) send.addEventListener("click", async () => {
+    const body = input.value.trim();
+    if (!body) return;
+    send.disabled = true; send.textContent = "Sending...";
+    const { res, data } = await apiFetch("/api/community/messages",
+      { method:"POST", body: JSON.stringify({ room: communityRoom, body }) });
+    send.textContent = "Send";
+    const el = $("commMsg");
+    if (res.ok) {
+      input.value = ""; if (el) el.textContent = "";
+      await loadCommunityMessages(true);
+    } else {
+      if (el) el.textContent = data.error || "Could not send. Please try again.";
+      updateCommunityCount();
+    }
+  });
+  if (input) input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (send && !send.disabled) send.click(); }
+  });
+  loadCommunityMessages(true);
+  if (currentUser.role === "admin") loadCommunityAdmin();
+  pvCommunityStop();
+  communityTimer = setInterval(() => {
+    if (activePage === "community" && document.visibilityState === "visible")
+      loadCommunityMessages(false);
+  }, 5000);
 }
 
 /* ---------- Wallet payments (preserved flow) ---------- */
@@ -4765,6 +5039,10 @@ hg:"Calculators section me hain: lot size, pip value, risk:reward, margin, SIP, 
 en:"Reminders (Goals & Reminders): add bill, EMI, SIP or custom reminders with due date and repeat rule. Due/overdue reminders highlight automatically, appear in the bell, and can play sound + popup (Settings controls this). Mark Done when paid.",
 hi:"Reminders (Goals & Reminders): bill, EMI, SIP या custom reminder due date और repeat rule के साथ जोड़ें। Due/overdue reminder अपने आप highlight होंगे, bell में दिखेंगे, और sound + popup भी आ सकता है (Settings से control होता है)। Payment के बाद Mark Done करें।",
 hg:"Reminders (Goals & Reminders): bill, EMI, SIP reminder due date ke saath jodo. Due hone par highlight hoga, bell me dikhega, sound bhi aa sakta hai. Payment ke baad Mark Done karo."},
+{id:"community-chat",page:"community",k:["community","community chat","chat room","group chat","कम्युनिटी","चैट"],
+en:"Community Chat: tap the message icon at the top of your dashboard (or Community in the menu). Rooms: Trading, Crypto, Forex, Student, Salary, Business, General. Text only, your username shows on every message. Free members write up to 33 words, Premium up to 51 words with a Premium badge. No links, no signal-selling, no guaranteed-profit claims — the word filter blocks them. Report any bad message; the admin can delete, mute or block.",
+hi:"Community Chat: dashboard ke upar message icon dabao (ya menu mein Community). Rooms: Trading, Crypto, Forex, Student, Salary, Business, General. Sirf text, har message par aapka username dikhega. Free member 33 words, Premium 51 words Premium badge ke saath. Link, signal bechna ya guaranteed profit ki baat allowed nahi — word filter rok dega. Galat message report karo; admin delete, mute ya block kar sakta hai.",
+hg:"Community Chat: upar message icon dabao ya menu se Community kholo. Trading, Crypto, Forex, Student, Salary, Business, General rooms hain. Free 33 words, Premium 51 words. Username har message par dikhega. Signal bechna aur profit guarantee allowed nahi."},
 {id:"referral",page:"membership",k:["referral","invite","dost ko","रेफरल","दोस्त"],
 en:"Referral (Membership): copy your personal referral link and share it. When a friend signs up with your link, both of you get free Pro days (admin sets the number, currently shown in Membership). You can see your invited count there too.",
 hi:"Referral (Membership): अपना personal referral link copy करके share करें। जब दोस्त आपके link से signup करेगा, दोनों को free Pro days मिलेंगे (number admin set करता है, Membership में दिखता है)। Invited count भी वहीं दिखेगा।",

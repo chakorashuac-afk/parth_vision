@@ -488,6 +488,24 @@ video growth plan and next steps. Admin can add/edit/delete entries
   (release cancels, keyboard hold supported); submit button morphs to
   progress loader then checkmark on success toast.
 
+## v5.13.0 Community Chat (1 Jan 2027)
+
+- Community Chat is live in the member app: message icon at the top (icon only)
+  plus a Community section. Category rooms: Trading, Crypto, Forex, Student,
+  Salary, Business, General. Text only, no links or uploads.
+- Username shows on every message; Premium members carry a Premium badge.
+- Word limits enforced on the server: Free 33 words, Premium 51 words, with a
+  live word counter in the composer.
+- Word filter blocks abuse, signal-selling and guaranteed-profit claims.
+  Rate limit 6 messages/minute, duplicate guard, login required to read/post.
+- Members can delete their own messages and report others. Admin can delete
+  any message, mute (1h/24h), unmute, block, unblock, and resolve reports —
+  from the chat itself and Admin Panel > Community.
+- A daily seed question from the avatar guides (Smart Questioner / Premium
+  Mentor) is posted once per room per day so rooms never look empty.
+- Additive tables only: community_messages, community_moderation,
+  community_reports, community_seed_log.
+
 ## v5.12.1 Audit fixes (1 Jan 2027)
 
 Fixes for the v5.12.0 local audit (157 pass / 8 fail). The dashboard

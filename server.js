@@ -119,6 +119,7 @@ function weiToUsdt(wei) {
 }
 /* Simple in-memory rate limit for payment submission. */
 const paymentAttempts = new Map();
+const communityPostHits = new Map();
 function paymentRateLimited(key) {
   const now = Date.now(), windowMs = 10 * 60 * 1000, max = 12;
   const hits = (paymentAttempts.get(key) || []).filter((t) => now - t < windowMs);
@@ -485,6 +486,35 @@ async function initDb() {
     CREATE INDEX IF NOT EXISTS idx_entries_member ON platform_entries (member_id, persona, kind);
     CREATE INDEX IF NOT EXISTS idx_trades_member ON trades (member_id);
     CREATE INDEX IF NOT EXISTS idx_watchlist_member ON watchlist (member_id, symbol);
+    CREATE TABLE IF NOT EXISTS community_messages (
+      id UUID PRIMARY KEY, room TEXT NOT NULL, member_id TEXT NOT NULL,
+      username TEXT NOT NULL DEFAULT '', handle TEXT NOT NULL DEFAULT '',
+      is_guide BOOLEAN NOT NULL DEFAULT FALSE, guide_name TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL, word_count INT NOT NULL DEFAULT 0,
+      deleted BOOLEAN NOT NULL DEFAULT FALSE, deleted_by TEXT,
+      report_count INT NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS community_moderation (
+      member_id TEXT PRIMARY KEY, handle TEXT NOT NULL DEFAULT '',
+      muted_until TIMESTAMPTZ, blocked BOOLEAN NOT NULL DEFAULT FALSE,
+      reason TEXT NOT NULL DEFAULT '', updated_by TEXT,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS community_reports (
+      id UUID PRIMARY KEY, message_id UUID NOT NULL,
+      reporter_member_id TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'open',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (message_id, reporter_member_id)
+    );
+    CREATE TABLE IF NOT EXISTS community_seed_log (
+      room TEXT NOT NULL, seed_date DATE NOT NULL,
+      PRIMARY KEY (room, seed_date)
+    );
+    CREATE INDEX IF NOT EXISTS idx_community_room_time ON community_messages (room, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_community_member ON community_messages (member_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_community_reports_status ON community_reports (status, created_at DESC);
   `;
   /* Run each statement separately: one legacy-schema surprise must never
      roll back every migration or stop the server from starting. */
@@ -1045,9 +1075,9 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.12.1",
+        ok: true, service: "parth-vision", version: "5.13.0",
         database: pool ? "connected" : "unavailable",
-        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses","expense-statement","premium-limits"],
+        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses","expense-statement","premium-limits","community-chat"],
       });
     }
     if (req.method === "GET" && p === "/api/config") return sendJson(res, 200, { config: await configPayload() });
@@ -2314,6 +2344,305 @@ const server = http.createServer(async (req, res) => {
       const invited = await pool.query("SELECT COUNT(*)::int AS cnt FROM users WHERE referred_by=$1",[code]);
       const cfg = await configPayload();
       return sendJson(res, 200, { code, invited: invited.rows[0].cnt, rewardDays: cfg.referralRewardDays });
+    }
+
+    /* ---------- Community Chat (text only, login required) ----------
+       Category rooms, username on every message, premium badge.
+       Free 33 words / Premium 51 words, enforced on the server.
+       Word filter blocks abuse and signal-selling. Admin can delete,
+       mute and block. A daily seed question from the avatar guides
+       keeps every room alive. No photos, no uploads, no links. */
+    const COMMUNITY_ROOMS = [
+      ["trading","Trading"],["crypto","Crypto"],["forex","Forex"],
+      ["student","Student"],["salary","Salary"],["business","Business"],
+      ["general","General"],
+    ];
+    const COMMUNITY_SEEDS = {
+      trading: [
+        "Today's question: what is your maximum risk on one trade, and how do you decide it before entry?",
+        "Today's question: which mistake cost you the most recently — late entry, no stop loss, or revenge trading?",
+        "Today's question: do you write your plan before the market opens, or decide during the move?",
+        "Today's question: what does your journal say is your best setup, and what is the proof?",
+      ],
+      crypto: [
+        "Today's question: before buying any coin, what three fundamentals do you check first?",
+        "Today's question: exchange wallet or self-custody — where do you keep long-term coins, and why?",
+        "Today's question: what is your DCA rule when price falls 20 percent in a week?",
+        "Today's question: which coin narrative sounds too good to be true right now, and why?",
+      ],
+      forex: [
+        "Today's question: CPI or NFP — which news moves your pair the most, and how do you prepare?",
+        "Today's question: how do you calculate lot size for Gold before placing the trade?",
+        "Today's question: what is your rule for trading during high-impact news — trade it or wait?",
+        "Today's question: which session do you trade, and why does it suit your pair?",
+      ],
+      student: [
+        "Today's question: what one skill are you learning this month that can earn before any investment?",
+        "Today's question: how do you protect your UPI and bank account from fraud calls and links?",
+        "Today's question: pocket money rule — how much do you save first, and where?",
+        "Today's question: what is the biggest money trap you see students falling into today?",
+      ],
+      salary: [
+        "Today's question: CTC versus in-hand — what surprised you most in your first salary slip?",
+        "Today's question: what is your monthly savings rate, and what helped you raise it?",
+        "Today's question: PF, NPS or SIP — where does your first investment rupee go, and why?",
+        "Today's question: how many months of expenses is your emergency fund today?",
+      ],
+      business: [
+        "Today's question: cashflow or profit — which one do you check every week, and how?",
+        "Today's question: what is your break-even sales number for this month?",
+        "Today's question: how do you follow up late payments without damaging the relationship?",
+        "Today's question: what percentage of sales do you keep aside for GST and tax?",
+      ],
+      general: [
+        "Welcome to Parth Vision Community. Introduce yourself: your city, your goal, and one money habit you are building.",
+        "Today's question: what is one disciplined money habit that changed your month?",
+        "Today's question: Learn, Plan, Execute, Record, Analyze, Improve, Grow — which step is weakest for you?",
+        "Today's question: what topic should Parth Vision research next for the community?",
+      ],
+    };
+    function communityWordCount(text) {
+      const t = String(text || "").trim();
+      return t ? t.split(/\s+/).filter(Boolean).length : 0;
+    }
+    const COMMUNITY_ABUSE = ["fuck","fucking","bitch","bastard","asshole","chutiya","chutiye",
+      "madarchod","bhenchod","behenchod","gaand","gandu","randi","harami","kamina","saala kutta"];
+    const COMMUNITY_SELLING = ["guaranteed profit","profit guarantee","guaranteed return",
+      "100% profit","100% sure","sure shot","sureshot","jackpot call","paid signal",
+      "signal group","vip signal","premium signal","dm me for","join my channel",
+      "join my group","double your money","fixed profit","daily income guarantee",
+      "earn daily guaranteed","no loss","loss proof","account management service",
+      "send me your money","invest with me","t.me/","wa.me/","whatsapp me","telegram me"];
+    function communityFilterHit(text) {
+      const low = " " + String(text || "").toLowerCase().replace(/[^a-z0-9%./ ]+/g, " ") + " ";
+      for (const w of COMMUNITY_ABUSE) if (low.includes(" " + w + " ") || low.includes(" " + w)) return "abuse";
+      for (const phrase of COMMUNITY_SELLING) if (low.includes(phrase)) return "selling";
+      if (/https?:\/\/|www\./i.test(text)) return "link";
+      return null;
+    }
+    function communityRateLimited(memberId) {
+      const now = Date.now();
+      const hits = (communityPostHits.get(memberId) || []).filter((t) => now - t < 60000);
+      hits.push(now); communityPostHits.set(memberId, hits);
+      return hits.length > 6;
+    }
+    function communityRow(m) {
+      const premium = m.is_guide ? false : isPremiumUser(
+        { role: m.live_role, plan: m.live_plan, plan_expires_at: m.live_expires });
+      return {
+        id: m.id, room: m.room, memberId: m.member_id,
+        username: m.is_guide ? m.guide_name : (m.live_username || m.username || String(m.handle || "").replace(/^@/, "")),
+        handle: m.is_guide ? "@parthvision.pv" : (m.live_handle || m.handle),
+        premium, admin: m.live_role === "admin", guide: Boolean(m.is_guide),
+        body: m.deleted ? "" : m.body, deleted: Boolean(m.deleted),
+        wordCount: m.word_count, reportCount: m.report_count,
+        createdAt: m.created_at,
+      };
+    }
+    const COMMUNITY_SELECT = `SELECT m.*, u.username AS live_username, u.handle AS live_handle,
+      u.role AS live_role, u.plan AS live_plan, u.plan_expires_at AS live_expires
+      FROM community_messages m LEFT JOIN users u ON u.member_id = m.member_id`;
+    async function communitySeedToday(room) {
+      const today = new Date().toISOString().slice(0, 10);
+      const existing = await pool.query(
+        "SELECT 1 FROM community_seed_log WHERE room=$1 AND seed_date=$2 LIMIT 1", [room, today]);
+      if (existing.rowCount) return;
+      const ins = await pool.query(
+        "INSERT INTO community_seed_log (room,seed_date) VALUES ($1,$2) ON CONFLICT (room,seed_date) DO NOTHING RETURNING room",
+        [room, today]);
+      if (!ins.rowCount) return;
+      const seeds = COMMUNITY_SEEDS[room] || COMMUNITY_SEEDS.general;
+      const dayNo = Math.floor(Date.now() / 86400000);
+      const guide = dayNo % 2 === 0 ? "Smart Questioner" : "Premium Mentor";
+      const body = seeds[dayNo % seeds.length];
+      await pool.query(
+        `INSERT INTO community_messages (id,room,member_id,username,handle,is_guide,guide_name,body,word_count)
+         VALUES ($1,$2,'PV-GUIDE',$3,'@parthvision.pv',TRUE,$3,$4,$5)`,
+        [crypto.randomUUID(), room, guide, body, communityWordCount(body)]);
+    }
+    async function communityModeration(memberId) {
+      const r = await pool.query("SELECT * FROM community_moderation WHERE member_id=$1", [memberId]);
+      return r.rows[0] || null;
+    }
+    if (p === "/api/community/rooms" && req.method === "GET") {
+      const user = await requireUser(req, res); if (!user) return;
+      const counts = await pool.query(
+        "SELECT room, COUNT(*)::int AS cnt FROM community_messages WHERE deleted=FALSE GROUP BY room");
+      const byRoom = Object.fromEntries(counts.rows.map((r) => [r.room, r.cnt]));
+      const mod = await communityModeration(user.member_id);
+      return sendJson(res, 200, {
+        rooms: COMMUNITY_ROOMS.map(([key, label]) => ({ key, label, messages: byRoom[key] || 0 })),
+        wordLimit: planLimits(user).communityWords, premium: isPremiumUser(user),
+        admin: user.role === "admin",
+        mutedUntil: mod && mod.muted_until && new Date(mod.muted_until) > new Date() ? mod.muted_until : null,
+        blocked: Boolean(mod && mod.blocked),
+      });
+    }
+    if (p === "/api/community/messages" && req.method === "GET") {
+      const user = await requireUser(req, res); if (!user) return;
+      const room = String(url.searchParams.get("room") || "general").toLowerCase();
+      if (!COMMUNITY_ROOMS.some(([k]) => k === room))
+        return sendJson(res, 400, { error: "Unknown community room." });
+      await communitySeedToday(room).catch(() => {});
+      const after = String(url.searchParams.get("after") || "");
+      const rows = after
+        ? (await pool.query(COMMUNITY_SELECT +
+            " WHERE m.room=$1 AND m.created_at > $2 ORDER BY m.created_at ASC LIMIT 100",
+            [room, after])).rows
+        : (await pool.query(COMMUNITY_SELECT +
+            " WHERE m.room=$1 ORDER BY m.created_at DESC LIMIT 80", [room])).rows.reverse();
+      return sendJson(res, 200, { room, messages: rows.map(communityRow),
+        wordLimit: planLimits(user).communityWords, premium: isPremiumUser(user) });
+    }
+    if (p === "/api/community/messages" && req.method === "POST") {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const room = String(b.room || "general").toLowerCase();
+      const body = String(b.body || "").replace(/\s+/g, " ").trim();
+      if (!COMMUNITY_ROOMS.some(([k]) => k === room))
+        return sendJson(res, 400, { error: "Unknown community room." });
+      if (!body) return sendJson(res, 400, { error: "Write a message first." });
+      if (body.length > 1000)
+        return sendJson(res, 400, { error: "Message is too long. Keep it short and clear." });
+      const words = communityWordCount(body);
+      const limit = planLimits(user).communityWords;
+      if (words > limit)
+        return sendJson(res, 403, { code: "COMMUNITY_WORD_LIMIT", premiumRequired: !isPremiumUser(user),
+          wordLimit: limit, wordCount: words,
+          error: isPremiumUser(user)
+            ? "Premium messages can be up to " + limit + " words. Yours is " + words + " words — please shorten it."
+            : "Free messages can be up to " + limit + " words. Yours is " + words + " words — shorten it, or upgrade to Premium for " + PLAN_LIMITS.premium.communityWords + " words." });
+      const hit = communityFilterHit(body);
+      if (hit === "abuse")
+        return sendJson(res, 400, { code: "COMMUNITY_FILTER",
+          error: "This message was blocked by the community word filter. Please keep the language respectful." });
+      if (hit === "selling")
+        return sendJson(res, 400, { code: "COMMUNITY_FILTER",
+          error: "Signal-selling and guaranteed-profit claims are not allowed in Parth Vision Community. Share learning and process, not promises." });
+      if (hit === "link")
+        return sendJson(res, 400, { code: "COMMUNITY_FILTER",
+          error: "Links are not allowed in community chat. Write your point in plain text." });
+      const mod = await communityModeration(user.member_id);
+      if (mod && mod.blocked)
+        return sendJson(res, 403, { code: "COMMUNITY_BLOCKED",
+          error: "Your community access is blocked by the admin. Contact Parth Vision if you believe this is a mistake." });
+      if (mod && mod.muted_until && new Date(mod.muted_until) > new Date())
+        return sendJson(res, 403, { code: "COMMUNITY_MUTED", mutedUntil: mod.muted_until,
+          error: "You are muted in community chat until " + new Date(mod.muted_until).toLocaleString("en-IN") + "." });
+      if (user.role !== "admin" && communityRateLimited(user.member_id))
+        return sendJson(res, 429, { code: "COMMUNITY_RATE_LIMIT",
+          error: "You are posting too fast. Please wait a minute before the next message." });
+      const dup = await pool.query(
+        `SELECT 1 FROM community_messages WHERE member_id=$1 AND LOWER(body)=LOWER($2)
+         AND deleted=FALSE AND created_at > NOW() - INTERVAL '2 minutes' LIMIT 1`,
+        [user.member_id, body]);
+      if (dup.rowCount)
+        return sendJson(res, 409, { code: "COMMUNITY_DUPLICATE",
+          error: "You just posted this same message. Please add something new." });
+      const ins = await pool.query(
+        `INSERT INTO community_messages (id,room,member_id,username,handle,body,word_count)
+         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+        [crypto.randomUUID(), room, user.member_id,
+         user.username || String(user.handle || "").replace(/^@/, ""), user.handle || "", body, words]);
+      const row = (await pool.query(COMMUNITY_SELECT + " WHERE m.id=$1", [ins.rows[0].id])).rows[0];
+      return sendJson(res, 201, { message: communityRow(row) });
+    }
+    const communityMsgMatch = p.match(/^\/api\/community\/messages\/([0-9a-f-]{36})(\/report)?$/i);
+    if (communityMsgMatch && req.method === "DELETE" && !communityMsgMatch[2]) {
+      const user = await requireUser(req, res); if (!user) return;
+      const r = await pool.query("SELECT * FROM community_messages WHERE id=$1", [communityMsgMatch[1]]);
+      if (!r.rowCount) return sendJson(res, 404, { error: "Message not found." });
+      const msg = r.rows[0];
+      if (msg.member_id !== user.member_id && user.role !== "admin")
+        return sendJson(res, 403, { error: "You can delete only your own messages." });
+      await pool.query("UPDATE community_messages SET deleted=TRUE, deleted_by=$2 WHERE id=$1",
+        [msg.id, user.member_id]);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (communityMsgMatch && req.method === "POST" && communityMsgMatch[2]) {
+      const user = await requireUser(req, res); if (!user) return;
+      const b = await readBody(req);
+      const r = await pool.query("SELECT * FROM community_messages WHERE id=$1 AND deleted=FALSE",
+        [communityMsgMatch[1]]);
+      if (!r.rowCount) return sendJson(res, 404, { error: "Message not found." });
+      if (r.rows[0].member_id === user.member_id)
+        return sendJson(res, 400, { error: "You cannot report your own message." });
+      if (r.rows[0].is_guide)
+        return sendJson(res, 400, { error: "Guide questions cannot be reported." });
+      try {
+        await pool.query(
+          "INSERT INTO community_reports (id,message_id,reporter_member_id,reason) VALUES ($1,$2,$3,$4)",
+          [crypto.randomUUID(), r.rows[0].id, user.member_id, String(b.reason || "").slice(0, 200)]);
+      } catch (err) {
+        if (err && err.code === "23505")
+          return sendJson(res, 409, { error: "You already reported this message. The admin will review it." });
+        throw err;
+      }
+      await pool.query("UPDATE community_messages SET report_count=report_count+1 WHERE id=$1",
+        [r.rows[0].id]);
+      return sendJson(res, 201, { ok: true, message: "Reported. The admin will review this message." });
+    }
+    if (p === "/api/admin/community" && req.method === "GET") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const reports = await pool.query(
+        `SELECT r.id, r.reason, r.status, r.created_at, r.reporter_member_id,
+                m.id AS message_id, m.room, m.body, m.username, m.handle, m.member_id, m.report_count
+         FROM community_reports r JOIN community_messages m ON m.id = r.message_id
+         WHERE r.status='open' ORDER BY r.created_at DESC LIMIT 100`);
+      const moderated = await pool.query(
+        `SELECT * FROM community_moderation
+         WHERE blocked=TRUE OR (muted_until IS NOT NULL AND muted_until > NOW())
+         ORDER BY updated_at DESC LIMIT 100`);
+      return sendJson(res, 200, { reports: reports.rows, moderated: moderated.rows });
+    }
+    if (p === "/api/admin/community/moderate" && req.method === "POST") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const b = await readBody(req);
+      const memberId = String(b.memberId || "").trim();
+      const action = String(b.action || "");
+      if (!memberId || !["mute60","mute24h","unmute","block","unblock"].includes(action))
+        return sendJson(res, 400, { error: "Member and a valid moderation action are required." });
+      const target = (await pool.query(
+        "SELECT member_id,handle,role FROM users WHERE member_id=$1", [memberId])).rows[0];
+      if (!target) return sendJson(res, 404, { error: "Member not found." });
+      if (target.role === "admin")
+        return sendJson(res, 400, { error: "The admin account cannot be muted or blocked." });
+      const mutedUntil = action === "mute60" ? new Date(Date.now() + 3600000).toISOString()
+        : action === "mute24h" ? new Date(Date.now() + 86400000).toISOString() : undefined;
+      await pool.query(
+        `INSERT INTO community_moderation (member_id,handle,muted_until,blocked,reason,updated_by,updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,NOW())
+         ON CONFLICT (member_id) DO UPDATE SET handle=EXCLUDED.handle,
+           muted_until=CASE WHEN $7 THEN EXCLUDED.muted_until ELSE community_moderation.muted_until END,
+           blocked=CASE WHEN $8 THEN EXCLUDED.blocked ELSE community_moderation.blocked END,
+           reason=EXCLUDED.reason, updated_by=EXCLUDED.updated_by, updated_at=NOW()`,
+        [memberId, target.handle || "", mutedUntil || null,
+         action === "block" ? true : false, String(b.reason || "").slice(0, 200), admin.email,
+         ["mute60","mute24h","unmute"].includes(action),
+         ["block","unblock"].includes(action)]);
+      await pool.query("INSERT INTO audit_logs (id,actor,action,details) VALUES ($1,$2,$3,$4)",
+        [crypto.randomUUID(), admin.email, "community-" + action,
+         JSON.stringify({ memberId, handle: target.handle })]);
+      const mod = await communityModeration(memberId);
+      return sendJson(res, 200, { ok: true, moderation: mod });
+    }
+    const communityReportMatch = p.match(/^\/api\/admin\/community\/reports\/([0-9a-f-]{36})\/resolve$/i);
+    if (communityReportMatch && req.method === "POST") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const b = await readBody(req);
+      const r = await pool.query("SELECT * FROM community_reports WHERE id=$1", [communityReportMatch[1]]);
+      if (!r.rowCount) return sendJson(res, 404, { error: "Report not found." });
+      if (b.action === "delete-message") {
+        await pool.query("UPDATE community_messages SET deleted=TRUE, deleted_by=$2 WHERE id=$1",
+          [r.rows[0].message_id, admin.member_id]);
+        await pool.query(
+          "UPDATE community_reports SET status='resolved' WHERE message_id=$1 AND status='open'",
+          [r.rows[0].message_id]);
+      } else {
+        await pool.query("UPDATE community_reports SET status='dismissed' WHERE id=$1",
+          [communityReportMatch[1]]);
+      }
+      return sendJson(res, 200, { ok: true });
     }
 
     /* Daily Work Log (admin/owner only) */
