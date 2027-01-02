@@ -1,1 +1,82 @@
+name: Build Android APK (debug)
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [app-android]
+    paths:
+      - "app/**"
+      - ".github/workflows/android-apk.yml"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Restore binary assets (base64 in repo)
+        working-directory: app
+        run: |
+          mkdir -p www/assets/icons android/gradle/wrapper
+          base64 -d ci-assets/logo.jpg.b64 > www/assets/logo.jpg
+          base64 -d ci-assets/gradle-wrapper.jar.b64 > android/gradle/wrapper/gradle-wrapper.jar
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          import base64, pathlib, io
+          from PIL import Image, ImageDraw
+          icon = Image.open(io.BytesIO(base64.b64decode(pathlib.Path("ci-assets/icon-512.jpg.b64").read_text()))).convert("RGBA")
+          # www icons
+          for size in (192, 512):
+              icon.resize((size, size)).save(f"www/assets/icon-{size}.png")
+          for size in (48, 72, 96, 128, 192, 256, 512):
+              icon.resize((size, size)).convert("RGB").save(f"www/assets/icons/icon-{size}.webp", quality=85)
+          # Android launcher mipmaps
+          densities = {"ldpi":36,"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
+          res = pathlib.Path("android/app/src/main/res")
+          for name, size in densities.items():
+              d = res / f"mipmap-{name}"; d.mkdir(parents=True, exist_ok=True)
+              img = icon.resize((size, size))
+              img.save(d/"ic_launcher.png"); img.save(d/"ic_launcher_round.png")
+              img.save(d/"ic_launcher_foreground.png"); img.save(d/"ic_launcher_background.png")
+          # Splash drawables: navy background, centred logo
+          splash_sizes = {
+            "drawable":(480,320),"drawable-land-hdpi":(800,480),"drawable-land-ldpi":(320,200),
+            "drawable-land-mdpi":(480,320),"drawable-land-xhdpi":(1280,720),"drawable-land-xxhdpi":(1600,960),
+            "drawable-land-xxxhdpi":(1920,1280),"drawable-port-hdpi":(480,800),"drawable-port-ldpi":(200,320),
+            "drawable-port-mdpi":(320,480),"drawable-port-xhdpi":(720,1280),"drawable-port-xxhdpi":(960,1600),
+            "drawable-port-xxxhdpi":(1280,1920)}
+          for folder,(w,h) in splash_sizes.items():
+              for suffix in ("", "-night"):
+                  name = folder.replace("drawable", "drawable"+suffix, 1) if suffix and folder!="drawable" else ("drawable-night" if suffix else folder)
+                  d = res / name; d.mkdir(parents=True, exist_ok=True)
+                  canvas = Image.new("RGB",(w,h),(4,7,15))
+                  s = min(w,h)//2
+                  canvas.paste(icon.resize((s,s)).convert("RGB"), ((w-s)//2,(h-s)//2))
+                  canvas.save(d/"splash.png")
+          print("assets generated")
+          PY
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci || npm install
+      - name: Capacitor sync Android
+        working-directory: app
+        run: npx cap sync android
+      - name: Build debug APK
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: parth-vision-debug-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
