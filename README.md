@@ -488,6 +488,56 @@ video growth plan and next steps. Admin can add/edit/delete entries
   (release cancels, keyboard hold supported); submit button morphs to
   progress loader then checkmark on success toast.
 
+## v5.16.0 Profile system, forgot password, security hardening (2 Jan 2027)
+
+- **Profile (text only, no uploads):** additive `display_name`, `bio`,
+  `profile_colour` columns on `users`. Settings > My Profile edits display
+  name, bio (280 chars), profile colour (10-colour palette, initial-letter
+  avatar) and handle. Handle/username uniqueness is enforced in the API
+  and by case-insensitive unique indexes; reserved handles (admin,
+  parthvision, support, ...) are rejected. A permanently locked username
+  cannot change handle. Live handle availability:
+  `GET /api/auth/handle-available?handle=@x` (also used on signup).
+- **People:** Settings > Find People searches members by display name or
+  handle (`GET /api/people/search?q=`, login required, rate-limited).
+  Public profile `GET /api/people/:handle` shows only display name,
+  handle, bio, colour, Premium/Admin badge and member-since — never
+  email or personal/financial data. Message button opens the existing
+  Personal chat DM with that member. Profile colour also tints chat
+  avatars. Own profile: `GET/PUT /api/profile`.
+- **Forgot password:** "Forgot password?" on the login form.
+  `POST /api/auth/forgot` always returns the same generic message whether
+  or not the account exists (rate-limited per IP + identifier). Reset
+  tokens are stored only as SHA-256 hashes in `password_reset_tokens`
+  (1-hour expiry, single use, new token invalidates older ones; reset
+  signs out all old sessions). If `RESEND_API_KEY` is set in the server
+  environment, the reset link is emailed via Resend's HTTP API using
+  built-in fetch (no new dependency); `RESEND_FROM` optionally sets the
+  sender. Without it, requests wait in Admin Panel > Members & Payments >
+  **Password help**, where the admin generates a 1-hour reset link/code
+  to share with the member, or sets a new password directly
+  (`GET /api/admin/password-resets`,
+  `POST /api/admin/password-resets/generate`,
+  `POST /api/admin/members/reset-password`). Reset links open
+  `/?reset=<token>`; the code can also be pasted manually.
+- **Security:** CSP (allows the existing free CDNs: cdnjs Three/GSAP,
+  TradingView widget + websocket, Google Fonts, BSC public RPC;
+  `object-src 'none'`, `frame-ancestors 'self'`), `X-Content-Type-Options:
+  nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy` (microphone
+  self-only for audio calls), HSTS on HTTPS. CORS is now an allowlist
+  instead of `*`: the site origin, Capacitor app origins
+  (`https://localhost`, `capacitor://localhost`, `ionic://localhost`),
+  localhost dev origins, plus optional `CORS_ORIGINS` env list.
+  Rate limits: login (10/15 min per IP+identifier), signup, forgot,
+  reset, handle checks, people search/profile, chat user search, visits
+  (chat posting and payments were already limited). Input validation
+  tightened on auth/profile; API responses are `Cache-Control: no-store`;
+  invalid JSON / oversized bodies return 400/413.
+- Verified locally: `node audit-v516-local.js` (full v5.13 regression +
+  40 new profile/forgot/security checks against in-memory PostgreSQL)
+  and headless-Chromium screenshots in `screenshots-v516/`.
+
 ## v5.15.1 Full-check fixes (2 Jan 2027)
 
 - Learn API speed: topics seed once per server start and are cached for

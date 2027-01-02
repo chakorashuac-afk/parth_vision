@@ -242,6 +242,32 @@ body.pvChatOpenBody .pvHelpBtn,body.pvChatOpenBody .pvHelpPanel{display:none!imp
 .commCount{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
 .commCount.over{color:var(--red);font-weight:800}
 .pvChatUpgradeNote{color:var(--muted);font-size:12px}
+/* Profile system + people (v5.16.0) */
+.pvAvatar{flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-family:Sora,sans-serif;color:#fff;border:2px solid rgba(255,255,255,.25)}
+.pvColourRow{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
+.pvColourSwatch{width:36px;height:36px;border-radius:50%;cursor:pointer;border:3px solid transparent;padding:0}
+.pvColourSwatch.selected{border-color:var(--gold);box-shadow:0 0 0 2px var(--bg2),0 0 0 4px var(--gold)}
+.pvPeopleRow{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line)}
+.pvPeopleRow:last-child{border-bottom:0}
+.pvPeopleMain{flex:1;min-width:0;display:grid;gap:1px}
+.pvPeopleMain b{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.pvPeopleMain small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvProfileOverlay{position:fixed;inset:0;z-index:130;background:rgba(2,5,12,.8);display:grid;place-items:center;padding:18px}
+.pvProfileOverlay.hidden{display:none!important}
+.pvProfileCard{width:min(430px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:26px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center;max-height:92vh;overflow:auto}
+.pvProfileCard h3{margin:14px 0 2px;font-size:23px}
+.pvProfileHandle{color:var(--muted);margin:0}
+.pvProfileBio{color:var(--text);line-height:1.65;margin:16px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pvProfileMeta{color:var(--muted);font-size:13px;margin-top:14px}
+.pvProfileBadges{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.pvAuthLink{background:none;border:0;color:var(--gold2);font:inherit;font-weight:800;cursor:pointer;padding:6px 2px}
+.pvAuthLink:hover{text-decoration:underline}
+.pvHandleHint{font-size:13px;min-height:18px;margin:5px 0 0;color:var(--muted)}
+.pvHandleHint.ok{color:#3ddc84}.pvHandleHint.bad{color:var(--red,#e5484d)}
+.userChip{cursor:pointer}
+.pvResetBox{border:1px solid rgba(232,182,76,.5);background:rgba(52,40,13,.35);border-radius:14px;padding:13px 15px;margin-top:14px;overflow-wrap:anywhere}
+@media(max-width:640px){.pvPeopleRow{flex-wrap:wrap}.pvPeopleMain{min-width:55%}}
+.pvResetBox code{display:block;margin:8px 0;font-size:12.5px;color:var(--gold2)}
 .pvCallOverlay{position:fixed;inset:0;z-index:140;background:rgba(2,5,12,.9);display:grid;place-items:center;padding:18px}
 .pvCallCard{width:min(420px,100%);text-align:center;background:var(--bg2);border:1px solid rgba(232,182,76,.45);border-radius:28px;padding:34px 26px;box-shadow:0 30px 90px rgba(0,0,0,.65)}
 .pvCallAvatar{width:92px;height:92px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;font-family:Sora,sans-serif;font-size:38px;font-weight:800;background:linear-gradient(135deg,rgba(232,182,76,.4),rgba(47,123,255,.4));color:var(--gold2);border:2px solid rgba(232,182,76,.6)}
@@ -1044,7 +1070,7 @@ body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:bright
     </ul>
     <div class="socialRow" style="margin-top:12px"><a class="socialBtn" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg> YouTube</a><a class="socialBtn" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg> Instagram</a></div></div>
   </div>
-  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.15.1</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
+  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.16.0</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
 </div><p style="text-align:center;padding:10px"><a href="/learn">Learn Library</a> · <a href="/tools/position-size-calculator">Position Size Calculator</a> · <a href="/tools/emi-calculator">EMI Calculator</a> · <a href="/tools/sip-calculator">SIP Calculator</a> · <a href="/tools/trading-journal">Trading Journal</a></p></footer>
 </div>
 
@@ -1064,12 +1090,32 @@ body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:bright
       <label for="loginPassword">Password</label>
       <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password">
       <div class="rowBtns"><button class="btn gold" type="submit" style="width:100%">Log In</button></div>
+      <p style="text-align:center;margin:8px 0 0"><button type="button" class="pvAuthLink" id="forgotLink">Forgot password?</button></p>
+    </form>
+    <form id="forgotForm" class="hidden">
+      <h3 style="margin:14px 0 6px">Reset your password</h3>
+      <p style="color:var(--muted);line-height:1.6;margin:0 0 8px">Enter your account email or handle. If the account exists, a reset link that works for 1 hour will be prepared — emailed to you when email reset is enabled, or available from Parth Vision support with your handle.</p>
+      <label for="forgotId">Email or handle</label>
+      <input id="forgotId" autocomplete="username" placeholder="you@example.com or @handle">
+      <div class="rowBtns"><button class="btn gold" type="submit" style="width:100%">Request Reset Link</button></div>
+      <p style="text-align:center;margin:8px 0 0"><button type="button" class="pvAuthLink" data-auth-back="login">Back to Log In</button></p>
+    </form>
+    <form id="resetForm" class="hidden">
+      <h3 style="margin:14px 0 6px">Choose a new password</h3>
+      <p style="color:var(--muted);line-height:1.6;margin:0 0 8px">Paste your reset link or code, then set a new password. All old sessions will be signed out.</p>
+      <label for="resetToken">Reset link or code</label>
+      <input id="resetToken" autocomplete="off" placeholder="Paste the reset link or code">
+      <label for="resetPassword">New password (at least 8 characters)</label>
+      <input id="resetPassword" type="password" autocomplete="new-password" placeholder="Choose a new password">
+      <div class="rowBtns"><button class="btn gold" type="submit" style="width:100%">Set New Password</button></div>
+      <p style="text-align:center;margin:8px 0 0"><button type="button" class="pvAuthLink" data-auth-back="login">Back to Log In</button></p>
     </form>
     <form id="signupForm" class="hidden">
       <label for="signupEmail">Email</label>
       <input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com">
       <label for="signupHandle">Handle (unique username)</label>
       <input id="signupHandle" autocomplete="username" placeholder="@yourhandle">
+      <p class="pvHandleHint" id="signupHandleHint"></p>
       <label for="signupPassword">Password (at least 8 characters)</label>
       <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Choose a password">
       <div class="rowBtns"><button class="btn gold" type="submit" style="width:100%">Create Free Account</button></div>
@@ -2079,11 +2125,13 @@ function renderPublicCalculators() {
 const modal = $("loginModal");
 function openAuth(mode) {
   modal.classList.add("open");
-  const login = mode !== "signup";
-  $("loginForm").classList.toggle("hidden", !login);
-  $("signupForm").classList.toggle("hidden", login);
-  $("tabLogin").classList.toggle("active", login);
-  $("tabSignup").classList.toggle("active", !login);
+  const m = ["login", "signup", "forgot", "reset"].includes(mode) ? mode : "login";
+  $("loginForm").classList.toggle("hidden", m !== "login");
+  $("signupForm").classList.toggle("hidden", m !== "signup");
+  $("forgotForm").classList.toggle("hidden", m !== "forgot");
+  $("resetForm").classList.toggle("hidden", m !== "reset");
+  $("tabLogin").classList.toggle("active", m === "login" || m === "forgot" || m === "reset");
+  $("tabSignup").classList.toggle("active", m === "signup");
   $("loginMsg").textContent = "";
 }
 $("closeAuth").addEventListener("click", () => modal.classList.remove("open"));
@@ -2154,6 +2202,64 @@ $("signupForm").addEventListener("submit", async (e) => {
   finally { authBusy = false; const b3 = $("signupForm").querySelector('[type="submit"]');
     if (b3) { b3.disabled = false; b3.textContent = "Create Account"; } }
 });
+/* Forgot password + reset + handle availability (v5.16.0) */
+$("forgotLink").addEventListener("click", () => {
+  $("forgotId").value = $("loginId").value.trim();
+  openAuth("forgot");
+});
+document.querySelectorAll("[data-auth-back]").forEach((b) =>
+  b.addEventListener("click", () => openAuth(b.dataset.authBack)));
+$("forgotForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("forgotForm").querySelector('[type="submit"]');
+  btn.disabled = true; btn.textContent = "Preparing...";
+  try {
+    const res = await fetch("/api/auth/forgot", { method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ identifier: $("forgotId").value.trim() }) });
+    const data = await res.json().catch(() => ({}));
+    $("loginMsg").textContent = data.message
+      || "If an account matches, a password reset link has been prepared.";
+  } catch { $("loginMsg").textContent = "Could not reach the server. Please check your connection and try again."; }
+  finally { btn.disabled = false; btn.textContent = "Request Reset Link"; }
+});
+$("resetForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("resetForm").querySelector('[type="submit"]');
+  btn.disabled = true; btn.textContent = "Saving...";
+  try {
+    const res = await fetch("/api/auth/reset", { method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ token: $("resetToken").value.trim(),
+        newPassword: $("resetPassword").value }) });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      openAuth("login");
+      $("loginMsg").textContent = data.message || "Password changed. Please log in with your new password.";
+      history.replaceState(null, "", location.pathname + location.hash);
+    } else $("loginMsg").textContent = data.error || "This reset link is invalid or has expired. Please request a new one.";
+  } catch { $("loginMsg").textContent = "Could not reach the server. Please check your connection and try again."; }
+  finally { btn.disabled = false; btn.textContent = "Set New Password"; }
+});
+let handleCheckTimer = null;
+function bindHandleAvailability(input, hint) {
+  if (!input || !hint) return;
+  input.addEventListener("input", () => {
+    clearTimeout(handleCheckTimer);
+    const v = input.value.trim();
+    if (v.replace(/^@/, "").length < 3) { hint.textContent = ""; hint.className = "pvHandleHint"; return; }
+    hint.textContent = "Checking availability..."; hint.className = "pvHandleHint";
+    handleCheckTimer = setTimeout(async () => {
+      try {
+        const { res, data } = await apiFetch("/api/auth/handle-available?handle=" + encodeURIComponent(v));
+        if (!res.ok) { hint.textContent = ""; return; }
+        hint.textContent = data.available ? "✓ " + data.handle + " is available." : (data.reason || "That handle cannot be used.");
+        hint.className = "pvHandleHint " + (data.available ? "ok" : "bad");
+      } catch { hint.textContent = ""; }
+    }, 350);
+  });
+}
+bindHandleAvailability($("signupHandle"), $("signupHandleHint"));
 function renderAuthButtons() {
   $("authButtons").innerHTML = currentUser
     ? `<button class="btn gold" id="openAppBtn">Open Dashboard</button>`
@@ -2271,6 +2377,9 @@ function renderApp() {
   $("logoutBtn").addEventListener("click", logout);
   const chatBtn = $("chatIconBtn");
   if (chatBtn) chatBtn.addEventListener("click", openChatPopup);
+  const chip = document.querySelector(".userChip");
+  if (chip) { chip.title = "View my public profile";
+    chip.addEventListener("click", () => openPeopleProfile(currentUser.handle)); }
   if (typeof updateChatUnreadBadge === "function") updateChatUnreadBadge();
   $("homeBtn").addEventListener("click", () => { $("appView").classList.add("hidden"); $("publicView").classList.remove("hidden"); renderAuthButtons(); renderMarketsMount(); window.scrollTo({top:0}); });
   const actBtn = document.querySelector(".sideNav button.active");
@@ -2879,8 +2988,203 @@ function membershipHtml() {
     <p style="color:var(--muted);font-size:12.5px;margin-top:10px">Note: when Premium expires, your account returns to Free limits and no data is deleted. Existing accounts and records stay in place; adding new ones beyond the Free limit needs Premium. Archived bank accounts do not count toward the account limit. Free futures journal entries are limited to 3 per trading day and 3 created per day.</p>
   </div>`;
 }
+/* ---------- Profile system + people search (v5.16.0) ----------
+   Text-only profile: display name, bio, colour. No photo uploads.
+   Public profile shows name, handle, bio, colour, Premium badge and
+   member-since only — never email or personal/financial data. */
+const PROFILE_COLOURS_UI = ["#2563eb","#0ea5e9","#14b8a6","#22c55e","#eab308",
+  "#f59e0b","#ef4444","#ec4899","#a855f7","#64748b"];
+function profileColourOf(person) {
+  const c = String((person && (person.profileColour || person.profile_colour)) || "").toLowerCase();
+  return PROFILE_COLOURS_UI.includes(c) ? c : PROFILE_COLOURS_UI[0];
+}
+function profileNameOf(person) {
+  return (person && (person.displayName || person.display_name || person.username))
+    || String((person && person.handle) || "Member").replace(/^@/, "");
+}
+function profileAvatarHtml(person, size) {
+  const px = size || 44;
+  const initial = esc(profileNameOf(person).trim().charAt(0).toUpperCase() || "?");
+  return `<span class="pvAvatar" style="width:${px}px;height:${px}px;font-size:${Math.round(px*0.42)}px;background:${profileColourOf(person)}">${initial}</span>`;
+}
+function profileBadgesHtml(person) {
+  if (!person) return "";
+  return (person.admin ? `<span class="badge">Admin</span>` : "")
+    + (person.premium && !person.admin ? `<span class="badge">★ Premium</span>` : "")
+    + (!person.premium && !person.admin ? `<span class="badge grey">Free</span>` : "");
+}
+function profileCardHtml() {
+  const me = { displayName: currentUser.display_name, username: currentUser.username,
+    handle: currentUser.handle, profileColour: currentUser.profile_colour };
+  const colour = profileColourOf(me);
+  return `<div class="card" style="max-width:640px;margin-bottom:18px"><h3>My Profile</h3>
+    <div style="display:flex;gap:14px;align-items:center;margin-bottom:6px">
+      <span id="profileAvatarPreview">${profileAvatarHtml(me, 58)}</span>
+      <span><b style="font-size:18px">${esc(profileNameOf(me))}</b><br>
+      <span style="color:var(--muted)">${esc(currentUser.handle)} · ${isPro() ? "★ Premium" : "Free"} plan</span></span>
+    </div>
+    <p style="color:var(--muted);font-size:13px;line-height:1.6">Other members see your display name, handle, bio, colour, Premium badge and member-since date. Your email and money data are never shown.</p>
+    <form id="profileForm">
+      <label>Display name</label>
+      <input name="displayName" maxlength="60" value="${esc(currentUser.display_name || "")}" placeholder="Your name, e.g. Ananya Sharma">
+      <label>Handle (unique username)</label>
+      <input name="handle" id="profileHandleInput" value="${esc(currentUser.handle || "")}"
+        ${currentUser.username_locked ? "disabled" : ""} placeholder="@yourhandle">
+      ${currentUser.username_locked
+        ? `<p class="pvHandleHint">Your username is permanently locked, so the handle cannot change.</p>`
+        : `<p class="pvHandleHint" id="profileHandleHint"></p>`}
+      <label>Bio (max 280 characters)</label>
+      <textarea name="bio" id="profileBioInput" maxlength="280" rows="3"
+        placeholder="One or two lines about you and what you are learning.">${esc(currentUser.bio || "")}</textarea>
+      <p class="pvHandleHint" id="profileBioCount"></p>
+      <label>Profile colour</label>
+      <div class="pvColourRow" id="profileColourRow">
+        ${PROFILE_COLOURS_UI.map((c) => `<button type="button" class="pvColourSwatch${c===colour?" selected":""}"
+          data-profile-colour="${c}" style="background:${c}" title="${c}" aria-label="Profile colour ${c}"></button>`).join("")}
+      </div>
+      <div class="rowBtns"><button class="btn gold" type="submit">Save Profile</button>
+      <button class="btn" type="button" id="viewMyProfileBtn">View Public Profile</button></div>
+      <p class="msg" data-form-msg></p>
+    </form>
+  </div>
+  <div class="card" style="max-width:640px;margin-bottom:18px"><h3>Find People</h3>
+    <p style="color:var(--muted);font-size:13px;line-height:1.6">Search members by name or handle, view their public profile, and message them in Personal chat.</p>
+    <label>Search name or handle</label>
+    <input id="peopleSearchInput" type="search" autocomplete="off" placeholder="e.g. Ananya or @ananyasharma">
+    <div id="peopleResults" style="margin-top:8px"></div>
+  </div>`;
+}
+function peopleRowHtml(person) {
+  return `<div class="pvPeopleRow">${profileAvatarHtml(person, 44)}
+    <span class="pvPeopleMain"><b><span>${esc(profileNameOf(person))}</span>${profileBadgesHtml(person)}</b>
+    <small>${esc(person.handle || "")}${person.bio ? " · " + esc(person.bio) : ""}</small></span>
+    <button class="btn small" type="button" data-people-view="${esc(person.handle || "")}">View Profile</button>
+    ${person.isSelf ? `<span class="badge grey">You</span>`
+      : `<button class="btn small gold" type="button" data-people-message="${esc(person.memberId || "")}">Message</button>`}
+  </div>`;
+}
+function bindPeopleActions(scope) {
+  scope.querySelectorAll("[data-people-view]").forEach((b) =>
+    b.addEventListener("click", () => openPeopleProfile(b.dataset.peopleView)));
+  scope.querySelectorAll("[data-people-message]").forEach((b) =>
+    b.addEventListener("click", () => messagePerson(b.dataset.peopleMessage)));
+}
+function bindProfileSettings() {
+  const form = $("profileForm");
+  if (form) {
+    let selectedColour = profileColourOf({ profileColour: currentUser.profile_colour });
+    const row = $("profileColourRow");
+    if (row) row.querySelectorAll("[data-profile-colour]").forEach((b) =>
+      b.addEventListener("click", () => {
+        selectedColour = b.dataset.profileColour;
+        row.querySelectorAll(".pvColourSwatch").forEach((x) =>
+          x.classList.toggle("selected", x === b));
+        const preview = $("profileAvatarPreview");
+        if (preview) preview.innerHTML = profileAvatarHtml(
+          { displayName: form.displayName.value || currentUser.username,
+            handle: currentUser.handle, profileColour: selectedColour }, 58);
+      }));
+    const bio = $("profileBioInput"), count = $("profileBioCount");
+    const updateCount = () => { if (count && bio) count.textContent = bio.value.length + " / 280 characters"; };
+    if (bio) { bio.addEventListener("input", updateCount); updateCount(); }
+    bindHandleAvailability($("profileHandleInput"), $("profileHandleHint"));
+    const viewBtn = $("viewMyProfileBtn");
+    if (viewBtn) viewBtn.addEventListener("click", () => openPeopleProfile(currentUser.handle));
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = form.querySelector("[data-form-msg]");
+      const body = { displayName: form.displayName.value.trim(), bio: form.bio.value,
+        profileColour: selectedColour };
+      if (!currentUser.username_locked) body.handle = form.handle.value.trim();
+      const { res, data } = await apiFetch("/api/profile", { method:"PUT", body: JSON.stringify(body) });
+      if (res.ok) {
+        currentUser = { ...currentUser, ...data.user };
+        localStorage.setItem("pv_user", JSON.stringify(currentUser));
+        pvShowToast("Profile saved", "Your public profile is updated.", "success");
+        renderApp();
+      } else if (msg) msg.textContent = data.error || "Could not save your profile.";
+    });
+  }
+  const search = $("peopleSearchInput"), results = $("peopleResults");
+  if (search && results) {
+    let timer = null;
+    search.addEventListener("input", () => {
+      clearTimeout(timer);
+      const q = search.value.trim();
+      if (q.replace(/^@/, "").length < 2) { results.innerHTML = ""; return; }
+      timer = setTimeout(async () => {
+        const { res, data } = await apiFetch("/api/people/search?q=" + encodeURIComponent(q));
+        if (!res.ok) { results.innerHTML = `<div class="empty">${esc(data.error || "Search failed. Please try again.")}</div>`; return; }
+        results.innerHTML = (data.people && data.people.length)
+          ? data.people.map(peopleRowHtml).join("")
+          : `<div class="empty">No member found for “${esc(q)}”. Check the spelling or handle.</div>`;
+        bindPeopleActions(results);
+      }, 300);
+    });
+  }
+}
+function ensureProfileDom() {
+  if (document.getElementById("pvProfileOverlay")) return;
+  const overlay = document.createElement("div");
+  overlay.id = "pvProfileOverlay";
+  overlay.className = "pvProfileOverlay hidden";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Member profile");
+  overlay.innerHTML = `<div class="pvProfileCard" id="pvProfileCard"></div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) closePeopleProfile(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePeopleProfile(); });
+}
+function closePeopleProfile() {
+  const overlay = document.getElementById("pvProfileOverlay");
+  if (overlay) overlay.classList.add("hidden");
+}
+async function openPeopleProfile(handle) {
+  if (!handle) return;
+  ensureProfileDom();
+  const overlay = document.getElementById("pvProfileOverlay");
+  const card = document.getElementById("pvProfileCard");
+  overlay.classList.remove("hidden");
+  card.innerHTML = `<div class="empty">Loading profile...</div>`;
+  const { res, data } = await apiFetch("/api/people/" + encodeURIComponent(handle));
+  if (!res.ok || !data.profile) {
+    card.innerHTML = `<h3>Member not found</h3>
+      <p class="pvProfileMeta">This handle does not belong to a Parth Vision member.</p>
+      <div class="rowBtns" style="justify-content:center"><button class="btn" id="pvProfileClose">Close</button></div>`;
+  } else {
+    const person = data.profile;
+    const since = person.memberSince
+      ? new Date(person.memberSince).toLocaleDateString("en-IN", { month:"long", year:"numeric" }) : "";
+    card.innerHTML = `
+      <div style="display:flex;justify-content:center">${profileAvatarHtml(person, 84)}</div>
+      <h3>${esc(profileNameOf(person))}</h3>
+      <p class="pvProfileHandle">${esc(person.handle || "")}</p>
+      <div class="pvProfileBadges">${profileBadgesHtml(person)}</div>
+      ${person.bio ? `<p class="pvProfileBio">${esc(person.bio)}</p>`
+        : `<p class="pvProfileBio" style="color:var(--muted)">No bio yet.</p>`}
+      ${since ? `<p class="pvProfileMeta">Member since ${esc(since)}</p>` : ""}
+      <div class="rowBtns" style="justify-content:center;margin-top:20px">
+        ${person.isSelf ? `<span class="badge grey">This is your public profile</span>`
+          : `<button class="btn gold" id="pvProfileMessage">Message</button>`}
+        <button class="btn" id="pvProfileClose">Close</button>
+      </div>`;
+    const msgBtn = document.getElementById("pvProfileMessage");
+    if (msgBtn) msgBtn.addEventListener("click", () => messagePerson(person.memberId));
+  }
+  const closeBtn = document.getElementById("pvProfileClose");
+  if (closeBtn) closeBtn.addEventListener("click", closePeopleProfile);
+}
+async function messagePerson(memberId) {
+  if (!memberId) return;
+  if (!currentUser) { closePeopleProfile(); openAuth("login"); return; }
+  closePeopleProfile();
+  chatState.tab = "personal";
+  await openChatPopup();
+  await startDirectConversation(memberId);
+}
 function settingsHtml() {
-  return `<div class="card" style="max-width:640px"><h3>Profile &amp; currency</h3>
+  return profileCardHtml() + `<div class="card" style="max-width:640px"><h3>Account &amp; currency</h3>
     <p>Handle ${esc(currentUser.handle)} · ${esc(currentUser.email)} · Plan ${isPro()?"Pro":"Free"}</p>
     <form id="settingsForm">
       <label>Base / display currency</label>
@@ -2903,7 +3207,7 @@ function settingsHtml() {
       </select>
       <div class="rowBtns"><button class="btn gold" type="submit">Save Settings</button></div>
       <p class="msg" data-form-msg></p>
-      <p style="color:var(--muted);font-size:12px">Parth Vision v5.15.1</p>
+      <p style="color:var(--muted);font-size:12px">Parth Vision v5.16.0</p>
     </form>
     <form id="passwordForm" class="entryForm"><h3>Change password</h3>
       <label>Current password</label><input name="oldPassword" type="password" autocomplete="current-password">
@@ -2914,6 +3218,7 @@ function settingsHtml() {
   </div>`;
 }
 function bindSettings() {
+  bindProfileSettings();
   document.querySelectorAll("[data-pref]").forEach((cb) => cb.addEventListener("change", () => {
     localStorage.setItem(cb.dataset.pref, cb.checked ? "on" : "off");
     if (cb.checked && cb.dataset.pref.includes("sound")) { pvEnsureAudio(); pvPlayChime("success"); }
@@ -4403,7 +4708,7 @@ function bindAdminLessons(){
 }
 
 /* ---------- Admin Panel (admin account only) ---------- */
-let adminTab = "overview", adminRange = "7d", adminData = null, adminMembers = null, adminCommunity = null;
+let adminTab = "overview", adminRange = "7d", adminData = null, adminMembers = null, adminCommunity = null, adminResets = null;
 function barChart(rows, labelKey, valueKey) {
   if (!rows || !rows.length) return `<div class="empty">No traffic recorded in this range yet.</div>`;
   const max = Math.max(...rows.map((r)=>num(r[valueKey])), 1);
@@ -4429,13 +4734,15 @@ document.addEventListener("click", async (e) => {
   btn.disabled = false;
 });
 async function loadAdmin() {
-  const [dash, members, comm] = await Promise.all([
+  const [dash, members, comm, resets] = await Promise.all([
     apiFetch("/api/admin/dashboard?range=" + adminRange),
     apiFetch("/api/admin/members" + ($("memberSearch") && $("memberSearch").value
       ? "?q=" + encodeURIComponent($("memberSearch").value) : "")),
     apiFetch("/api/admin/chat").catch(() => ({ data: null })),
+    apiFetch("/api/admin/password-resets").catch(() => ({ data: null })),
   ]);
   adminData = dash.data; adminMembers = members.data; adminCommunity = comm.data;
+  adminResets = resets.data;
 }
 function adminHtml() {
   const tabs = [["overview","Overview"],["traffic","Traffic & Visitors"],["insights","Trading Insights"],
@@ -4502,7 +4809,8 @@ function adminHtml() {
           <td>${m.last_active_at?new Date(m.last_active_at).toLocaleDateString():"—"}</td>
           <td>${pro
             ? `<button class="btn small danger" data-premium="remove" data-email="${esc(m.email)}">Remove Premium</button>`
-            : `<button class="btn small gold" data-premium="grant" data-email="${esc(m.email)}">Grant Premium</button>`}</td></tr>`;
+            : `<button class="btn small gold" data-premium="grant" data-email="${esc(m.email)}">Grant Premium</button>`}
+            <button class="btn small" data-reset-link="${esc(m.email)}">Reset Password Link</button></td></tr>`;
         }).join("") : `<tr><td colspan="6">No members found.</td></tr>`}</tbody></table></div>
         <p class="msg" id="memberMsg"></p></div>
       <div class="card"><h3>Payments</h3>
@@ -4517,6 +4825,28 @@ function adminHtml() {
             ? `<button class="btn small gold" data-review="APPROVE" data-id="${p.id}">Approve</button>
                <button class="btn small danger" data-review="REJECT" data-id="${p.id}">Reject</button>` : "—"}</td></tr>`).join("")}
         </tbody></table></div>` : `<div class="empty">No payments yet.</div>`}
+      </div>
+      <div class="card" style="margin-top:18px"><h3>Password help — reset requests</h3>
+        <p style="color:var(--muted);line-height:1.6">${adminResets && adminResets.emailConfigured
+          ? "Email reset is configured: members receive their reset link by email automatically. You can still generate a link here if a member cannot access email."
+          : "Email reset is not configured on the server, so forgot-password requests wait here. Generate a reset link and share it only with that member — it works once, within 1 hour."}</p>
+        ${(adminResets && adminResets.requests && adminResets.requests.length)
+          ? adminResets.requests.map((rq) => `<div class="pvPeopleRow">
+              <span class="pvPeopleMain"><b>${esc(rq.handle || rq.email)}</b>
+              <small>${esc(rq.email)} · requested ${new Date(rq.createdAt).toLocaleString("en-IN")} · expires ${new Date(rq.expiresAt).toLocaleTimeString("en-IN")}</small></span>
+              <button class="btn small gold" data-reset-link="${esc(rq.email)}">Generate Reset Link</button>
+            </div>`).join("")
+          : `<div class="empty">No pending password reset requests.</div>`}
+        <form id="adminResetForm" class="entryForm" style="margin-top:16px">
+          <h3>Reset a member password</h3>
+          <label>Member email</label>
+          <input name="email" type="email" placeholder="member@example.com">
+          <label>New password (optional — leave blank to generate a reset link instead)</label>
+          <input name="newPassword" type="text" autocomplete="off" placeholder="At least 8 characters">
+          <div class="rowBtns"><button class="btn gold" type="submit">Reset Password</button></div>
+          <p class="msg" data-form-msg></p>
+        </form>
+        <div id="adminResetResult"></div>
       </div>`;
     } else if (adminTab === "chat") {
       const reports = (adminCommunity && adminCommunity.reports) || [];
@@ -4672,6 +5002,45 @@ function bindAdmin() {
       if (res.ok) { await loadAdmin(); renderApp(); }
       else { const m = $("memberMsg"); if (m) m.textContent = data.error || "Could not update premium."; }
     }));
+  const showResetResult = (data) => {
+    const box = $("adminResetResult");
+    if (!box) return;
+    if (data.mode === "link") {
+      box.innerHTML = `<div class="pvResetBox"><b>${esc(data.message || "Reset link created.")}</b>
+        <code>${esc(data.resetLink)}</code>
+        <span style="color:var(--muted);font-size:13px">Reset code (if the member prefers to paste a code):</span>
+        <code>${esc(data.resetCode)}</code>
+        <div class="rowBtns"><button class="btn small gold" id="copyResetLink" type="button">Copy Reset Link</button></div></div>`;
+      const copyBtn = $("copyResetLink");
+      if (copyBtn) copyBtn.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(data.resetLink);
+          copyBtn.textContent = "Copied ✓"; }
+        catch { copyBtn.textContent = "Copy failed — select the link above"; }
+      });
+    } else {
+      box.innerHTML = `<div class="pvResetBox"><b>${esc(data.message || "Password updated.")}</b></div>`;
+    }
+    box.scrollIntoView({ behavior:"smooth", block:"nearest" });
+  };
+  document.querySelectorAll("[data-reset-link]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      const { res, data } = await apiFetch("/api/admin/password-resets/generate", { method:"POST",
+        body: JSON.stringify({ email: b.dataset.resetLink }) });
+      b.disabled = false;
+      if (res.ok) showResetResult(data);
+      else { const m = $("memberMsg"); if (m) m.textContent = data.error || "Could not create a reset link."; }
+    }));
+  const resetForm = $("adminResetForm");
+  if (resetForm) resetForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(resetForm);
+    const msg = resetForm.querySelector("[data-form-msg]");
+    const { res, data } = await apiFetch("/api/admin/members/reset-password", { method:"POST",
+      body: JSON.stringify({ email: fd.get("email"), newPassword: fd.get("newPassword") }) });
+    if (res.ok) { if (msg) msg.textContent = ""; showResetResult(data); }
+    else if (msg) msg.textContent = data.error || "Could not reset that password.";
+  });
   document.querySelectorAll("[data-review]").forEach((b) =>
     b.addEventListener("click", async () => {
       await apiFetch("/api/admin/payments/review", { method:"POST",
@@ -4789,6 +5158,11 @@ function chatWordCountUi(text) {
 }
 function chatInitial(name) {
   return esc(String(name || "?").trim().charAt(0).toUpperCase() || "?");
+}
+function chatAvatarHtml(person, name) {
+  const colour = profileColourOf(person || {});
+  const label = (person && (person.displayName || person.username)) || name || "?";
+  return `<span class="commAvatar" style="background:${colour};color:#fff">${chatInitial(label)}</span>`;
 }
 function chatTimeLabel(iso) {
   if (!iso) return "";
@@ -4940,7 +5314,7 @@ function renderChatList() {
       <button type="button" class="pvChatListItem${chatState.selectedConversation &&
           chatState.selectedConversation.id === c.id ? " active" : ""}"
         data-chat-conversation="${c.id}">
-        <span class="commAvatar">${chatInitial(c.other && c.other.username)}</span>
+        ${chatAvatarHtml(c.other)}
         <span class="pvChatListMain">
           <b><span>${esc(c.other ? c.other.username : "Member")}</span>${chatBadgeHtml(c.other)}</b>
           <small>${c.lastFromMe ? "You: " : ""}${esc(c.lastMessage || "Start the conversation")}</small>
@@ -4964,7 +5338,7 @@ function chatSearchResultsHtml() {
   if (!chatState.searchResults.length) return "";
   return `<div class="pvChatSearchList">` + chatState.searchResults.map((u) => `
     <button type="button" class="pvChatListItem" data-chat-start="${esc(u.memberId)}">
-      <span class="commAvatar">${chatInitial(u.username)}</span>
+      ${chatAvatarHtml(u)}
       <span class="pvChatListMain"><b><span>${esc(u.username)}</span>${chatBadgeHtml(u)}</b>
       <small>${esc(u.handle || "")}${u.blocked ? " · Blocked" : ""}</small></span>
     </button>`).join("") + `</div>`;
@@ -5033,7 +5407,7 @@ function renderChatThread() {
   pane.innerHTML = `
     <div class="pvChatThreadHead">
       <button type="button" class="pvChatIconBtn pvChatBack" id="pvChatBack" aria-label="Back to list">←</button>
-      <span class="commAvatar">${chatInitial(title.name)}</span>
+      ${chatAvatarHtml(title.person, title.name)}
       <span class="pvChatThreadTitle"><b><span>${esc(title.name)}</span>${chatBadgeHtml(title.person)}</b>
         <small>${esc(title.handle || "")}</small></span>
       ${chatState.tab === "personal" && conv ? `
@@ -5067,7 +5441,7 @@ function chatMessageHtml(m) {
   const own = currentUser && m.memberId === currentUser.member_id;
   const admin = currentUser && currentUser.role === "admin";
   return `<div class="pvChatMsgRow${own ? " own" : ""}${m.guide ? " guide" : ""}">
-    ${own ? "" : `<span class="commAvatar pvChatMsgAvatar">${chatInitial(m.username)}</span>`}
+    ${own ? "" : `<span class="commAvatar pvChatMsgAvatar" style="background:${profileColourOf(m)};color:#fff">${chatInitial(m.displayName || m.username)}</span>`}
     <div class="pvChatBubble">
       <div class="commMeta"><b>${esc(m.username)}</b>
         <span class="commHandle">${esc(m.handle || "")}</span>
@@ -6407,6 +6781,10 @@ pvInitHelp();
   loadTicker(); loadCalendar(); loadStrength(); loadFearGreed(); loadLessons();
   const refParam = new URLSearchParams(location.search).get("ref");
   if (refParam) localStorage.setItem("pv_ref", refParam);
+  const resetParam = new URLSearchParams(location.search).get("reset");
+  if (resetParam) { openAuth("reset"); $("resetToken").value = resetParam; }
+  const profileParam = new URLSearchParams(location.search).get("profile");
+  if (profileParam) setTimeout(() => openPeopleProfile(profileParam), 600);
   setInterval(loadTicker, 1000);
   setInterval(() => { if (document.querySelector("[data-markets-updated]")) renderMarketsMount(); }, 15000);
   setInterval(loadFx, 300000);

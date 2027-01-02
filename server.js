@@ -53,19 +53,189 @@ const ENTRY_KINDS = {
 function sendJson(res, status, data) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type,Authorization,x-auth-token",
+    "Cache-Control": "no-store",
+    ...corsHeaders(res._pvReq),
   });
   res.end(JSON.stringify(data));
 }
 
+/* ---------- Security: headers, CORS, rate limits (v5.16.0) ----------
+   CORS is an allowlist, not "*": the website origin, Capacitor app
+   origins (https://localhost on Android, capacitor://localhost on iOS,
+   ionic://localhost), local development origins, plus any extra origins
+   the owner sets in CORS_ORIGINS (comma-separated). Same-origin browser
+   requests never need CORS and keep working regardless. */
+const CAPACITOR_ORIGINS = ["https://localhost", "capacitor://localhost",
+  "ionic://localhost", "http://localhost"];
+function corsAllowedOrigin(req) {
+  const origin = req && req.headers && req.headers.origin;
+  if (!origin) return null;
+  const extra = String(process.env.CORS_ORIGINS || "").split(",")
+    .map((x) => x.trim().replace(/\/$/, "")).filter(Boolean);
+  let siteOrigin = null;
+  try { siteOrigin = new URL(SITE_URL).origin; } catch { /* SITE_URL unset */ }
+  if (origin === siteOrigin || CAPACITOR_ORIGINS.includes(origin) || extra.includes(origin))
+    return origin;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
+  return null;
+}
+function corsHeaders(req) {
+  const origin = corsAllowedOrigin(req);
+  if (!origin) return {};
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type,Authorization,x-auth-token",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+}
+/* CSP keeps the existing free CDNs working: Three.js/GSAP (cdnjs),
+   TradingView widget (s3/www.tradingview.com, incl. its websocket),
+   Google Fonts, BSC public RPC for wallet reads, YouTube/Instagram
+   frames. Inline script/style stay allowed because index.html is a
+   single file with inline code; object/base/form/frame-ancestors are
+   locked down. Microphone is self-only for member audio calls. */
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://s3.tradingview.com https://www.tradingview.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https://bsc-dataseed.binance.org https://cdnjs.cloudflare.com https://*.tradingview.com wss://*.tradingview.com",
+  "frame-src https://www.tradingview.com https://s3.tradingview.com https://www.youtube.com https://www.instagram.com",
+  "media-src 'self' blob:",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
+function applySecurityHeaders(req, res) {
+  res.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Permissions-Policy",
+    "camera=(), geolocation=(), microphone=(self), payment=(self)");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
+  if (proto === "https")
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+}
+/* Generic sliding-window rate limit (in-memory, per instance). */
+const rateBuckets = new Map();
+function rateLimited(key, max, windowMs) {
+  const now = Date.now();
+  const hits = (rateBuckets.get(key) || []).filter((t) => now - t < windowMs);
+  hits.push(now);
+  rateBuckets.set(key, hits);
+  if (rateBuckets.size > 5000) { /* prune stale buckets, stay bounded */
+    for (const [k, v] of rateBuckets)
+      if (!v.length || now - v[v.length - 1] > windowMs) rateBuckets.delete(k);
+  }
+  return hits.length > max;
+}
+function clientIp(req) {
+  const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return fwd || (req.socket && req.socket.remoteAddress) || "unknown";
+}
+function tooMany(res) {
+  return sendJson(res, 429, { error: "Too many attempts. Please wait a few minutes and try again." });
+}
+
+/* ---------- Profile + password-reset helpers (v5.16.0) ---------- */
+const PROFILE_COLOURS = ["#2563eb", "#0ea5e9", "#14b8a6", "#22c55e", "#eab308",
+  "#f59e0b", "#ef4444", "#ec4899", "#a855f7", "#64748b"];
+const RESERVED_HANDLES = new Set(["admin", "administrator", "parthvision",
+  "parth_vision", "official", "support", "help", "system", "root",
+  "moderator", "mod", "staff", "team", "security", "billing", "api",
+  "www", "login", "signup", "settings", "profile", "people", "chat"]);
+function validHandleName(name) {
+  return /^[a-z][a-z0-9_]{2,29}$/.test(name) && !RESERVED_HANDLES.has(name);
+}
+function cleanDisplayName(v) {
+  return String(v ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+}
+function cleanBio(v) {
+  return String(v ?? "").replace(/[\u0000-\u001f\u007f<>]/g, " ")
+    .replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 280);
+}
+function cleanProfileColour(v) {
+  const c = String(v || "").trim().toLowerCase();
+  return PROFILE_COLOURS.includes(c) ? c : null;
+}
+function publicProfileRow(u, selfMemberId) {
+  const username = u.username || String(u.handle || "").replace(/^@/, "");
+  return {
+    memberId: u.member_id,
+    displayName: u.display_name || username,
+    username,
+    handle: u.handle || "",
+    bio: u.bio || "",
+    profileColour: PROFILE_COLOURS.includes(String(u.profile_colour || "").toLowerCase())
+      ? String(u.profile_colour).toLowerCase() : PROFILE_COLOURS[0],
+    premium: isPremiumUser(u),
+    admin: u.role === "admin",
+    memberSince: u.created_at || null,
+    isSelf: Boolean(selfMemberId && selfMemberId === u.member_id),
+  };
+}
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; /* 1 hour */
+function resetTokenHash(token) {
+  return crypto.createHash("sha256").update(String(token)).digest("hex");
+}
+async function createResetToken(email, source) {
+  const token = crypto.randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+  /* A fresh token invalidates every earlier unused token for the account. */
+  await pool.query(
+    "UPDATE password_reset_tokens SET used_at=NOW() WHERE email=$1 AND used_at IS NULL", [email]);
+  await pool.query(
+    `INSERT INTO password_reset_tokens (id,email,token_hash,source,expires_at)
+     VALUES ($1,$2,$3,$4,$5)`,
+    [crypto.randomUUID(), email, resetTokenHash(token), source || "forgot", expiresAt]);
+  return { token, expiresAt };
+}
+function resetLinkFor(token) {
+  return SITE_URL + "/?reset=" + encodeURIComponent(token);
+}
+/* Email is optional and free-tier only: if RESEND_API_KEY is configured we
+   send through Resend's HTTP API with built-in fetch (no new dependency,
+   no signup forced on the owner). Without it, the request simply waits in
+   the Admin Panel, where the admin generates the reset link/code. */
+async function sendResetEmail(email, token) {
+  const key = String(process.env.RESEND_API_KEY || "").trim();
+  if (!key) return false;
+  const from = String(process.env.RESEND_FROM || "Parth Vision <onboarding@resend.dev>").trim();
+  const link = resetLinkFor(token);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      body: JSON.stringify({
+        from, to: [email],
+        subject: "Reset your Parth Vision password",
+        text: "Someone asked to reset the password for this Parth Vision account.\n\n"
+          + "Open this link within 1 hour to choose a new password:\n" + link
+          + "\n\nIf you did not ask for this, ignore this email — your password stays unchanged.",
+      }),
+      signal: ctrl.signal,
+    });
+    return res.ok;
+  } catch { return false; } finally { clearTimeout(timer); }
+}
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    let raw = "";
+    let raw = "", settled = false;
     req.on("data", (chunk) => {
+      if (settled) return;
       raw += chunk;
-      if (raw.length > 1_000_000) reject(new Error("Payload too large"));
+      if (raw.length > 1_000_000) { settled = true; reject(new Error("Payload too large")); req.destroy(); }
     });
     req.on("end", () => {
       if (!raw) return resolve({});
@@ -567,6 +737,21 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS idx_call_signals_call ON call_signals (call_id, id);
+    /* v5.16.0 profile system: text-only profile, no uploads. */
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_colour TEXT NOT NULL DEFAULT '#2563eb';
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_handle_lower_unique ON users (LOWER(handle));
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower_unique ON users (LOWER(username));
+    /* v5.16.0 forgot password: only the SHA-256 hash of a token is stored. */
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      id UUID PRIMARY KEY, email TEXT NOT NULL, token_hash TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'forgot',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL, used_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS idx_password_reset_email ON password_reset_tokens (email, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_password_reset_hash ON password_reset_tokens (token_hash);
   `;
   /* Run each statement separately: one legacy-schema surprise must never
      roll back every migration or stop the server from starting. */
@@ -630,7 +815,7 @@ async function authUser(req) {
   if (!token) return { user: null, reason: "MISSING_TOKEN" };
   const r = await pool.query(
     `SELECT u.email,u.member_id,u.username,u.username_locked,u.handle,u.role,u.plan,
-            u.starting_equity,u.last_active_at,u.created_at,u.base_currency,u.country,u.plan_expires_at,u.referral_code,u.referred_by
+            u.starting_equity,u.last_active_at,u.created_at,u.base_currency,u.country,u.plan_expires_at,u.referral_code,u.referred_by,u.display_name,u.bio,u.profile_colour
      FROM sessions s JOIN users u ON u.email=s.email WHERE s.token=$1`, [token]);
   if (!r.rows[0]) return { user: null, reason: "SESSION_NOT_FOUND" };
   pool.query("UPDATE users SET last_active_at=NOW() WHERE email=$1", [r.rows[0].email]).catch(() => {});
@@ -1278,6 +1463,8 @@ async function learnPayload(q,category,admin){
 }
 
 const server = http.createServer(async (req, res) => {
+  res._pvReq = req;
+  applySecurityHeaders(req, res);
   if (req.method === "OPTIONS") return sendJson(res, 204, {});
   if (req.method === "HEAD") { /* crawlers/uptime tools: same status/headers as GET, no body */
     req.method = "GET";
@@ -1355,9 +1542,9 @@ ${articleHtml(t.article)}
     }
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.15.1",
+        ok: true, service: "parth-vision", version: "5.16.0",
         database: pool ? "connected" : "unavailable",
-        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses","expense-statement","premium-limits","chat-v2","personal-messages","audio-calling"],
+        features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses","expense-statement","premium-limits","chat-v2","personal-messages","audio-calling","profile-system","people-search","forgot-password","security-headers"],
       });
     }
     if (req.method === "GET" && p === "/api/config") return sendJson(res, 200, { config: await configPayload() });
@@ -1407,11 +1594,90 @@ ${articleHtml(t.article)}
       return sendJson(res, 200, { lessons: await learnPayload(url.searchParams.get("q")||"", url.searchParams.get("category")||"", false) });
     }
 
+    /* Forgot password (v5.16.0): the response is always the same generic
+       message whether or not the account exists, so this endpoint can
+       never be used to check which emails/handles are registered. With
+       RESEND_API_KEY configured the reset link is emailed; without it the
+       request waits in the Admin Panel for the admin to generate the
+       link/code. Rate-limited per IP and per identifier. */
+    if (req.method === "POST" && p === "/api/auth/forgot") {
+      const generic = { ok: true,
+        message: "If an account matches, a password reset link has been prepared. "
+          + "Check your email if email reset is enabled, or contact Parth Vision support "
+          + "with your handle to get your reset link. The link works for 1 hour.",
+        emailConfigured: Boolean(String(process.env.RESEND_API_KEY || "").trim()) };
+      let b = {};
+      try { b = await readBody(req); } catch { return sendJson(res, 200, generic); }
+      const id = String(b.email || b.identifier || "").trim().toLowerCase().slice(0, 160);
+      const ip = clientIp(req);
+      if (!id || rateLimited("forgot:id:" + ip + ":" + id, 5, 3600000)
+          || rateLimited("forgot:ip:" + ip, 20, 3600000) || !pool)
+        return sendJson(res, 200, generic);
+      try {
+        const found = await pool.query(
+          `SELECT email FROM users WHERE email=$1 OR LOWER(handle)=LOWER($2)
+           OR LOWER(username)=LOWER($3) LIMIT 1`,
+          [id, normalizeHandle(id), id.replace(/^@/, "")]);
+        if (found.rowCount) {
+          const { token } = await createResetToken(found.rows[0].email, "forgot");
+          await sendResetEmail(found.rows[0].email, token);
+        }
+      } catch (err) { console.warn("Forgot-password handling skipped:", err.message); }
+      return sendJson(res, 200, generic);
+    }
+    if (req.method === "POST" && p === "/api/auth/reset") {
+      if (rateLimited("reset:ip:" + clientIp(req), 10, 3600000)) return tooMany(res);
+      if (!pool) return sendJson(res, 503, { error: "Accounts are not active on this server yet.", code: "SERVICE_UNAVAILABLE" });
+      const b = await readBody(req);
+      let token = String(b.token || b.code || "").trim();
+      const linkMatch = token.match(/[?&]reset=([0-9a-f]{64})/i);
+      if (linkMatch) token = linkMatch[1];
+      const newPassword = String(b.newPassword || b.password || "");
+      if (!/^[0-9a-f]{64}$/i.test(token))
+        return sendJson(res, 400, { error: "This reset link is invalid or has expired. Please request a new one." });
+      if (newPassword.length < 8 || newPassword.length > 128)
+        return sendJson(res, 400, { error: "New password must be between 8 and 128 characters." });
+      const row = (await pool.query(
+        "SELECT * FROM password_reset_tokens WHERE token_hash=$1", [resetTokenHash(token.toLowerCase())])).rows[0];
+      if (!row || row.used_at || new Date(row.expires_at).getTime() < Date.now())
+        return sendJson(res, 400, { error: "This reset link is invalid or has expired. Please request a new one." });
+      await pool.query("UPDATE users SET password_hash=$1 WHERE email=$2",
+        [hashPassword(newPassword), row.email]);
+      await pool.query("UPDATE password_reset_tokens SET used_at=NOW() WHERE email=$1 AND used_at IS NULL",
+        [row.email]);
+      /* Every old session ends: a reset must lock out whoever had the old password. */
+      await pool.query("DELETE FROM sessions WHERE email=$1", [row.email]);
+      await pool.query("INSERT INTO audit_logs (id,actor,action,details) VALUES ($1,$2,'password-reset',$3)",
+        [crypto.randomUUID(), row.email, JSON.stringify({ source: row.source })]).catch(() => {});
+      return sendJson(res, 200, { ok: true, message: "Password changed. Please log in with your new password." });
+    }
+    /* Handle availability (signup + profile edit). Public, rate-limited,
+       reveals only whether one handle can be used. */
+    if (req.method === "GET" && (p === "/api/auth/handle-available" || p === "/api/profile/handle-available")) {
+      if (rateLimited("handle-check:ip:" + clientIp(req), 60, 60000)) return tooMany(res);
+      if (!pool) return sendJson(res, 503, { error: "Accounts are not active on this server yet.", code: "SERVICE_UNAVAILABLE" });
+      const handle = normalizeHandle(url.searchParams.get("handle") || "");
+      const name = handle.slice(1);
+      if (!validHandleName(name))
+        return sendJson(res, 200, { handle, valid: false, available: false,
+          reason: RESERVED_HANDLES.has(name) ? "That handle is reserved."
+            : "Use 3-30 characters: start with a letter, then letters, numbers or underscore." });
+      const { user } = await authUser(req).catch(() => ({ user: null }));
+      if (user && String(user.handle || "").toLowerCase() === handle)
+        return sendJson(res, 200, { handle, valid: true, available: true, reason: "This is your current handle." });
+      const taken = await pool.query(
+        "SELECT 1 FROM users WHERE LOWER(handle)=LOWER($1) OR LOWER(username)=LOWER($2) LIMIT 1",
+        [handle, name]);
+      return sendJson(res, 200, { handle, valid: true, available: !taken.rowCount,
+        reason: taken.rowCount ? "That handle is already taken." : "Handle is available." });
+    }
+
     if (!pool && p.startsWith("/api/")) {
       return sendJson(res, 503, { error: "Accounts are not active on this server yet. The database connection is pending — please try again after setup is complete.", code: "SERVICE_UNAVAILABLE" });
     }
 
     if (req.method === "POST" && p === "/api/visit") {
+      if (rateLimited("visit:ip:" + clientIp(req), 120, 60000)) return tooMany(res);
       const b = await readBody(req);
       const { user } = await authUser(req).catch(() => ({ user: null }));
       await pool.query("INSERT INTO page_visits (id,path,member_id,user_agent,referrer) VALUES ($1,$2,$3,$4,$5)",
@@ -1422,13 +1688,19 @@ ${articleHtml(t.article)}
     }
 
     if (req.method === "POST" && p === "/api/auth/signup") {
+      if (rateLimited("signup:ip:" + clientIp(req), 20, 3600000)) return tooMany(res);
       const b = await readBody(req);
       const email = String(b.email || "").trim().toLowerCase();
       const password = String(b.password || "");
       const handle = normalizeHandle(b.handle);
-      if (!email.includes("@")) return sendJson(res, 400, { error: "Valid email is required." });
-      if (password.length < 8) return sendJson(res, 400, { error: "Password must be at least 8 characters." });
-      if (!handle || handle.length < 4) return sendJson(res, 400, { error: "Unique handle is required." });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160)
+        return sendJson(res, 400, { error: "Valid email is required." });
+      if (password.length < 8 || password.length > 128)
+        return sendJson(res, 400, { error: "Password must be between 8 and 128 characters." });
+      if (!validHandleName(handle.slice(1)))
+        return sendJson(res, 400, { error: RESERVED_HANDLES.has(handle.slice(1))
+          ? "That handle is reserved. Please choose another."
+          : "Handle must be 3-30 characters: start with a letter, then letters, numbers or underscore." });
       /* Username and handle share one login namespace: a new handle must not
          collide with an existing username (or handle), otherwise the login
          identifier would be ambiguous between two accounts. */
@@ -1450,7 +1722,7 @@ ${articleHtml(t.article)}
           ins = await pool.query(
             `INSERT INTO users (email,member_id,username,username_locked,handle,password_hash,role,plan,referral_code,referred_by)
              VALUES ($1,$2,$3,FALSE,$4,$5,$6,$7,$8,$9)
-             RETURNING email,member_id,username,username_locked,handle,role,plan,starting_equity,last_active_at,referral_code,referred_by`,
+             RETURNING email,member_id,username,username_locked,handle,role,plan,starting_equity,last_active_at,referral_code,referred_by,display_name,bio,profile_colour`,
             [email, isAdmin ? "PV-ADMIN" : await nextMemberId(), handle.slice(1), handle, hashPassword(password),
              isAdmin ? "admin" : "member", isAdmin ? "ANNUAL_VISION" : "PENDING_PLAN",
              attempt === 0 ? myRefBase : myRefBase + (attempt + 1), referrer ? referrer.referral_code : null]);
@@ -1480,7 +1752,11 @@ ${articleHtml(t.article)}
 
     if (req.method === "POST" && p === "/api/auth/login") {
       const b = await readBody(req);
-      const id = String(b.identifier || "").trim().toLowerCase();
+      const id = String(b.identifier || "").trim().toLowerCase().slice(0, 160);
+      if (String(b.password || "").length > 128)
+        return sendJson(res, 401, { error: "Invalid credentials." });
+      if (rateLimited("login:id:" + clientIp(req) + ":" + id, 10, 900000)
+          || rateLimited("login:ip:" + clientIp(req), 60, 900000)) return tooMany(res);
       const handleId = normalizeHandle(id);
       const found = await pool.query(
         `SELECT * FROM users WHERE email=$1 OR LOWER(username)=LOWER($1) OR LOWER(handle)=LOWER($1)
@@ -1540,6 +1816,112 @@ ${articleHtml(t.article)}
       if (String(b.newPassword || "").length < 8) return sendJson(res, 400, { error: "New password must be at least 8 characters." });
       await pool.query("UPDATE users SET password_hash=$1 WHERE email=$2", [hashPassword(b.newPassword), user.email]);
       return sendJson(res, 200, { ok: true });
+    }
+
+    /* ---------- Profile system (v5.16.0) ---------- */
+    if (req.method === "GET" && p === "/api/profile") {
+      const user = await requireUser(req, res); if (!user) return;
+      return sendJson(res, 200, { profile: {
+        ...publicProfileRow(user, user.member_id),
+        email: user.email, usernameLocked: Boolean(user.username_locked),
+        plan: user.plan, baseCurrency: user.base_currency, country: user.country,
+      } });
+    }
+    if ((req.method === "PUT" || req.method === "POST") && p === "/api/profile") {
+      const user = await requireUser(req, res); if (!user) return;
+      if (rateLimited("profile:" + user.member_id, 30, 3600000)) return tooMany(res);
+      const b = await readBody(req);
+      const sets = [], params = [];
+      const addSet = (col, val) => { params.push(val); sets.push(col + "=$" + params.length); };
+      if (b.displayName !== undefined || b.display_name !== undefined) {
+        const raw = String(b.displayName ?? b.display_name ?? "");
+        if (raw.trim().length > 60)
+          return sendJson(res, 400, { error: "Display name must be 60 characters or less." });
+        addSet("display_name", cleanDisplayName(raw));
+      }
+      if (b.bio !== undefined) {
+        if (String(b.bio).length > 280)
+          return sendJson(res, 400, { error: "Bio must be 280 characters or less." });
+        addSet("bio", cleanBio(b.bio));
+      }
+      const colourInput = b.profileColour ?? b.profile_colour ?? b.colour ?? b.color;
+      if (colourInput !== undefined) {
+        const colour = cleanProfileColour(colourInput);
+        if (!colour) return sendJson(res, 400, { error: "Please choose a profile colour from the list." });
+        addSet("profile_colour", colour);
+      }
+      const handleInput = b.handle ?? b.username;
+      if (handleInput !== undefined && String(handleInput).trim() !== "") {
+        const handle = normalizeHandle(handleInput);
+        if (!validHandleName(handle.slice(1)))
+          return sendJson(res, 400, { error: RESERVED_HANDLES.has(handle.slice(1))
+            ? "That handle is reserved. Please choose another."
+            : "Handle must be 3-30 characters: start with a letter, then letters, numbers or underscore." });
+        if (handle !== String(user.handle || "").toLowerCase()) {
+          if (user.username_locked)
+            return sendJson(res, 409, { error: "Your username is permanently locked, so the handle cannot change. Display name, bio and colour can still change." });
+          const taken = await pool.query(
+            `SELECT 1 FROM users WHERE (LOWER(handle)=LOWER($1) OR LOWER(username)=LOWER($2))
+             AND email<>$3 LIMIT 1`, [handle, handle.slice(1), user.email]);
+          if (taken.rowCount) return sendJson(res, 409, { error: "That handle is already taken." });
+          /* Handle and username stay one login namespace. */
+          addSet("handle", handle);
+          addSet("username", handle.slice(1));
+        }
+      }
+      if (!sets.length) return sendJson(res, 400, { error: "Nothing to update." });
+      params.push(user.email);
+      let upd;
+      try {
+        upd = await pool.query(
+          `UPDATE users SET ${sets.join(",")} WHERE email=$${params.length}
+           RETURNING email,member_id,username,username_locked,handle,role,plan,plan_expires_at,
+                     created_at,display_name,bio,profile_colour,base_currency,country`, params);
+      } catch (err) {
+        if (err && err.code === "23505")
+          return sendJson(res, 409, { error: "That handle is already taken." });
+        throw err;
+      }
+      const row = upd.rows[0];
+      return sendJson(res, 200, {
+        profile: { ...publicProfileRow(row, row.member_id), email: row.email,
+          usernameLocked: Boolean(row.username_locked), plan: row.plan },
+        user: row,
+      });
+    }
+    if (req.method === "GET" && p === "/api/people/search") {
+      const user = await requireUser(req, res); if (!user) return;
+      if (rateLimited("people-search:" + user.member_id, 60, 60000)) return tooMany(res);
+      const q = String(url.searchParams.get("q") || "").trim().toLowerCase()
+        .replace(/^@/, "").replace(/[%_\\]/g, "").slice(0, 40);
+      if (q.length < 2) return sendJson(res, 200, { people: [] });
+      const like = "%" + q + "%";
+      const rows = (await pool.query(
+        `SELECT member_id,username,handle,role,plan,plan_expires_at,created_at,
+                display_name,bio,profile_colour
+         FROM users
+         WHERE LOWER(COALESCE(display_name,'')) LIKE $1
+            OR LOWER(COALESCE(username,'')) LIKE $1
+            OR LOWER(COALESCE(handle,'')) LIKE $2
+         ORDER BY CASE WHEN LOWER(username)=$3 OR LOWER(handle)=$4 THEN 0 ELSE 1 END,
+                  last_active_at DESC
+         LIMIT 20`, [like, "%@" + q + "%", q, "@" + q])).rows;
+      return sendJson(res, 200, { people: rows.map((r) => publicProfileRow(r, user.member_id)) });
+    }
+    const peopleMatch = p.match(/^\/api\/people\/([^/]+)$/);
+    if (req.method === "GET" && peopleMatch) {
+      if (rateLimited("people-profile:ip:" + clientIp(req), 120, 60000)) return tooMany(res);
+      const handle = normalizeHandle(decodeURIComponent(peopleMatch[1]));
+      if (!handle) return sendJson(res, 404, { error: "Member not found." });
+      const row = (await pool.query(
+        `SELECT member_id,username,handle,role,plan,plan_expires_at,created_at,
+                display_name,bio,profile_colour
+         FROM users WHERE LOWER(handle)=LOWER($1) OR LOWER(username)=LOWER($2) LIMIT 1`,
+        [handle, handle.slice(1)])).rows[0];
+      if (!row) return sendJson(res, 404, { error: "Member not found." });
+      const { user } = await authUser(req).catch(() => ({ user: null }));
+      /* Public fields only: never email or any personal/financial data. */
+      return sendJson(res, 200, { profile: publicProfileRow(row, user && user.member_id) });
     }
 
     /* Generic persona entries: one API powers Job, Business, SIP, EMI,
@@ -2734,6 +3116,8 @@ ${articleHtml(t.article)}
       return {
         memberId: u.member_id,
         username: u.username || String(u.handle || "").replace(/^@/, ""),
+        displayName: u.display_name || u.username || String(u.handle || "").replace(/^@/, ""),
+        profileColour: u.profile_colour || "#2563eb",
         handle: u.handle || "",
         premium: isPremiumUser(u), admin: u.role === "admin",
         lastActiveAt: u.last_active_at || null,
@@ -2741,7 +3125,7 @@ ${articleHtml(t.article)}
     }
     async function chatUserByMemberId(memberId) {
       const r = await pool.query(
-        "SELECT member_id,username,handle,role,plan,plan_expires_at,last_active_at FROM users WHERE member_id=$1",
+        "SELECT member_id,username,handle,role,plan,plan_expires_at,last_active_at,display_name,profile_colour FROM users WHERE member_id=$1",
         [memberId]);
       return r.rows[0] || null;
     }
@@ -2798,6 +3182,8 @@ ${articleHtml(t.article)}
         id: m.id, room: m.room, memberId: m.member_id,
         username: m.is_guide ? m.guide_name : (m.live_username || m.username || String(m.handle || "").replace(/^@/, "")),
         handle: m.is_guide ? "@parthvision.pv" : (m.live_handle || m.handle),
+        displayName: m.is_guide ? m.guide_name : (m.live_display_name || m.live_username || m.username),
+        profileColour: m.live_colour || "#2563eb",
         premium, admin: m.live_role === "admin", guide: Boolean(m.is_guide),
         body: m.deleted ? "" : m.body, deleted: Boolean(m.deleted),
         wordCount: m.word_count, reportCount: m.report_count,
@@ -2805,6 +3191,7 @@ ${articleHtml(t.article)}
       };
     }
     const GROUP_SELECT = `SELECT m.*, u.username AS live_username, u.handle AS live_handle,
+      u.display_name AS live_display_name, u.profile_colour AS live_colour,
       u.role AS live_role, u.plan AS live_plan, u.plan_expires_at AS live_expires
       FROM community_messages m LEFT JOIN users u ON u.member_id = m.member_id`;
     function istToday() {
@@ -2834,6 +3221,8 @@ ${articleHtml(t.article)}
       return {
         id: m.id, conversationId: m.conversation_id, memberId: m.sender_member_id,
         username: m.live_username || m.username || String(m.handle || "").replace(/^@/, ""),
+        displayName: m.live_display_name || m.live_username || m.username,
+        profileColour: m.live_colour || "#2563eb",
         handle: m.live_handle || m.handle,
         premium: isPremiumUser({ role: m.live_role, plan: m.live_plan, plan_expires_at: m.live_expires }),
         admin: m.live_role === "admin", guide: false,
@@ -2843,6 +3232,7 @@ ${articleHtml(t.article)}
       };
     }
     const DM_SELECT = `SELECT m.*, u.username AS live_username, u.handle AS live_handle,
+      u.display_name AS live_display_name, u.profile_colour AS live_colour,
       u.role AS live_role, u.plan AS live_plan, u.plan_expires_at AS live_expires
       FROM direct_messages m LEFT JOIN users u ON u.member_id = m.sender_member_id`;
     async function chatConversationFor(user, conversationId) {
@@ -2968,10 +3358,11 @@ ${articleHtml(t.article)}
     }
     if (p === "/api/chat/users" && req.method === "GET") {
       const user = await requireUser(req, res); if (!user) return;
+      if (rateLimited("chat-search:" + user.member_id, 60, 60000)) return tooMany(res);
       const q = String(url.searchParams.get("q") || "").trim().toLowerCase().replace(/^@/, "");
       if (q.length < 2) return sendJson(res, 200, { users: [] });
       const rows = (await pool.query(
-        `SELECT member_id,username,handle,role,plan,plan_expires_at,last_active_at FROM users
+        `SELECT member_id,username,handle,role,plan,plan_expires_at,last_active_at,display_name,profile_colour FROM users
          WHERE member_id<>$1 AND (LOWER(username) LIKE $2 OR LOWER(handle) LIKE $3)
          ORDER BY CASE WHEN LOWER(username)=$4 OR LOWER(handle)=$5 THEN 0 ELSE 1 END, last_active_at DESC
          LIMIT 20`,
@@ -3972,6 +4363,62 @@ ${articleHtml(t.article)}
           maintenanceMode: b.maintenanceMode ?? null, features, tickerDisabled })]);
       return sendJson(res, 200, { config: await configPayload() });
     }
+    /* Admin password help (v5.16.0): see pending forgot-password requests,
+       generate a 1-hour reset link/code for a member, or set a new
+       password directly. The plain token is shown to the admin once;
+       only its hash is stored. */
+    if (req.method === "GET" && p === "/api/admin/password-resets") {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      const rows = (await pool.query(
+        `SELECT t.id,t.email,t.source,t.created_at,t.expires_at,
+                u.handle,u.username,u.member_id
+         FROM password_reset_tokens t LEFT JOIN users u ON u.email=t.email
+         WHERE t.used_at IS NULL AND t.expires_at > NOW()
+         ORDER BY t.created_at DESC LIMIT 100`)).rows;
+      return sendJson(res, 200, {
+        emailConfigured: Boolean(String(process.env.RESEND_API_KEY || "").trim()),
+        requests: rows.map((r) => ({ id: r.id, email: r.email, handle: r.handle || "",
+          username: r.username || "", memberId: r.member_id || "", source: r.source,
+          createdAt: r.created_at, expiresAt: r.expires_at })),
+      });
+    }
+    if (req.method === "POST" && (p === "/api/admin/password-resets/generate"
+        || p === "/api/admin/members/reset-password")) {
+      const admin = await requireAdmin(req, res); if (!admin) return;
+      if (rateLimited("admin-reset:" + admin.member_id, 30, 3600000)) return tooMany(res);
+      const b = await readBody(req);
+      const email = String(b.email || "").trim().toLowerCase();
+      const memberId = String(b.memberId || "").trim();
+      const target = (await pool.query(
+        "SELECT email,handle,member_id,role FROM users WHERE ($1<>'' AND email=$1) OR ($2<>'' AND member_id=$2) LIMIT 1",
+        [email, memberId])).rows[0];
+      if (!target) return sendJson(res, 404, { error: "Member not found." });
+      if (target.role === "admin")
+        return sendJson(res, 400, { error: "The admin password is managed through server settings, not here." });
+      const directPassword = String(b.newPassword || "");
+      if (directPassword) {
+        if (directPassword.length < 8 || directPassword.length > 128)
+          return sendJson(res, 400, { error: "New password must be between 8 and 128 characters." });
+        await pool.query("UPDATE users SET password_hash=$1 WHERE email=$2",
+          [hashPassword(directPassword), target.email]);
+        await pool.query("UPDATE password_reset_tokens SET used_at=NOW() WHERE email=$1 AND used_at IS NULL",
+          [target.email]);
+        await pool.query("DELETE FROM sessions WHERE email=$1", [target.email]);
+        await pool.query("INSERT INTO audit_logs (id,actor,action,details) VALUES ($1,$2,'admin-set-password',$3)",
+          [crypto.randomUUID(), admin.email,
+           JSON.stringify({ email: target.email, handle: target.handle })]).catch(() => {});
+        return sendJson(res, 200, { ok: true, mode: "direct",
+          message: "Password updated for " + target.handle + ". Their old sessions are signed out." });
+      }
+      const { token, expiresAt } = await createResetToken(target.email, "admin");
+      await pool.query("INSERT INTO audit_logs (id,actor,action,details) VALUES ($1,$2,'admin-reset-link',$3)",
+        [crypto.randomUUID(), admin.email,
+         JSON.stringify({ email: target.email, handle: target.handle })]).catch(() => {});
+      return sendJson(res, 200, { ok: true, mode: "link", email: target.email,
+        handle: target.handle, memberId: target.member_id,
+        resetLink: resetLinkFor(token), resetCode: token, expiresAt,
+        message: "Reset link created for " + target.handle + ". It works once, within 1 hour. Share it only with this member." });
+    }
     if (req.method === "POST" && p === "/api/admin/members/remove") {
       const admin = await requireAdmin(req, res); if (!admin) return;
       const email = String((await readBody(req)).email || "").trim().toLowerCase();
@@ -3983,6 +4430,10 @@ ${articleHtml(t.article)}
     return sendJson(res, 404, { error: "Not found" });
   } catch (err) {
     console.error(err);
+    if (err && err.message === "Invalid JSON body")
+      return sendJson(res, 400, { error: "Invalid request body." });
+    if (err && err.message === "Payload too large")
+      return sendJson(res, 413, { error: "Request is too large." });
     if (err && err.code === "23505") {
       return sendJson(res, 409, { error: "That record already exists. Please check and try again." });
     }
