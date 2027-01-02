@@ -1819,7 +1819,7 @@ ${articleHtml(t.article)}
     }
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.17.0",
+        ok: true, service: "parth-vision", version: "5.17.1",
         database: pool ? "connected" : "unavailable",
         features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","spot-dca-holdings","dca-calculator","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses","expense-statement","premium-limits","chat-v2","personal-messages","audio-calling","profile-system","people-search","forgot-password","security-headers"],
       });

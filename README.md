@@ -270,9 +270,8 @@ Header verified with zero overlap at 1280/1024/768/390 widths.
 
 Public homepage gains a full "About Parth Vision" section: vision and
 taglines, purpose, Learn-to-Grow journey, core values, four pillars,
-YouTube PARTH VISION (@PARTHVISION-PC, daily Shorts + Sunday long
-videos, Subscribe), Instagram @parthvision.pv (daily reel 7:30 PM IST,
-weekends 8 PM, Follow), what the website offers with free tools and
+YouTube PARTH VISION (@PARTHVISION-PC, Shorts and long
+videos, Subscribe), Instagram @parthvision.pv (Hindi reels, Follow), what the website offers with free tools and
 12 USDT/year Pro, and the zero-hype education-only disclaimer.
 YouTube/Instagram icon links in header and footer. Help Assistant
 knowledge entries for vision/YouTube/Instagram in English, Hindi and
