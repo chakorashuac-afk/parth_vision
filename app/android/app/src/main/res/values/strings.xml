@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Parth Vision</string>
+    <string name="title_activity_main">Parth Vision</string>
+    <string name="package_name">com.parthvision.app</string>
+    <string name="custom_url_scheme">com.parthvision.app</string>
+</resources>
