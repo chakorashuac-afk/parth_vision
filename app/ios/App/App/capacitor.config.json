@@ -1,0 +1,39 @@
+{
+	"android": {
+		"allowMixedContent": false
+	},
+	"appId": "com.parthvision.app",
+	"appName": "Parth Vision",
+	"backgroundColor": "#04070f",
+	"ios": {
+		"backgroundColor": "#04070f",
+		"contentInset": "never"
+	},
+	"plugins": {
+		"SplashScreen": {
+			"androidScaleType": "CENTER_CROP",
+			"androidSplashResourceName": "splash",
+			"backgroundColor": "#04070f",
+			"launchAutoHide": true,
+			"launchShowDuration": 1200,
+			"showSpinner": false,
+			"splashFullScreen": true,
+			"splashImmersive": true
+		},
+		"StatusBar": {
+			"backgroundColor": "#04070f",
+			"style": "DARK"
+		}
+	},
+	"server": {
+		"androidScheme": "https",
+		"cleartext": false,
+		"iosScheme": "https"
+	},
+	"webDir": "www",
+	"packageClassList": [
+		"AppPlugin",
+		"SplashScreenPlugin",
+		"StatusBarPlugin"
+	]
+}
