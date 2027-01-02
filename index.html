@@ -1044,7 +1044,7 @@ body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:bright
     </ul>
     <div class="socialRow" style="margin-top:12px"><a class="socialBtn" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg> YouTube</a><a class="socialBtn" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg> Instagram</a></div></div>
   </div>
-  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.15.0</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
+  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.15.1</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
 </div><p style="text-align:center;padding:10px"><a href="/learn">Learn Library</a> · <a href="/tools/position-size-calculator">Position Size Calculator</a> · <a href="/tools/emi-calculator">EMI Calculator</a> · <a href="/tools/sip-calculator">SIP Calculator</a> · <a href="/tools/trading-journal">Trading Journal</a></p></footer>
 </div>
 
@@ -1157,13 +1157,21 @@ function moneyIn(amount, currency) {
   return fmtMoney(converted, displayCurrency);
 }
 function sumConverted(list, amountKey, currencyKey) {
-  let total = 0, ok = true;
+  let total = 0, ok = true, rawTotal = 0, rawCurrency = null, mixedRaw = false;
   for (const item of list) {
-    const c = convert(num(item[amountKey]), item[currencyKey] || "USD", displayCurrency);
+    const cur = item[currencyKey] || "USD";
+    if (rawCurrency === null) rawCurrency = cur; else if (rawCurrency !== cur) mixedRaw = true;
+    rawTotal += num(item[amountKey]);
+    const c = convert(num(item[amountKey]), cur, displayCurrency);
     if (c === null) { ok = false; continue; }
     total += c;
   }
-  return { total, ok };
+  return { total, ok, rawTotal, rawCurrency, mixedRaw };
+}
+function moneyTotal(conv) { /* never show a misleading 0 when FX is unavailable */
+  if (conv.ok) return fmtMoney(conv.total, displayCurrency);
+  if (!conv.mixedRaw && conv.rawCurrency) return fmtMoney(conv.rawTotal, conv.rawCurrency) + " (" + conv.rawCurrency + ")";
+  return fmtMoney(conv.total, displayCurrency) + " + more";
 }
 function currencyOptions(selected) {
   return CURRENCIES.map(([c,s,n]) =>
@@ -2301,10 +2309,10 @@ function healthScore() {
 function dashboardHtml() {
   const fut = trades.filter((t)=>t.market_type!=="spot");
   const spot = trades.filter((t)=>t.market_type==="spot");
-  const pnl = sumConverted(fut, "pnl", "currency").total;
+  const pnlConv = sumConverted(fut, "pnl", "currency"); const pnl = pnlConv.total;
   const health = healthScore();
   const cards = [
-    ["Trading (Futures)", fut.length ? fmtMoney(pnl, displayCurrency) : "—", plural(fut.length,"journal trade") + " · capital kept separate"],
+    ["Trading (Futures)", fut.length ? moneyTotal(pnlConv) : "—", plural(fut.length,"journal trade") + " · capital kept separate"],
     ["Spot & DCA", spot.length ? fmtMoney(totalOf(spot.map((t)=>({amount:num(t.entry_price)*num(t.quantity||t.lot_size),currency:instrumentSpec(t.symbol,"spot").quote}))), displayCurrency) : "—", plural(spot.length,"spot buy","spot buys") + " recorded"],
     ["Job & Salary", personaEntries("job").length ? fmtMoney(totalOf(personaEntries("job","income"))-totalOf(personaEntries("job","expense")), displayCurrency) : "—", "Income minus expenses"],
     ["Business", personaEntries("business").length ? fmtMoney(totalOf(personaEntries("business","sale"))-totalOf(personaEntries("business","expense")), displayCurrency) : "—", "Sales minus expenses"],
@@ -2583,13 +2591,13 @@ function journalHtml() {
     const wins = fut.filter((t)=>num(t.pnl)>0), losses = fut.filter((t)=>num(t.pnl)<0);
     const grossWin = sumConverted(wins,"pnl","currency").total;
     const grossLoss = Math.abs(sumConverted(losses,"pnl","currency").total);
-    const net = sumConverted(fut,"pnl","currency").total;
+    const netConv = sumConverted(fut,"pnl","currency"); const net = netConv.total;
     const tpHits = fut.filter((t)=>t.result==="TP Hit").length;
     const slHits = fut.filter((t)=>t.result==="SL Hit").length;
     const trailingExits = fut.filter((t)=>t.result==="Trailing SL").length;
     const avgPips = fut.length ? fut.reduce((a,t)=>a+num(t.pips),0)/fut.length : 0;
     body = `<div class="grid g4" style="margin-bottom:14px">
-      ${statCard("Net P&L", fut.length?fmtMoney(net,displayCurrency):"—", plural(fut.length,"futures trade"))}
+      ${statCard("Net P&L", fut.length?moneyTotal(netConv):"—", plural(fut.length,"futures trade"))}
       ${statCard("Win Rate", fut.length?Math.round(wins.length/fut.length*100)+"%":"—", plural(wins.length,"win")+" · "+plural(losses.length,"loss","losses"))}
       ${statCard("Profit Factor", grossLoss? (grossWin/grossLoss).toFixed(2) : "—", "Gross win ÷ gross loss")}
       ${statCard("Long / Short", fut.length? fut.filter((t)=>t.side==="BUY").length+" / "+fut.filter((t)=>t.side==="SELL").length : "—", "Your direction split")}
@@ -2631,11 +2639,11 @@ function journalHtml() {
     const holdings = Object.entries(byCoin);
     const totalInvested = holdings.reduce((a,[,h])=>a+h.invested,0);
     const totalCurrent = holdings.reduce((a,[,h])=>a+h.current,0);
-    const spotPnl = sumConverted(spot,"pnl","currency").total;
+    const spotPnlConv = sumConverted(spot,"pnl","currency"); const spotPnl = spotPnlConv.total;
     body = `<div class="grid g4" style="margin-bottom:18px">
       ${statCard("Total Invested", spot.length?fmtMoney(totalInvested,displayCurrency):"—", plural(spot.length,"spot trade"))}
       ${statCard("Current Value", spot.length?fmtMoney(totalCurrent,displayCurrency):"—", "At sell/current price entered")}
-      ${statCard("Spot P&L", spot.length?fmtMoney(spotPnl,displayCurrency):"—", totalInvested?((spotPnl/totalInvested)*100).toFixed(2)+"% on invested":"Auto from entry to exit")}
+      ${statCard("Spot P&L", spot.length?moneyTotal(spotPnlConv):"—", totalInvested?((spotPnl/totalInvested)*100).toFixed(2)+"% on invested":"Auto from entry to exit")}
       ${statCard("Coins / DCA Plans", String(holdings.length)+" / "+String(dcaPlans.length), dcaPlans.filter((p)=>p.status==="WATCHING").length+" DCA filled / watching")}
     </div>
     <div class="card" style="margin-bottom:18px"><h3>Holdings (weighted average buy)</h3>
@@ -2895,7 +2903,7 @@ function settingsHtml() {
       </select>
       <div class="rowBtns"><button class="btn gold" type="submit">Save Settings</button></div>
       <p class="msg" data-form-msg></p>
-      <p style="color:var(--muted);font-size:12px">Parth Vision v5.15.0</p>
+      <p style="color:var(--muted);font-size:12px">Parth Vision v5.15.1</p>
     </form>
     <form id="passwordForm" class="entryForm"><h3>Change password</h3>
       <label>Current password</label><input name="oldPassword" type="password" autocomplete="current-password">

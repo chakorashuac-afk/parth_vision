@@ -1250,8 +1250,14 @@ const LEARN_TOPICS = [{"slug": "risk-management-and-position-size", "title": "Ri
 const LEARN_CATEGORIES = ["Trading Basics","Crypto","Crypto Coins Fundamental","Blockchain Basics","Forex & Gold","Forex News Analysis","Business Models","Financial Knowledge","Salary Person","Student","Business"];
 function learnRow(t,i){return {id:t.slug,slug:t.slug,title:t.title,category:t.category,description:t.description,article:t.article,difficulty:t.difficulty,tags:(t.tags||[]).join(", "),reading_minutes:t.reading_minutes,long_video_url:"",short_instagram_url:"",short_youtube_url:"",planned_video:t.planned_video,published:true,sort_order:i+1,url:""};}
 function validVideoUrl(u){u=String(u||"").trim();return !u||/^https:\/\/(www\.)?(youtube\.com|youtu\.be|instagram\.com)\//i.test(u);}
-async function seedLearnTopics(){
+let learnSeeded=false, learnCache=null, learnCacheAt=0;
+async function seedLearnTopics(force){
   if(!pool) return LEARN_TOPICS.map(learnRow);
+  if(!force && learnCache && Date.now()-learnCacheAt<300000) return learnCache;
+  if(learnSeeded && !force){
+    const r0=await pool.query("SELECT * FROM lessons ORDER BY category,sort_order,created_at");
+    learnCache=r0.rows; learnCacheAt=Date.now(); return learnCache;
+  }
   for(let i=0;i<LEARN_TOPICS.length;i++){const t=LEARN_TOPICS[i];
     await pool.query(`INSERT INTO lessons (id,title,category,description,url,sort_order,slug,article,difficulty,tags,reading_minutes,planned_video,published)
       VALUES ($1,$2,$3,$4,'',$5,$6,$7,$8,$9,$10,$11,TRUE) ON CONFLICT (slug) DO NOTHING`,
@@ -1260,10 +1266,11 @@ async function seedLearnTopics(){
   /* Legacy starter cards are superseded by researched topics: unpublish, never delete. */
   await pool.query("UPDATE lessons SET published=FALSE WHERE slug IS NULL").catch(()=>{});
   const r=await pool.query("SELECT * FROM lessons ORDER BY category,sort_order,created_at");
+  learnSeeded=true; learnCache=r.rows; learnCacheAt=Date.now();
   return r.rows;
 }
 async function learnPayload(q,category,admin){
-  let rows=await seedLearnTopics();
+  let rows=await seedLearnTopics(admin);
   if(!admin) rows=rows.filter(r=>r.published!==false);
   if(category && LEARN_CATEGORIES.includes(category)) rows=rows.filter(r=>r.category===category);
   if(q){const s=String(q).toLowerCase();rows=rows.filter(r=>[r.title,r.description,r.article,r.tags,r.category].join(" ").toLowerCase().includes(s));}
@@ -1272,6 +1279,11 @@ async function learnPayload(q,category,admin){
 
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return sendJson(res, 204, {});
+  if (req.method === "HEAD") { /* crawlers/uptime tools: same status/headers as GET, no body */
+    req.method = "GET";
+    const origEnd = res.end.bind(res);
+    res.end = (chunk, enc, cb) => origEnd(typeof enc === "function" ? enc : cb);
+  }
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const p = url.pathname;
   try {
@@ -1343,7 +1355,7 @@ ${articleHtml(t.article)}
     }
     if (req.method === "GET" && p === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "parth-vision", version: "5.15.0",
+        ok: true, service: "parth-vision", version: "5.15.1",
         database: pool ? "connected" : "unavailable",
         features: ["public-overview","member-app","multi-currency","futures-journal","spot-dca-journal","markets-ticker","economic-calendar","currency-strength","entries","trades","dca","watchlist","dca-plans","payments","wallet-payments","admin-panel","price-alerts","watchlist-live","fear-greed","reminders","budget-planner","invoice-gst","goal-tracker","loan-vs-invest","currency-converter","learn-lessons","learn-research","referral","help-assistant","schedule-planning","daily-work-log","daily-expenses","expense-statement","premium-limits","chat-v2","personal-messages","audio-calling"],
       });

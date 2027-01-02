@@ -488,6 +488,15 @@ video growth plan and next steps. Admin can add/edit/delete entries
   (release cancels, keyboard hold supported); submit button morphs to
   progress loader then checkmark on success toast.
 
+## v5.15.1 Full-check fixes (2 Jan 2027)
+
+- Learn API speed: topics seed once per server start and are cached for
+  5 minutes (was re-seeding 61 topics on every request, ~14s on live).
+- HEAD requests now return the same status/headers as GET (crawlers and
+  uptime tools no longer see 404 for every page).
+- Dashboard/journal P&L totals never show a misleading 0 when currency
+  rates are unavailable; they show the original-currency total instead.
+
 ## v5.15.0 Chat v2 + audio calling (1 Jan 2027)
 
 - The named chat section is gone. Members tap the message icon at the top
