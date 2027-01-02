@@ -354,6 +354,12 @@ body.pvChatOpenBody .pvHelpBtn,body.pvChatOpenBody .pvHelpPanel{display:none!imp
 .tradeModal.open{display:grid;place-items:start center}
 .tradeModalCard{width:min(860px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.55);margin:auto}
 .tradeModalCard .entryForm{margin-top:0;border-top:0;padding-top:0}
+.tradeModalCard{min-width:0;overflow:hidden}
+.spotActions{display:flex;gap:6px;flex-wrap:wrap}
+.spotActions .btn{white-space:nowrap}
+.spotLiveNote{color:var(--muted);font-size:12px;margin-top:8px}
+.dcaRow{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px}
+@media(max-width:640px){.dcaRow{grid-template-columns:1fr 1fr}.dcaRow .btn{grid-column:1/-1}}
 .pnlField{font-family:"IBM Plex Mono",monospace;font-weight:800;font-size:20px}
 .pipsLine{margin-top:6px;font-weight:800;color:var(--gold2);font-family:"IBM Plex Mono",monospace}
 .overviewGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
@@ -1070,7 +1076,7 @@ body.pvSheetOpen main,body.pvSheetOpen header{transform:scale(.92);filter:bright
     </ul>
     <div class="socialRow" style="margin-top:12px"><a class="socialBtn" href="https://www.youtube.com/@PARTHVISION-PC" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4" fill="#FF0000"/><path d="M10 8.8v6.4L15.6 12 10 8.8Z" fill="#fff"/></svg> YouTube</a><a class="socialBtn" href="https://www.instagram.com/parthvision.pv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGrad)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg> Instagram</a></div></div>
   </div>
-  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.16.0</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
+  <div class="footBottom"><span>© Parth Vision. Education and risk awareness only. · v5.17.0</span><span>See Beyond. Think Bigger. Lead Forward.</span></div>
 </div><p style="text-align:center;padding:10px"><a href="/learn">Learn Library</a> · <a href="/tools/position-size-calculator">Position Size Calculator</a> · <a href="/tools/emi-calculator">EMI Calculator</a> · <a href="/tools/sip-calculator">SIP Calculator</a> · <a href="/tools/trading-journal">Trading Journal</a></p></footer>
 </div>
 
@@ -1169,7 +1175,7 @@ let FX = { base:"USD", date:null, rates:{ USD:1 } };
 let CONFIG = null, PAY = null;
 let currentUser = null;
 try { currentUser = JSON.parse(localStorage.getItem("pv_user") || "null"); } catch { currentUser = null; }
-let entries = [], trades = [], dcaPlans = [];
+let entries = [], trades = [], dcaPlans = [], spotHoldings = [];
 let marketItems = [], calendarEvents = [], strengthData = null;
 
 function fmtMoney(amount, currency) {
@@ -1181,6 +1187,11 @@ function fmtMoney(amount, currency) {
   return Number(amount) < 0 ? "-" + body : body;
 }
 function plural(n, one, many) { return n + " " + (n === 1 ? one : (many || one + "s")); }
+function fmtQty(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "—";
+  return parseFloat(n.toFixed(8)).toLocaleString("en-US", { maximumFractionDigits: 8 });
+}
 function confirmDelete(what) { return window.confirm("Delete " + what + "? This cannot be undone."); }
 async function bulkDelete(scope, label) {
   const typed = window.prompt("This will delete ALL " + label + " in your account. Type DELETE to confirm:");
@@ -1368,6 +1379,7 @@ function renderTickers() {
     const i = marketItems.find((x) => x.symbol === el.dataset.priceFor);
     if (i) el.textContent = fmtPrice(i.price);
   });
+  if (typeof updateSpotLiveCells === "function") updateSpotLiveCells();
   document.querySelectorAll("[data-change-for]").forEach((el) => {
     const i = marketItems.find((x) => x.symbol === el.dataset.changeFor);
     if (i) {
@@ -1997,7 +2009,7 @@ document.addEventListener("click", (e) => {
 function calculatorsHtml(prefix) {
   const sym = CUR[displayCurrency].symbol;
   return `<div class="tabsRow" role="tablist">
-    ${[["pos","Position Size"],["sip","SIP & Step-Up"],["emi","EMI"],["be","Break-Even & ROI"]]
+    ${[["pos","Position Size"],["dca","DCA Calculator"],["sip","SIP & Step-Up"],["emi","EMI"],["be","Break-Even & ROI"]]
       .map(([k,t],i)=>`<button class="ptab calcTab${i===0?" active":""}" data-calc="${prefix}-${k}">${t}</button>`).join("")}
   </div>
   <div class="card calcPane" id="${prefix}-pos">
@@ -2010,6 +2022,17 @@ function calculatorsHtml(prefix) {
     </div>
     <div class="result"><div class="k" style="color:var(--muted)">Position size (units)</div>
       <div class="v" id="${prefix}-psOut">—</div><p id="${prefix}-psDetail" style="color:var(--muted)"></p></div>
+  </div>
+  <div class="card calcPane hidden" id="${prefix}-dca">
+    <h3>DCA Calculator — Average Buy Price</h3>
+    <p style="color:var(--muted)">Enter every buy of the same coin. Total quantity, total invested and the weighted average buy price calculate automatically. Add the current market price to see current value and unrealised profit or loss.</p>
+    <div data-dca-rows="${prefix}"></div>
+    <div class="rowBtns"><button class="btn small" type="button" data-dca-add="${prefix}">＋ Add Buy</button></div>
+    <div class="formGrid" style="margin-top:12px">
+      <div><label>Current market price (${sym}, optional)</label><input id="${prefix}-dcaMarket" type="number" step="any" placeholder="Live price of the coin"></div>
+    </div>
+    <div class="result"><div class="k" style="color:var(--muted)">Average buy price</div>
+      <div class="v" id="${prefix}-dcaOut">—</div><p id="${prefix}-dcaDetail" style="color:var(--muted)"></p></div>
   </div>
   <div class="card calcPane hidden" id="${prefix}-sip">
     <h3>SIP &amp; Step-Up SIP Calculator</h3>
@@ -2103,6 +2126,52 @@ function bindCalculators(prefix) {
         " monthly, roughly " + roi.toFixed(1) + "% yearly ROI on " + money(val("beInvest")) + " invested — an example, not a promise."
       : "Increase price or reduce unit cost before scaling.";
   }
+  function dcaRowHtml() {
+    return `<div class="dcaRow"><div><label>Quantity bought</label><input type="number" step="any" data-dca-qty placeholder="0.00"></div>
+      <div><label>Buy price (${CUR[displayCurrency].symbol})</label><input type="number" step="any" data-dca-price placeholder="0.00"></div>
+      <button class="btn small danger" type="button" data-dca-remove>Remove</button></div>`;
+  }
+  function calcDca() {
+    const rowsBox = document.querySelector(`[data-dca-rows="${prefix}"]`);
+    let qty = 0, invested = 0;
+    rowsBox.querySelectorAll(".dcaRow").forEach((row) => {
+      const q = num(row.querySelector("[data-dca-qty]").value);
+      const pr = num(row.querySelector("[data-dca-price]").value);
+      if (q > 0 && pr > 0) { qty += q; invested += q * pr; }
+    });
+    const market = num($(prefix+"-dcaMarket").value);
+    if (!(qty > 0)) {
+      $(prefix+"-dcaOut").textContent = "—";
+      $(prefix+"-dcaDetail").textContent = "Enter quantity and buy price for each buy — the average calculates automatically.";
+      return;
+    }
+    const avg = invested / qty;
+    $(prefix+"-dcaOut").textContent = CUR[displayCurrency].symbol + fmtPrice(avg);
+    let detail = "Total quantity " + fmtQty(qty) + " · Total invested " + money(invested) +
+      " · Average buy price " + CUR[displayCurrency].symbol + fmtPrice(avg) + ".";
+    if (market > 0) {
+      const current = qty * market, pnl = current - invested;
+      detail += " At market price " + CUR[displayCurrency].symbol + fmtPrice(market) +
+        ", current value is " + money(current) + " and unrealised " + (pnl >= 0 ? "profit" : "loss") +
+        " is " + money(pnl) + " (" + (invested ? (pnl / invested * 100).toFixed(2) : "0") + "%).";
+    }
+    $(prefix+"-dcaDetail").textContent = detail;
+  }
+  const dcaRowsBox = document.querySelector(`[data-dca-rows="${prefix}"]`);
+  if (dcaRowsBox) {
+    dcaRowsBox.innerHTML = dcaRowHtml() + dcaRowHtml() + dcaRowHtml();
+    dcaRowsBox.addEventListener("input", calcDca);
+    dcaRowsBox.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-dca-remove]");
+      if (!btn) return;
+      if (dcaRowsBox.querySelectorAll(".dcaRow").length > 1) btn.closest(".dcaRow").remove();
+      calcDca();
+    });
+    document.querySelector(`[data-dca-add="${prefix}"]`).addEventListener("click", () => {
+      dcaRowsBox.insertAdjacentHTML("beforeend", dcaRowHtml());
+    });
+    $(prefix+"-dcaMarket").addEventListener("input", calcDca);
+  }
   [["psBalance","psRisk","psEntry","psStop"],["sipMonthly","sipYears","sipReturn","sipStep"],
    ["emiAmount","emiRate","emiMonths","emiExtra"],["beFixed","bePrice","beCost","beInvest"]]
    .forEach((ids,i) => ids.forEach((id) => $(prefix+"-"+id).addEventListener("input",
@@ -2111,10 +2180,10 @@ function bindCalculators(prefix) {
     tab.addEventListener("click", () => {
       document.querySelectorAll(`.calcTab[data-calc^="${prefix}-"]`).forEach((t)=>t.classList.remove("active"));
       tab.classList.add("active");
-      ["pos","sip","emi","be"].forEach((k)=>$(prefix+"-"+k).classList.toggle("hidden", tab.dataset.calc !== prefix+"-"+k));
+      ["pos","dca","sip","emi","be"].forEach((k)=>$(prefix+"-"+k).classList.toggle("hidden", tab.dataset.calc !== prefix+"-"+k));
     });
   });
-  calcPosition(); calcSip(); calcEmi(); calcBusiness();
+  calcPosition(); calcDca(); calcSip(); calcEmi(); calcBusiness();
 }
 function renderPublicCalculators() {
   $("calcMountPublic").innerHTML = calculatorsHtml("pub");
@@ -2274,7 +2343,7 @@ function logout() {
   if (typeof callState !== "undefined" && callState.id && typeof endAudioCall === "function") endAudioCall("ended");
   localStorage.removeItem("pv_token");
   localStorage.removeItem("pv_user");
-  currentUser = null; entries = []; trades = []; dcaPlans = [];
+  currentUser = null; entries = []; trades = []; dcaPlans = []; spotHoldings = [];
   $("appView").classList.add("hidden");
   $("publicView").classList.remove("hidden");
   renderAuthButtons();
@@ -2319,12 +2388,14 @@ const PLAN_LIMIT_ROWS = [
   ["Markets, calculators, Learn research, Help Assistant","Included","Included"],
 ];
 async function loadUserData() {
-  const [e, t, d] = await Promise.all([
+  const [e, t, d, sh] = await Promise.all([
     apiFetch("/api/entries"), apiFetch("/api/trades"), apiFetch("/api/dca-plans"),
+    apiFetch("/api/spot-holdings").catch(() => ({ data: {} })),
   ]);
   entries = e.data.entries || [];
   trades = t.data.trades || [];
   dcaPlans = d.data.plans || [];
+  spotHoldings = (sh.data && sh.data.holdings) || [];
 }
 async function enterApp() {
   if (!currentUser) { openAuth("login"); return; }
@@ -2422,7 +2493,9 @@ function dashboardHtml() {
   const health = healthScore();
   const cards = [
     ["Trading (Futures)", fut.length ? moneyTotal(pnlConv) : "—", plural(fut.length,"journal trade") + " · capital kept separate"],
-    ["Spot & DCA", spot.length ? fmtMoney(totalOf(spot.map((t)=>({amount:num(t.entry_price)*num(t.quantity||t.lot_size),currency:instrumentSpec(t.symbol,"spot").quote}))), displayCurrency) : "—", plural(spot.length,"spot buy","spot buys") + " recorded"],
+    ["Spot & DCA", spotHoldings.length ? fmtMoney(spotHoldings.reduce((a,h)=>{ const v = spotView(h); const c = convert(v.currentValue ?? h.totalInvested, h.currency, displayCurrency); return a + (c === null ? 0 : c); },0), displayCurrency)
+      : spot.length ? fmtMoney(totalOf(spot.map((t)=>({amount:num(t.entry_price)*num(t.quantity||t.lot_size),currency:instrumentSpec(t.symbol,"spot").quote}))), displayCurrency) : "—",
+      spotHoldings.length ? plural(spotHoldings.filter((h)=>h.quantity>0).length,"coin holding") + " · live current value" : plural(spot.length,"spot buy","spot buys") + " recorded"],
     ["Job & Salary", personaEntries("job").length ? fmtMoney(totalOf(personaEntries("job","income"))-totalOf(personaEntries("job","expense")), displayCurrency) : "—", "Income minus expenses"],
     ["Business", personaEntries("business").length ? fmtMoney(totalOf(personaEntries("business","sale"))-totalOf(personaEntries("business","expense")), displayCurrency) : "—", "Sales minus expenses"],
     ["SIP & Investment", personaEntries("sip").length ? fmtMoney(totalOf(personaEntries("sip","sip"))+totalOf(personaEntries("sip","investment")), displayCurrency) : "—", plural(personaEntries("sip","sip").length+personaEntries("sip","investment").length,"SIP / investment entry","SIP / investment entries")],
@@ -2692,6 +2765,231 @@ function tradeOverviewHtml(t, calc) {
     <p class="msg">Added to your journal. Closing in <b data-overview-count>10</b> seconds…</p>
     <div class="rowBtns"><button class="btn gold" type="button" data-overview-done>Done / View in Journal</button></div>`;
 }
+
+/* ---------- Spot DCA holdings (v5.17.0) ----------
+   One merged holding per coin. Market price comes from the same live
+   ticker feed as the Markets section and updates every second. */
+function spotPrice(v, currency) {
+  if (v === null || v === undefined) return "—";
+  const converted = convert(num(v), currency || "USD", displayCurrency);
+  if (converted === null) return (CUR[currency] ? CUR[currency].symbol : "") + fmtPrice(v);
+  return CUR[displayCurrency].symbol + fmtPrice(converted);
+}
+function liveSpotMarketPrice(h) {
+  const item = marketItems.find((i) => i.symbol === h.symbol)
+    || marketItems.find((i) => i.symbol === h.symbol + "/USD") || null;
+  if (item && Number(item.price) > 0) {
+    const converted = convert(Number(item.price), "USD", h.currency || "USD");
+    if (converted !== null) return converted;
+  }
+  return h.marketPrice ?? null;
+}
+function spotView(h) {
+  const marketPrice = liveSpotMarketPrice(h);
+  const currentValue = marketPrice !== null && h.quantity > 0 ? h.quantity * marketPrice : null;
+  const unrealisedPnl = currentValue !== null ? currentValue - h.totalInvested : null;
+  return { marketPrice, currentValue, unrealisedPnl,
+    unrealisedPct: unrealisedPnl !== null && h.totalInvested > 0
+      ? unrealisedPnl / h.totalInvested * 100 : null };
+}
+function spotPnlHtml(v, currency, pct) {
+  if (v === null || v === undefined) return "—";
+  return `<span class="${v >= 0 ? "up" : "down"}">${v > 0 ? "+" : ""}${moneyIn(v, currency)}</span>`
+    + (pct === null || pct === undefined ? "" :
+      `<div style="color:var(--muted);font-size:12px">${pct > 0 ? "+" : ""}${num(pct).toFixed(2)}%</div>`);
+}
+function updateSpotLiveCells() {
+  document.querySelectorAll("[data-spot-row]").forEach((row) => {
+    const [symbol, currency] = row.dataset.spotRow.split("|");
+    const h = spotHoldings.find((x) => x.symbol === symbol && x.currency === currency);
+    if (!h) return;
+    const v = spotView(h);
+    const set = (name, html) => { const el = row.querySelector(`[data-spot-cell="${name}"]`); if (el) el.innerHTML = html; };
+    set("market", v.marketPrice === null ? "—" : spotPrice(v.marketPrice, h.currency));
+    set("current", v.currentValue === null ? "—" : moneyIn(v.currentValue, h.currency));
+    set("unrealised", spotPnlHtml(v.unrealisedPnl, h.currency, v.unrealisedPct));
+  });
+}
+function spotModal(html) {
+  let m = $("tradeModal");
+  if (!m) {
+    m = document.createElement("div");
+    m.id = "tradeModal"; m.className = "tradeModal";
+    m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+    document.body.appendChild(m);
+    m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("open"); });
+  }
+  m.innerHTML = `<div class="tradeModalCard" id="tradeModalCard">${html}</div>`;
+  m.classList.add("open");
+  m.querySelectorAll("[data-close-spot]").forEach((b) =>
+    b.addEventListener("click", () => m.classList.remove("open")));
+  return m;
+}
+function spotDateValue() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+function openSpotBuyModal(prefillSymbol) {
+  const m = spotModal(`<form class="entryForm" id="spotBuyForm">
+    <div class="dashHead"><h3>Add Spot Buy</h3><button class="btn small" type="button" data-close-spot>Close</button></div>
+    <p style="color:var(--muted)">Buying the same coin again merges into your one holding — quantity and average buy price update automatically, and every buy stays in the holding history.</p>
+    <div class="formGrid">
+      <div><label>Coin / symbol</label><input name="symbol" list="symbolPresets" placeholder="BTC / ETH / SOL" value="${esc(prefillSymbol || "")}" required></div>
+      <datalist id="symbolPresets">${SYMBOL_PRESETS.map((x)=>`<option value="${x}">`).join("")}</datalist>
+      <div><label>Quantity (coins)</label><input name="quantity" type="number" step="any" min="0" placeholder="0.00" required></div>
+      <div><label>Buy price (USD)</label><input name="price" type="number" step="any" min="0" placeholder="0.00" required></div>
+      <div><label>Date / time</label><input name="date" type="datetime-local" value="${spotDateValue()}"></div>
+      <div><label>Favourite coin?</label><select name="isFavourite"><option value="">No</option><option value="1">Yes ★</option></select></div>
+      <div><label>Notes</label><input name="notes" placeholder="Why did you buy?"></div>
+    </div>
+    <div class="autoCalc" data-spot-preview>Enter quantity and buy price — invested amount and your new average calculate automatically.</div>
+    <div class="rowBtns"><button class="btn gold" type="submit">Save Spot Buy</button>
+      <button class="btn" type="button" data-close-spot>Cancel</button></div>
+    <p class="msg" data-form-msg></p></form>`);
+  const form = m.querySelector("form");
+  const preview = () => {
+    const fd = new FormData(form);
+    const sym = String(fd.get("symbol") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/USDT$|USDC$/, "");
+    const qty = num(fd.get("quantity")), price = num(fd.get("price"));
+    const box = form.querySelector("[data-spot-preview]");
+    if (!(qty > 0) || !(price > 0)) {
+      box.textContent = "Enter quantity and buy price — invested amount and your new average calculate automatically.";
+      return;
+    }
+    const h = spotHoldings.find((x) => x.symbol === sym && x.currency === "USD");
+    const newQty = (h ? h.quantity : 0) + qty;
+    const newAvg = ((h ? h.totalInvested : 0) + qty * price) / newQty;
+    box.innerHTML = `<b>Auto calculation</b><div class="grid g3">
+      <div>Invested now: <b>${moneyIn(qty * price, "USD")}</b></div>
+      <div>${h ? "Holding after buy" : "New holding"}: <b>${fmtQty(newQty)} ${esc(sym)}</b></div>
+      <div>Average buy price: <b>${spotPrice(newAvg, "USD")}</b></div></div>`;
+  };
+  form.addEventListener("input", preview); preview();
+  form.querySelector('[name="symbol"]').focus();
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const msg = form.querySelector("[data-form-msg]");
+    const btn = form.querySelector('[type="submit"]');
+    msg.textContent = "Saving..."; if (btn) btn.disabled = true;
+    const { res, data } = await apiFetch("/api/spot-holdings/buy", { method: "POST", body: JSON.stringify({
+      symbol: fd.get("symbol"), quantity: Number(fd.get("quantity")), price: Number(fd.get("price")),
+      currency: "USD", isFavourite: fd.get("isFavourite") === "1", notes: fd.get("notes") || "",
+      date: fd.get("date") ? new Date(fd.get("date")).toISOString() : null }) });
+    if (!res.ok) { msg.textContent = data.error || "Could not save. Please check the values and try again."; if (btn) btn.disabled = false; return; }
+    await loadUserData(); renderApp();
+    const h = data.holding;
+    pvNotify("Spot Buy Saved", `${h.symbol} holding updated — ${fmtQty(h.quantity)} coins at average ${spotPrice(h.averageBuyPrice, h.currency)}.`, "trade", false);
+    spotModal(`<div class="dashHead"><h3>Spot Buy Saved</h3><button class="btn small" type="button" data-close-spot>Close</button></div>
+      <p style="color:var(--muted)"><b>${esc(h.symbol)}</b> is one merged holding. Every buy is saved in its history.</p>
+      <div class="overviewGrid">
+        ${statCard("Total Quantity", fmtQty(h.quantity), h.symbol)}
+        ${statCard("Average Buy Price", spotPrice(h.averageBuyPrice, h.currency), "Weighted average of all buys")}
+        ${statCard("Total Invested", moneyIn(h.totalInvested, h.currency), plural(h.buyCount, "buy") + " recorded")}
+        ${statCard("Realised P/L", moneyIn(h.realisedPnl, h.currency), plural(h.sellCount, "sell") + " recorded")}
+      </div>
+      <div class="rowBtns"><button class="btn gold" type="button" data-close-spot>Done / View Holding</button></div>`);
+  });
+}
+function openSpotSellModal(h) {
+  const v = spotView(h);
+  const m = spotModal(`<form class="entryForm" id="spotSellForm">
+    <div class="dashHead"><h3>Sell ${esc(h.symbol)}</h3><button class="btn small" type="button" data-close-spot>Close</button></div>
+    <p style="color:var(--muted)">You hold <b>${fmtQty(h.quantity)} ${esc(h.symbol)}</b> at average buy price <b>${spotPrice(h.averageBuyPrice, h.currency)}</b>${v.marketPrice !== null ? ` · Market price <b>${spotPrice(v.marketPrice, h.currency)}</b> (live)` : ""}. Realised profit or loss calculates automatically and is saved in the holding history.</p>
+    <div class="formGrid">
+      <div><label>Sell quantity (coins)</label><input name="quantity" type="number" step="any" min="0" max="${h.quantity}" placeholder="0.00" required></div>
+      <div><label>Sell price (USD)</label><input name="price" type="number" step="any" min="0" placeholder="0.00" value="${v.marketPrice !== null ? v.marketPrice : ""}" required></div>
+      <div><label>Date / time</label><input name="date" type="datetime-local" value="${spotDateValue()}"></div>
+      <div><label>Notes</label><input name="notes" placeholder="Why did you sell?"></div>
+    </div>
+    <div class="rowBtns"><button class="btn small" type="button" data-sell-all>Sell All (${fmtQty(h.quantity)})</button>
+    ${v.marketPrice !== null ? `<button class="btn small" type="button" data-use-market>Use Market Price</button>` : ""}</div>
+    <div class="autoCalc" data-spot-preview>Enter sell quantity and sell price — realised profit or loss calculates automatically.</div>
+    <div class="rowBtns"><button class="btn gold" type="submit">Confirm Sell</button>
+      <button class="btn" type="button" data-close-spot>Cancel</button></div>
+    <p class="msg" data-form-msg></p></form>`);
+  const form = m.querySelector("form");
+  const qtyInput = form.querySelector('[name="quantity"]');
+  const priceInput = form.querySelector('[name="price"]');
+  const preview = () => {
+    const qty = num(qtyInput.value), price = num(priceInput.value);
+    const box = form.querySelector("[data-spot-preview]");
+    if (!(qty > 0) || !(price > 0)) {
+      box.textContent = "Enter sell quantity and sell price — realised profit or loss calculates automatically.";
+      return;
+    }
+    if (qty > h.quantity) {
+      box.innerHTML = `<b class="down">Sell quantity is more than your holding (${fmtQty(h.quantity)} ${esc(h.symbol)}).</b>`;
+      return;
+    }
+    const realised = qty * (price - h.averageBuyPrice);
+    box.innerHTML = `<b>Auto calculation</b><div class="grid g3">
+      <div>Sale amount: <b>${moneyIn(qty * price, h.currency)}</b></div>
+      <div>Realised ${realised >= 0 ? "profit" : "loss"}: <b class="${realised >= 0 ? "up" : "down"}">${realised > 0 ? "+" : ""}${moneyIn(realised, h.currency)}</b></div>
+      <div>Remaining: <b>${fmtQty(h.quantity - qty)} ${esc(h.symbol)}</b> at average <b>${spotPrice(h.averageBuyPrice, h.currency)}</b></div></div>`;
+  };
+  form.addEventListener("input", preview); preview();
+  form.querySelector("[data-sell-all]").addEventListener("click", () => { qtyInput.value = h.quantity; preview(); });
+  const useMarket = form.querySelector("[data-use-market]");
+  if (useMarket) useMarket.addEventListener("click", () => {
+    const live = liveSpotMarketPrice(h);
+    if (live !== null) { priceInput.value = live; preview(); }
+  });
+  qtyInput.focus();
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const msg = form.querySelector("[data-form-msg]");
+    const btn = form.querySelector('[type="submit"]');
+    msg.textContent = "Saving..."; if (btn) btn.disabled = true;
+    const { res, data } = await apiFetch("/api/spot-holdings/sell", { method: "POST", body: JSON.stringify({
+      symbol: h.symbol, quantity: Number(fd.get("quantity")), price: Number(fd.get("price")),
+      currency: h.currency, notes: fd.get("notes") || "",
+      date: fd.get("date") ? new Date(fd.get("date")).toISOString() : null }) });
+    if (!res.ok) { msg.textContent = data.error || "Could not save the sell. Please check the values and try again."; if (btn) btn.disabled = false; return; }
+    await loadUserData(); renderApp();
+    const nh = data.holding, tx = data.transaction;
+    pvNotify("Spot Sell Saved", `${nh.symbol} sell recorded. Realised ${tx.realisedPnl >= 0 ? "profit" : "loss"} ${moneyIn(tx.realisedPnl, nh.currency)}.`, "trade", false);
+    spotModal(`<div class="dashHead"><h3>Sell Saved — ${esc(nh.symbol)}</h3><button class="btn small" type="button" data-close-spot>Close</button></div>
+      <p style="color:var(--muted)">Sold <b>${fmtQty(tx.quantity)} ${esc(nh.symbol)}</b> at <b>${spotPrice(tx.price, nh.currency)}</b>. This sell is saved in the holding history.</p>
+      <div class="overviewGrid">
+        ${statCard("Realised P/L", (tx.realisedPnl > 0 ? "+" : "") + moneyIn(tx.realisedPnl, nh.currency), "Against average buy " + spotPrice(tx.avgBuyPrice, nh.currency))}
+        ${statCard("Remaining Quantity", fmtQty(nh.quantity), nh.symbol)}
+        ${statCard("Average Buy Price", spotPrice(nh.averageBuyPrice, nh.currency), "Unchanged after a sell")}
+        ${statCard("Total Realised P/L", moneyIn(nh.realisedPnl, nh.currency), plural(nh.sellCount, "sell") + " recorded")}
+      </div>
+      <div class="rowBtns"><button class="btn gold" type="button" data-close-spot>Done / View Holding</button></div>`);
+  });
+}
+function openSpotHistoryModal(h) {
+  const v = spotView(h);
+  const rows = [...h.history].reverse();
+  const m = spotModal(`<div class="dashHead"><h3>${esc(h.symbol)} — Holding History</h3>
+      <button class="btn small" type="button" data-close-spot>Close</button></div>
+    <p style="color:var(--muted)">${fmtQty(h.quantity)} ${esc(h.symbol)} · Average buy ${spotPrice(h.averageBuyPrice, h.currency)} · Invested ${moneyIn(h.totalInvested, h.currency)}${v.marketPrice !== null ? ` · Market ${spotPrice(v.marketPrice, h.currency)} (live)` : ""} · Realised P/L ${moneyIn(h.realisedPnl, h.currency)}</p>
+    ${rows.length ? `<div class="tableWrap"><table><thead><tr><th>Date</th><th>Type</th><th>Quantity</th><th>Price</th><th>Amount</th><th>Avg Buy</th><th>Realised P/L</th><th>Notes</th><th></th></tr></thead>
+    <tbody>${rows.map((t) => `<tr><td>${new Date(t.date).toLocaleDateString()}</td>
+      <td><span class="badge ${t.side === "BUY" ? "green" : "red"}">${t.side === "BUY" ? "Buy" : "Sell"}</span></td>
+      <td>${fmtQty(t.quantity)}</td><td>${spotPrice(t.price, t.currency)}</td>
+      <td>${moneyIn(t.amount, t.currency)}</td><td>${spotPrice(t.avgBuyPrice, t.currency)}</td>
+      <td>${t.side === "SELL" ? spotPnlHtml(t.realisedPnl, t.currency) : "—"}</td>
+      <td>${esc(t.notes || "—")}</td>
+      <td><button class="btn small danger" type="button" data-del-spot-history="${t.id}">Delete</button></td></tr>`).join("")}
+    </tbody></table></div>` : `<div class="empty">No buy or sell history yet for ${esc(h.symbol)}.</div>`}
+    <div class="rowBtns"><button class="btn gold" type="button" data-close-spot>Done</button></div>`);
+  m.querySelectorAll("[data-del-spot-history]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      if (!confirmDelete("this history entry")) return;
+      const { res, data } = await apiFetch("/api/spot-holdings/history/" + b.dataset.delSpotHistory, { method: "DELETE" });
+      if (!res.ok) { pvShowToast("Could not delete", data.error || "Please try again.", "alert"); return; }
+      await loadUserData(); renderApp();
+      const nh = spotHoldings.find((x) => x.symbol === h.symbol && x.currency === h.currency);
+      if (nh) openSpotHistoryModal(nh);
+      else { const mm = $("tradeModal"); if (mm) mm.classList.remove("open"); }
+      pvShowToast("History entry deleted", "Holding quantity and average recalculated.", "success");
+    }));
+}
 function journalHtml() {
   const fut = trades.filter((t) => t.market_type !== "spot");
   const spot = trades.filter((t) => t.market_type === "spot");
@@ -2731,52 +3029,47 @@ function journalHtml() {
       </tbody></table></div>` : `<div class="empty">No futures trades yet — tap ＋ Add Trade. Record every trade, win or loss.</div>`}
     </div>`;
   } else {
-    const byCoin = {};
-    for (const t of spot) {
-      const qty = num(t.quantity || t.lot_size), invested = num(t.entry_price) * qty;
-      const current = num(t.exit_price || t.entry_price) * qty;
-      byCoin[t.symbol] = byCoin[t.symbol] || { qty:0, invested:0, current:0, favourite:false, buys:0 };
-      byCoin[t.symbol].qty += t.side === "SELL" ? -qty : qty;
-      const quoteCur = instrumentSpec(t.symbol, "spot").quote;
-      const convI = convert(invested, quoteCur, displayCurrency);
-      const convC = convert(current, quoteCur, displayCurrency);
-      byCoin[t.symbol].invested += convI === null ? 0 : convI;
-      byCoin[t.symbol].current += convC === null ? 0 : convC;
-      byCoin[t.symbol].favourite = byCoin[t.symbol].favourite || Boolean(t.is_favourite);
-      byCoin[t.symbol].buys++;
-    }
-    const holdings = Object.entries(byCoin);
-    const totalInvested = holdings.reduce((a,[,h])=>a+h.invested,0);
-    const totalCurrent = holdings.reduce((a,[,h])=>a+h.current,0);
-    const spotPnlConv = sumConverted(spot,"pnl","currency"); const spotPnl = spotPnlConv.total;
+    const holdings = spotHoldings;
+    const sumHolding = (pick) => holdings.reduce((a, h) => {
+      const val = pick(h);
+      if (val === null || val === undefined) return a;
+      const c = convert(val, h.currency, displayCurrency);
+      return a + (c === null ? 0 : c);
+    }, 0);
+    const totalInvested = sumHolding((h) => h.totalInvested);
+    const anyPriced = holdings.some((h) => spotView(h).currentValue !== null);
+    const totalCurrent = sumHolding((h) => spotView(h).currentValue);
+    const totalUnrealised = sumHolding((h) => spotView(h).unrealisedPnl);
+    const totalRealised = sumHolding((h) => h.realisedPnl);
     body = `<div class="grid g4" style="margin-bottom:18px">
-      ${statCard("Total Invested", spot.length?fmtMoney(totalInvested,displayCurrency):"—", plural(spot.length,"spot trade"))}
-      ${statCard("Current Value", spot.length?fmtMoney(totalCurrent,displayCurrency):"—", "At sell/current price entered")}
-      ${statCard("Spot P&L", spot.length?moneyTotal(spotPnlConv):"—", totalInvested?((spotPnl/totalInvested)*100).toFixed(2)+"% on invested":"Auto from entry to exit")}
-      ${statCard("Coins / DCA Plans", String(holdings.length)+" / "+String(dcaPlans.length), dcaPlans.filter((p)=>p.status==="WATCHING").length+" DCA filled / watching")}
+      ${statCard("Total Invested", holdings.length ? fmtMoney(totalInvested, displayCurrency) : "—", "Cost of coins you still hold")}
+      ${statCard("Current Value", anyPriced ? fmtMoney(totalCurrent, displayCurrency) : "—", "Quantity × live market price")}
+      ${statCard("Unrealised P/L", anyPriced ? (totalUnrealised > 0 ? "+" : "") + fmtMoney(totalUnrealised, displayCurrency) : "—", totalInvested && anyPriced ? (totalUnrealised / totalInvested * 100).toFixed(2) + "% on invested" : "Updates with live price")}
+      ${statCard("Realised P/L", holdings.length ? (totalRealised > 0 ? "+" : "") + fmtMoney(totalRealised, displayCurrency) : "—", plural(holdings.reduce((a,h)=>a+h.sellCount,0), "sell") + " recorded")}
     </div>
-    <div class="card" style="margin-bottom:18px"><h3>Holdings (weighted average buy)</h3>
-      ${holdings.length ? `<div class="tableWrap"><table><thead><tr><th>Coin</th><th>Quantity</th><th>Avg Buy (${esc(displayCurrency)})</th><th>Invested</th><th>Current Value</th><th>Profit / Loss</th><th>Buys</th><th>Favourite</th></tr></thead>
-      <tbody>${holdings.map(([sym,h])=>`<tr><td><b>${esc(sym)}</b></td><td>${h.qty}</td>
-        <td>${h.qty?fmtMoney(h.invested/Math.abs(h.qty),displayCurrency):"—"}</td>
-        <td>${fmtMoney(h.invested,displayCurrency)}</td><td>${fmtMoney(h.current,displayCurrency)}</td>
-        <td class="${h.current-h.invested>=0?"up":"down"}">${fmtMoney(h.current-h.invested,displayCurrency)}</td><td>${h.buys}</td>
-        <td>${h.favourite?"★ Favourite":"—"}</td></tr>`).join("")}</tbody></table></div>`
-      : `<div class="empty">No spot holdings yet — tap ＋ Add Spot Buy in Spot trades.</div>`}
+    <div class="card" style="margin-bottom:18px"><div class="dashHead"><h3>Spot Holdings (one holding per coin)</h3>
+      <span class="rowBtns" style="margin:0">${holdings.length ? `<button class="btn small danger" data-bulk-trades="spot">Clear all spot holdings</button>` : ""}<button class="btn gold" data-add-spot-buy>＋ Add Spot Buy</button></span></div>
+      ${holdings.length ? `<div class="tableWrap"><table><thead><tr><th>Coin</th><th>Quantity</th><th>Avg Buy Price</th><th>Market Price (Live)</th><th>Invested</th><th>Current Value</th><th>Unrealised P/L</th><th>Realised P/L</th><th>Buys / Sells</th><th>Actions</th></tr></thead>
+      <tbody>${holdings.map((h) => { const v = spotView(h); return `<tr data-spot-row="${esc(h.symbol)}|${esc(h.currency)}">
+        <td><b>${esc(h.symbol)}</b>${h.isFavourite ? ` <span title="Favourite">★</span>` : ""}${h.closed ? `<div><span class="badge grey">Closed</span></div>` : ""}</td>
+        <td>${fmtQty(h.quantity)}</td>
+        <td>${spotPrice(h.averageBuyPrice, h.currency)}</td>
+        <td data-spot-cell="market">${v.marketPrice === null ? "—" : spotPrice(v.marketPrice, h.currency)}</td>
+        <td>${moneyIn(h.totalInvested, h.currency)}</td>
+        <td data-spot-cell="current">${v.currentValue === null ? "—" : moneyIn(v.currentValue, h.currency)}</td>
+        <td data-spot-cell="unrealised">${spotPnlHtml(v.unrealisedPnl, h.currency, v.unrealisedPct)}</td>
+        <td>${spotPnlHtml(h.realisedPnl, h.currency)}</td>
+        <td>${h.buyCount} / ${h.sellCount}</td>
+        <td><span class="spotActions">
+          <button class="btn small" data-spot-history="${esc(h.symbol)}|${esc(h.currency)}">History</button>
+          <button class="btn small gold" data-spot-sell="${esc(h.symbol)}|${esc(h.currency)}" ${h.quantity > 0 ? "" : "disabled"}>Sell</button>
+          <button class="btn small" data-spot-buy-more="${esc(h.symbol)}">Buy More</button>
+          <button class="btn small" data-spot-fav="${esc(h.symbol)}|${esc(h.currency)}|${h.isFavourite ? "0" : "1"}">${h.isFavourite ? "★" : "☆"} Favourite</button>
+        </span></td></tr>`; }).join("")}</tbody></table></div>
+      <p class="spotLiveNote">Market price is live from the same feed as Markets and updates every second. Current value = quantity × market price. Buying the same coin again merges into this one holding — tap History to see every buy and sell.</p>`
+      : `<div class="empty">No spot holdings yet — tap ＋ Add Spot Buy. Buying the same coin again will merge into one holding with an automatic average buy price.</div>`}
     </div>
-    <div class="card"><div class="dashHead"><h3>Spot trades</h3><span class="rowBtns" style="margin:0"><button class="btn small danger" data-bulk-trades="spot">Clear all spot trades</button><button class="btn gold" data-add-trade="spot">＋ Add Spot Buy</button></span></div>
-      ${spot.length ? `<div class="tableWrap"><table><thead><tr><th>Coin</th><th>Side</th><th>Buy</th><th>Sell / Current</th><th>SL</th><th>TP</th><th>Trailing</th><th>Qty</th><th>P&L</th><th>Result</th><th>Date</th><th></th><th></th></tr></thead>
-      <tbody>${spot.map((t)=>`<tr><td><b>${esc(t.symbol)}</b></td>
-        <td><span class="badge ${t.side==="BUY"?"green":"red"}">${t.side==="BUY"?"Buy":"Sell"}</span></td>
-        <td>${t.entry_price??"—"}</td><td>${t.exit_price??"—"}</td>
-        <td>${t.sl_price??"—"}</td><td>${t.tp_price??"—"}</td><td>${t.trailing_sl??"—"}</td>
-        <td>${t.quantity??t.lot_size??"—"}</td>
-        <td class="${num(t.pnl)>=0?"up":"down"}">${moneyIn(t.pnl,t.currency)}<div style="color:var(--muted);font-size:12px">${t.pct_move===null||t.pct_move===undefined?"":num(t.pct_move).toFixed(2)+"%"}</div></td>
-        <td>${resultBadge(t.result)}</td>
-        <td>${new Date(t.traded_at).toLocaleDateString()}</td>
-        <td><button class="btn small" data-fav-trade="${t.id}" data-fav="${t.is_favourite?"0":"1"}">${t.is_favourite?"★":"☆"} Favourite</button></td>
-        <td><button class="btn small danger" data-del-trade="${t.id}">Delete</button></td></tr>`).join("")}
-      </tbody></table></div>` : `<div class="empty">No spot trades yet — tap ＋ Add Spot Buy.</div>`}
+    <div class="card">
       <form class="entryForm" id="dcaPlanForm"><h3>Create DCA plan</h3>
         <div class="formGrid">
           <div><label>Symbol</label><input name="symbol" placeholder="SOLUSDT" required></div>
@@ -2784,7 +3077,7 @@ function journalHtml() {
           <div><label>Entry price</label><input name="entryPrice" type="number" step="any" required></div>
           <div><label>Tranches</label><input name="tranches" type="number" value="4" min="1" max="5"></div>
           <div><label>Dip per tranche (%)</label><input name="dipPct" type="number" step="any" value="10"></div>
-          <div><label>Exit gain (%)</label><input name="exitGainPct" type="number" step="any" value="5"></div>
+          <div><label>Exit gain (%)</label><input name="exitGainPct" type="number" value="5" step="any"></div>
         </div>
         <div class="rowBtns"><button class="btn" type="submit">Create DCA Plan</button></div>
         <p class="msg" data-form-msg></p>
@@ -2920,7 +3213,25 @@ function bindJournal() {
     });
   };
   document.querySelectorAll("[data-add-trade]").forEach((b) =>
-    b.addEventListener("click", () => openTradeModal(b.dataset.addTrade)));
+    b.addEventListener("click", () => b.dataset.addTrade === "spot" ? openSpotBuyModal() : openTradeModal(b.dataset.addTrade)));
+  document.querySelectorAll("[data-add-spot-buy]").forEach((b) =>
+    b.addEventListener("click", () => openSpotBuyModal()));
+  document.querySelectorAll("[data-spot-buy-more]").forEach((b) =>
+    b.addEventListener("click", () => openSpotBuyModal(b.dataset.spotBuyMore)));
+  const findHolding = (key) => { const [symbol, currency] = key.split("|");
+    return spotHoldings.find((h) => h.symbol === symbol && h.currency === currency); };
+  document.querySelectorAll("[data-spot-history]").forEach((b) =>
+    b.addEventListener("click", () => { const h = findHolding(b.dataset.spotHistory); if (h) openSpotHistoryModal(h); }));
+  document.querySelectorAll("[data-spot-sell]").forEach((b) =>
+    b.addEventListener("click", () => { const h = findHolding(b.dataset.spotSell); if (h && h.quantity > 0) openSpotSellModal(h); }));
+  document.querySelectorAll("[data-spot-fav]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const [symbol, currency, fav] = b.dataset.spotFav.split("|");
+      const { res, data } = await apiFetch("/api/spot-holdings/" + encodeURIComponent(symbol),
+        { method: "PATCH", body: JSON.stringify({ isFavourite: fav === "1", currency }) });
+      if (res.ok) { await loadUserData(); renderApp(); }
+      else pvShowToast("Could not update", data.error || "Please try again.", "alert");
+    }));
   const df = $("dcaPlanForm");
   if (df) df.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -3207,7 +3518,7 @@ function settingsHtml() {
       </select>
       <div class="rowBtns"><button class="btn gold" type="submit">Save Settings</button></div>
       <p class="msg" data-form-msg></p>
-      <p style="color:var(--muted);font-size:12px">Parth Vision v5.16.0</p>
+      <p style="color:var(--muted);font-size:12px">Parth Vision v5.17.0</p>
     </form>
     <form id="passwordForm" class="entryForm"><h3>Change password</h3>
       <label>Current password</label><input name="oldPassword" type="password" autocomplete="current-password">
@@ -6234,9 +6545,9 @@ en:"Add a Futures trade — step by step:\n1) Log in → Trading Journal → tap
 hi:"Futures trade जोड़ना — step by step:\n1) Login करें → Trading Journal → ＋ Add Trade दबाएँ।\n2) Pair, Long/Short, entry price, SL, TP, trailing SL, exit price और lot size भरें।\n3) P&L अपने आप आएगा, उसके नीचे pips और points भी। TP hit = Win, SL hit = Loss, trailing exit अलग से mark होगा।\n4) Mindset और note लिखकर Save दबाएँ। 10 second की overview report आएगी, फिर trade अपने आप journal और dashboard में जुड़ जाएगी।",
 hg:"Futures trade add karna — step by step:\n1) Login karo → Trading Journal → ＋ Add Trade dabao.\n2) Pair, Long/Short, entry price, SL, TP, trailing SL, exit price aur lot size bharo.\n3) P&L automatic aayega, uske neeche pips aur points bhi. TP hit = Win, SL hit = Loss.\n4) Mindset aur note likhkar Save dabao. 10 second ki overview report aayegi, phir trade apne aap journal aur dashboard me jud jayegi."},
 {id:"spot-dca",page:"journal",k:["spot","dca","coin buy","average price","स्पॉट","औसत","buy coin"],
-en:"Spot & DCA Journal:\n1) Trading Journal → Spot & DCA tab → ＋ Add Spot Buy.\n2) Enter coin, buy price, quantity and date. Invested amount, current value and P&L % calculate automatically.\n3) Buying the same coin again updates your weighted average buy price.\n4) DCA plans and favourite coins are maintained separately from Futures data.",
-hi:"Spot & DCA Journal:\n1) Trading Journal → Spot & DCA tab → ＋ Add Spot Buy।\n2) Coin, buy price, quantity और date भरें। Invested amount, current value और P&L % अपने आप calculate होगा।\n3) वही coin फिर खरीदने पर weighted average buy price update हो जाएगा।\n4) DCA plans और favourite coins, Futures data से अलग maintain होते हैं।",
-hg:"Spot & DCA Journal:\n1) Trading Journal → Spot & DCA tab → ＋ Add Spot Buy.\n2) Coin, buy price, quantity aur date bharo. Invested, current value aur P&L % automatic calculate hoga.\n3) Wahi coin phir kharidne par average buy price update ho jayega.\n4) DCA plans aur favourite coins Futures se alag maintain hote hain."},
+en:"Spot & DCA Holdings:\n1) Trading Journal → Spot & DCA tab → ＋ Add Spot Buy. Enter coin, quantity, buy price and date.\n2) Buying the same coin again merges into ONE holding — total quantity and average buy price update automatically. Tap History on the holding to see every buy and sell with date, quantity and price.\n3) Market price is live, current value = quantity × market price, and unrealised P/L updates automatically.\n4) Tap Sell on a holding, enter quantity and sell price — realised profit or loss calculates automatically, is saved in history, and the remaining quantity keeps the same average buy price.\n5) The DCA Calculator is in the Calculators section. DCA plans and favourite coins are maintained separately from Futures data.",
+hi:"Spot & DCA Holdings:\n1) Trading Journal → Spot & DCA tab → ＋ Add Spot Buy। Coin, quantity, buy price और date भरें।\n2) वही coin फिर खरीदने पर वह ONE holding में merge होगा — total quantity और average buy price अपने आप update होगा। हर buy और sell देखने के लिए holding पर History दबाएँ।\n3) Market price live है, current value = quantity × market price, और unrealised P/L अपने आप update होता है।\n4) Holding पर Sell दबाकर quantity और sell price भरें — realised profit/loss अपने आप calculate होकर history में save होगा, बची quantity का average वही रहेगा।\n5) DCA Calculator, Calculators section में है।",
+hg:"Spot & DCA Holdings:\n1) Trading Journal → Spot & DCA tab → ＋ Add Spot Buy. Coin, quantity, buy price aur date bharo.\n2) Wahi coin phir kharidne par woh ONE holding me merge hoga — total quantity aur average buy price automatic update hoga. Har buy aur sell dekhne ke liye holding par History dabao.\n3) Market price live hai, current value = quantity × market price, unrealised P/L automatic update hota hai.\n4) Holding par Sell dabakar quantity aur sell price bharo — realised profit/loss automatic calculate hokar history me save hoga, bachi quantity ka average wahi rahega.\n5) DCA Calculator, Calculators section me hai."},
 {id:"alerts",page:"journal",k:["alert","price alert","अलर्ट","bell","notification sound","sound enable","alert kaise","alert set"],
 en:"Price Alerts:\n1) Trading Journal → Price Alerts section.\n2) First tap “Enable Alert Sound & Notifications” and allow the browser permission — sound needs this one-time permission.\n3) Choose symbol, Above/Below and target price, then create the alert.\n4) The alert rings ONLY when price actually reaches your set price — never before, and only once. Sound, popup and browser notification can each be turned on/off in Settings.",
 hi:"Price Alerts:\n1) Trading Journal → Price Alerts section।\n2) पहले “Enable Alert Sound & Notifications” दबाकर browser permission दें — sound के लिए यह एक बार की permission ज़रूरी है।\n3) Symbol, Above/Below और target price चुनकर alert बनाएँ।\n4) Alert तभी बजेगा जब price सच में आपकी set price पर पहुँचेगी — उससे पहले कभी नहीं, और सिर्फ़ एक बार। Sound, popup और browser notification Settings में अलग-अलग on/off कर सकते हैं।",

@@ -648,3 +648,53 @@ dashboard redesign, and will only be built after that approval.
   stops at 3 created today; historical backfill on the free plan takes
   one day per 3 entries. Premium stays unlimited. The Membership page
   note states this rule.
+
+## v5.17.0 Spot DCA holdings (2 Jan 2027)
+
+- **One holding per coin:** repeat buys of the same coin merge into a
+  single holding (SOL and SOLUSDT are the same coin). Quantity, weighted
+  average buy price, invested amount, live market price (same ticker feed
+  as Markets, updated every second), current value (quantity x market
+  price) and unrealised P/L all calculate automatically. The old
+  separate "Spot trades" list is replaced by the holdings table;
+  DCA plans are unchanged and Futures data is untouched.
+- **History popup:** every buy and sell with date, quantity, price,
+  amount, average buy price and realised P/L. Entries can be deleted;
+  the holding then recalculates by replaying the remaining history.
+  Deleting a buy that a later sell depends on is blocked with a clear
+  message (delete the sell first).
+- **Sell:** Sell button on each holding takes quantity + sell price
+  (live market price prefilled, Sell All shortcut). Realised profit or
+  loss is calculated against the average buy price, saved in history,
+  and the remaining quantity keeps the same average. Selling more than
+  the holding is rejected on the server.
+- **DCA Calculator:** new tab in Calculators (member app and public):
+  add each buy's quantity and price for total quantity, total invested
+  and weighted average buy price, plus current value and unrealised
+  P/L at an entered market price.
+- **API (website + future mobile app, same contract):**
+  `GET /api/spot-holdings` (holdings + history + average + quantity +
+  realised/unrealised + live market price + totals by currency),
+  `POST /api/spot-holdings/buy`, `POST /api/spot-holdings/sell`,
+  `DELETE /api/spot-holdings/history/:id`,
+  `PATCH /api/spot-holdings/:symbol` (favourite). Legacy
+  `POST /api/trades` with `marketType:"spot"` also records holding
+  history and returns the merged `holding`.
+- **Migration, no data loss:** additive `spot_transactions` table.
+  Existing spot rows in `trades` are backfilled as buy/sell history
+  (idempotent via `source_trade_id`, runs at startup and lazily per
+  member); original rows are preserved, and new buys/sells dual-write
+  a legacy spot trade row so admin counts and `/api/trades` stay true.
+  Quantity/average/realised are always derived by replaying history in
+  date order, so backdated entries and deletions never leave stale
+  totals. Free/Premium limits are unchanged (spot was and remains
+  unlimited; the free Futures limit is untouched).
+- Verified locally: `node audit-v517-local.js` (31 checks, including
+  SOL buys 2@150 + 3@140 + 1.5@160 = 6.5 @ 147.6923, sell 2@180 =
+  +64.6154 realised with 4.5 remaining at the same average, oversell
+  rejection, legacy backfill idempotence, Futures limit regression),
+  the full v5.16 audit suite re-run at 209/209, and headless-Chromium
+  screenshots in `screenshots-v517/` (desktop + mobile holdings,
+  history popup, sell popup, DCA calculator; ticker stubbed at the
+  network layer in the harness because external fetches are blocked
+  locally — live prices come from the existing server ticker feed).

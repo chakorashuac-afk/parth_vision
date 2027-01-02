@@ -1,4 +1,4 @@
-const CACHE = "parth-vision-v8";
+const CACHE = "parth-vision-v9";
 const SHELL = ["/", "/index.html"];
 
 self.addEventListener("install", (event) => {
